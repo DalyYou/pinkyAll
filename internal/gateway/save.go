@@ -20,9 +20,10 @@ import (
 )
 
 // Files for the agent: phone_observe { save } writes a screenshot, and
-// phone_release { export } the task's report, into the phone's folder on
-// this computer (FilesDir), where an agent on this computer reads them and
-// one on another computer downloads them through a one-time link
+// phone_release { export } the task's report (phone_task_export that of a
+// task Pinky's own agent did for it), into the phone's folder on this
+// computer (FilesDir), where an agent on this computer reads them and one
+// on another computer downloads them through a one-time link
 // (internal/mcp). They stay on this computer otherwise. What they show is
 // what the agent may see: a screenshot is taken and covered as for
 // phone_observe { screenshot: true }, and the report's screenshots are
@@ -128,9 +129,9 @@ func (g *Gateway) saveShot(l *lease, rel string, img image.Image) (SavedFile, st
 	return f, fmt.Sprintf("%s %s (%d×%d, %s).", verb, rel, b.Dx(), b.Dy(), SizeText(f.Size)), nil
 }
 
-// exportStepText is the step phone_release { export } adds to a task, and
-// exportVideoStepText the one when the person gave the agent its screen
-// recording too.
+// exportStepText is the step phone_release { export } and
+// phone_task_export add to a task, and exportVideoStepText the one when
+// the person gave the agent its screen recording too.
 const (
 	exportStepText      = "Saved the task's report for the agent"
 	exportVideoStepText = "Saved the task's report and screen recording for the agent"
@@ -266,23 +267,10 @@ func (g *Gateway) exportForAgent(ctx context.Context, exports []taskExport, res 
 		fail := func(err error) {
 			res.Message += fmt.Sprintf(" Saving the report%s failed: %v.", on, err)
 		}
-		if err := os.MkdirAll(e.dir, 0o700); err != nil {
-			fail(err)
-			continue
-		}
-		base := uniqueBase(e.dir, "pinky-task-"+now.Format("2006-01-02-150405"))
-		out, err := g.exportTo(ctx, []string{e.task}, e.dir, base, now, e.video)
+		out, files, err := g.saveReport(ctx, e, now)
 		if err != nil {
 			fail(err)
 			continue
-		}
-		files := make([]SavedFile, 0, 3)
-		for _, p := range append([]string{out.html, out.json}, out.videos...) {
-			fi, err := os.Stat(p)
-			if err != nil {
-				continue
-			}
-			files = append(files, SavedFile{Path: p, Name: filepath.Base(p), Size: fi.Size()})
 		}
 		res.Saved = append(res.Saved, files...)
 		if len(out.videos) > 0 {
@@ -296,4 +284,66 @@ func (g *Gateway) exportForAgent(ctx context.Context, exports []taskExport, res 
 			res.Message += " Its screen recording could not be saved."
 		}
 	}
+}
+
+// saveReport writes a task's report into its phone's folder.
+func (g *Gateway) saveReport(ctx context.Context, e taskExport, now time.Time) (exported, []SavedFile, error) {
+	if err := os.MkdirAll(e.dir, 0o700); err != nil {
+		return exported{}, nil, err
+	}
+	base := uniqueBase(e.dir, "pinky-task-"+now.Format("2006-01-02-150405"))
+	out, err := g.exportTo(ctx, []string{e.task}, e.dir, base, now, e.video, true)
+	if err != nil {
+		return out, nil, err
+	}
+	files := make([]SavedFile, 0, 3)
+	for _, p := range append([]string{out.html, out.json}, out.videos...) {
+		fi, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		files = append(files, SavedFile{Path: p, Name: filepath.Base(p), Size: fi.Size()})
+	}
+	return out, files, nil
+}
+
+// ExportTask implements phone_task_export: it saves the report of a task
+// that ended, by its id in Activity, as phone_release { export } does while
+// one ends. It needs no lease and leaves the phone alone. The caller makes
+// sure that the task is the agent's. A screen recording stays out: the card
+// that gives one to an agent (askRecordings) goes with the task's lease.
+func (g *Gateway) ExportTask(ctx context.Context, deviceID, taskID string) *Result {
+	if g.opt.DataDir == "" {
+		return errResult(ErrUnsupported, "This Pinky keeps no data folder, so it cannot save the task's report.")
+	}
+	name := deviceID
+	g.mu.Lock()
+	if d := g.devices[deviceID]; d != nil {
+		name = d.name()
+		if d.lease != nil && d.lease.task.id == taskID {
+			g.mu.Unlock()
+			return errResult(ErrInvalidArgument, "The task is still running. Save its report once it ended.")
+		}
+	}
+	g.mu.Unlock()
+	g.shots.wait()
+	g.rec.flush()
+	out, files, err := g.saveReport(ctx, taskExport{task: taskID, dir: g.FilesDir(deviceID)}, time.Now())
+	switch {
+	case errors.Is(err, errNotInHistory):
+		return errResult(ErrNotFound, "Pinky's Activity no longer has this task, so there is no report of it.")
+	case err != nil:
+		return errResult(ErrInternal, "Saving the report failed: %v.", err)
+	}
+	g.mu.Lock()
+	for _, t := range g.ended {
+		if t.id == taskID {
+			g.addStepLocked(t, StepView{Tool: "phone_task_export", Text: exportStepText, Status: string(StatusSettled), At: time.Now()}, "", "")
+		}
+	}
+	g.mu.Unlock()
+	return &Result{Status: StatusSettled, Device: deviceID, DeviceName: name, Saved: files,
+		Message: fmt.Sprintf("Saved the report as %s (its steps, with the screenshots Pinky kept) and %s (the same as data). "+
+			"A screen recording of the task is not included; the person can export it from Activity in Pinky.",
+			filepath.Base(out.html), filepath.Base(out.json))}
 }

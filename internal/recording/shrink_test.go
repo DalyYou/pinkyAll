@@ -223,6 +223,24 @@ func TestShrinkCancelled(t *testing.T) {
 	}
 }
 
+// TestShrinkUnreadablePicture: the smaller file takes the recording's place,
+// so pictures the decoder failed at must not go missing in it.
+func TestShrinkUnreadablePicture(t *testing.T) {
+	needShrink(t)
+	pkts := packets(t, "testsrc.h264", driver.H264)
+	last := &pkts[len(pkts)-1]
+	last.Data = last.Data[:7] // the start code, the NAL header and little else
+	dir := t.TempDir()
+	src := write(t, dir, driver.H264, pkts, 10)
+	dst := filepath.Join(dir, "small.mp4")
+	if err := Shrink(context.Background(), src, dst, Smaller); err == nil {
+		t.Error("shrunk a recording without its last picture")
+	}
+	if _, err := os.Stat(dst); !os.IsNotExist(err) {
+		t.Errorf("a failed shrink left its file: %v", err)
+	}
+}
+
 func TestFitSize(t *testing.T) {
 	for _, tc := range []struct{ w, h, long, ww, wh int }{
 		{1080, 2340, 1280, 590, 1280},

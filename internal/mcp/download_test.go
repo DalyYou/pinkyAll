@@ -90,6 +90,37 @@ func get(t *testing.T, url string) (*http.Response, []byte) {
 	return resp, b
 }
 
+// endedTask is a Tasks with one task, which ended.
+type endedTask struct {
+	Tasks
+	task Task
+}
+
+func (e endedTask) Task(_, id string) (Task, bool) { return e.task, id == e.task.ID }
+
+// phone_task_export gives an agent on another computer links to a report,
+// as phone_release { export } does.
+func TestDownloadTaskReport(t *testing.T) {
+	h := newHarness(t, withData(t))
+	ts := httptest.NewServer(h.srv.HTTP("tok"))
+	defer ts.Close()
+	cs := httpClient(t, ts.URL, "tok", "codex")
+	defer cs.Close()
+	callText(t, cs, "phone_connect", map[string]any{"task": "Report a bug"})
+	activity := h.g.Tasks()[0].ID
+	callText(t, cs, "phone_release", nil)
+	h.srv.SetTasks(endedTask{task: Task{ID: "t1", Device: "pixel", Activity: activity, Ended: time.Now(), End: "done"}})
+	links := downloadLinks(t, callText(t, cs, "phone_task_export", map[string]any{"task_id": "t1"}))
+	if len(links) != 2 {
+		t.Fatalf("links %v", links)
+	}
+	for name, link := range links {
+		if resp, body := get(t, link); resp.StatusCode != http.StatusOK || !strings.Contains(string(body), "Report a bug") {
+			t.Errorf("%s: %d", name, resp.StatusCode)
+		}
+	}
+}
+
 // An agent on another computer gets one-time links it fetches without the
 // agent token.
 func TestDownloadLink(t *testing.T) {

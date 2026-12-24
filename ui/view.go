@@ -25,6 +25,7 @@ func (a *app) view(c *mg.Context) {
 	if c.Shortcut(mg.Cmd, mg.KeyW) && a.main != nil {
 		a.main.Hide()
 	}
+	a.quitKey(c)
 	// Where the window shows its material, the root draws no background
 	// and the sidebar none of its own: the material is the sidebar's.
 	if c.Vibrancy() {

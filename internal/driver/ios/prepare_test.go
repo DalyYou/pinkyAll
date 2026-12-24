@@ -971,6 +971,12 @@ func TestTrustState(t *testing.T) {
 	if info := trustState(driver.Info{}, errors.New("Lockdown error: UserDeniedPairing")); !strings.Contains(info.Detail, "plug it in again") {
 		t.Fatalf("after Don't Trust: %+v", info)
 	}
+	// A record that did not take the pairing: a command on Windows, and for
+	// a virtual iPhone, on a Mac, what to do there.
+	info = trustState(driver.Info{}, recordStuckError{udid: "0000FE01-0123456789ABCDEF"})
+	if info.Setup != driver.SetupTrustRecord || strings.Contains(info.Detail, "PowerShell") || !strings.Contains(info.Detail, "in vphone") {
+		t.Fatalf("a virtual iPhone's stuck record: %+v", info)
+	}
 }
 
 // TestCoreDeviceTooOldState: an iPhone below iOS 27 set to connect without

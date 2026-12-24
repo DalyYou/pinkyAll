@@ -1053,13 +1053,21 @@ func (g *Gateway) checkLock(ctx context.Context, d *device) {
 	if !ok {
 		return
 	}
-	locked, err := lr.Locked(ctx)
+	or, tells := dev.(driver.OpenLockReporter)
+	var locked, open bool
+	var err error
+	if tells {
+		locked, open, err = or.LockState(ctx)
+	} else {
+		locked, err = lr.Locked(ctx)
+	}
 	if err != nil {
 		if errors.Is(err, driver.ErrOffline) {
 			g.setOffline(d, "")
 		}
 		return
 	}
+	g.setLockOpen(d, open)
 	g.setLocked(d, locked)
 }
 
@@ -1078,9 +1086,10 @@ func (g *Gateway) setLockedLocked(d *device, locked bool) {
 	if !locked {
 		// Whoever unlocked it, the unlock card no longer says the phone
 		// did not take the PIN, and the phone has been unlocked since it
-		// started (unlockwindow.go).
+		// started (unlockwindow.go). A lock that asked for a PIN after all
+		// may be tried again (openlock.go).
 		delete(g.pinRefused, d.id)
-		d.firstUnlock = false
+		d.firstUnlock, d.lockAsks, d.openFailed = false, false, false
 	}
 	if d.locked == locked {
 		g.mu.Unlock()

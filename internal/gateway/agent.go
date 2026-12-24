@@ -2530,7 +2530,7 @@ func (g *Gateway) handedBackResult(ctx context.Context, l *lease, note string) *
 }
 
 // unlockedHandoffResult answers at once a phone_handoff that asked for
-// nothing but the unlock, which an unlock window did (r), with the screen.
+// nothing but the unlock, which Pinky did (r), with the screen.
 func (g *Gateway) unlockedHandoffResult(ctx context.Context, l *lease, r windowResult) *Result {
 	g.settleOwed(ctx, l.dev)
 	cur, err := g.readBack(ctx, l)
@@ -2540,13 +2540,18 @@ func (g *Gateway) unlockedHandoffResult(ctx context.Context, l *lease, r windowR
 	res := g.screenResult(l, cur, true)
 	g.startShot(l.dev, cur)
 	res.Status = StatusSettled
-	res.Message = "Pinky unlocked the phone with its saved PIN, as the person allows for now. Nobody was asked; go on with the task."
-	if r == windowNoNeed {
+	how := "Pinky unlocked the phone with its saved PIN"
+	res.Message = how + ", as the person allows for now. Nobody was asked; go on with the task."
+	switch r {
+	case windowNoNeed:
 		res.Message = "The phone is no longer locked. Nobody was asked; go on with the task."
+	case windowOpened:
+		how = "Pinky unlocked the phone, which asks for no PIN"
+		res.Message = how + ". Nobody was asked; go on with the task."
 	}
 	if cur.Locked {
 		res.Status = StatusLocked
-		res.Message = "Pinky unlocked the phone with its saved PIN, but it is locked again. Call phone_handoff so the person can unlock it."
+		res.Message = how + ", but it is locked again. Call phone_handoff so the person can unlock it."
 	}
 	return g.finish(l, res)
 }

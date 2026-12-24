@@ -174,6 +174,10 @@ func (p *Provider) remember(infos []driver.Info) {
 // after its pull came through it, and may be asleep now: the slow rule. It
 // starts and stops the search as needed.
 //
+// Not virtual iPhones: vphone's have no Wi-Fi of their own, and all give the
+// same text for a Wi-Fi address ("macaddr/wifiaddr,syscfg/WMac/6"). One that
+// left Apple's usbmuxd is off, or back on its machine's (vphone.go).
+//
 // A phone whose own Personal Hotspot this Mac is on (ownHotspot) goes to
 // Pinky's own usbmuxd at once (hotspotMux), and is listed with
 // driver.SetupOwnHotspot only once that has not reached it for the same
@@ -188,7 +192,7 @@ func (p *Provider) lostPhones(listed, cabled, netted map[string]bool) []driver.I
 	var missing []string
 	connOn := map[string]bool{} // Pinky knows its Wi-Fi connection is on (wifiallow.go)
 	for id := range p.wifi.use {
-		if !listed[id] && !p.wifi.forgot[id] {
+		if !listed[id] && !p.wifi.forgot[id] && !vphoneUDID(id) {
 			missing = append(missing, id)
 			r := p.wifi.allowed[id].result
 			connOn[id] = r == driver.WiFiConnectionsOn || r == driver.WiFiConnectionsTurnedOn

@@ -362,11 +362,11 @@ func (b *Background) start(ctx context.Context, sopt scrcpy.Options) error {
 
 // screenSize maps the video's size to the display's, in the video's
 // orientation.
-func (b *Background) screenSize(vw, vh int) (int, int) {
+func (b *Background) screenSize(_ context.Context, vw, vh int) (int, int, error) {
 	if b.w > 0 && b.h > 0 {
-		return orient(b.w, b.h, vw, vh)
+		vw, vh = orient(b.w, b.h, vw, vh)
 	}
-	return vw, vh
+	return vw, vh, nil
 }
 
 // ready gets the display running for an agent's call: on a phone where it

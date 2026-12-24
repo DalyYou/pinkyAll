@@ -112,6 +112,31 @@ func TestLostPhone(t *testing.T) {
 	}
 }
 
+// TestVirtualIPhoneIsNotLost: a virtual iPhone that left usbmuxd's list is
+// not one lost on Wi-Fi, though the network shows a phone with the Wi-Fi
+// address in its pair record, which is the same text for all of them.
+func TestVirtualIPhoneIsNotLost(t *testing.T) {
+	const id = "0000FE01-0123456789ABCDEF"
+	w := newWiFiProvider(entry(id, 7, "USB"))
+	w.lost.anyOS = true
+	const mac = "6d:61:63:61:64:64:72"
+	net := &fakeBonjour{}
+	net.set(mac + "@fe80::1-supportsRP-26")
+	browses := 0
+	w.lost.browseFn = func() (bonjourSource, error) { browses++; return net, nil }
+	w.lost.pairFn = func(string) (netmux.PairInfo, error) { return netmux.PairInfo{WiFiMAC: mac}, nil }
+	w.SetWiFi(true)
+	w.UseOverWiFi(id)
+	listed(t, w.Provider)
+	w.set()
+	for range 2 {
+		if got := listed(t, w.Provider); len(got) != 0 || browses != 0 {
+			t.Fatalf("listed as lost: %+v, %d searches", got, browses)
+		}
+		w.after(lostAfter)
+	}
+}
+
 // TestLostPhonePrivateAddress: a phone on iOS 26.4 or later names its
 // instance after a private Wi-Fi address, which is not the one in the pair
 // record; the TXT record's tags for this computer still say it is the

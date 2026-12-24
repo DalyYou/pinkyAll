@@ -27,6 +27,7 @@ type switchWDA struct {
 	locale      string
 	appState    int // XCUIApplicationState of every app
 	calls       []string
+	launched    func() // runs once an app opened, before the answer
 }
 
 func (f *switchWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -84,6 +85,11 @@ func (f *switchWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.lat, f.lon = nil, nil
 		fmt.Fprint(w, `{"value":null}`)
 	case "POST /wda/apps/terminate", "POST /wda/apps/launch":
+		if route == "POST /wda/apps/launch" && f.launched != nil {
+			f.launched()
+			<-r.Context().Done()
+			return
+		}
 		fmt.Fprint(w, `{"value":true}`)
 	case "POST /wda/apps/state":
 		fmt.Fprintf(w, `{"value":%d}`, f.appState)
@@ -224,6 +230,25 @@ func TestWDALaunchLocale(t *testing.T) {
 	}
 	if got := f.took("POST /wda/apps/terminate"); len(got) != 3 {
 		t.Fatalf("quit an app that no longer runs: %q", got)
+	}
+}
+
+// A launch cancelled before the phone's answer may have opened the app in
+// the language: it still says how to put that back.
+func TestWDALaunchLocaleCancelledMidway(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	f, d := newSwitchWDA(t)
+	f.appState, f.launched = 4, cancel
+	restore, err := d.LaunchLocale(ctx, "com.apple.Preferences", driver.Locale{Language: "ja"})
+	if err == nil || restore == nil {
+		t.Fatalf("launch: %v (restore %v)", err, restore != nil)
+	}
+	if err := restore(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.took("POST /wda/apps/terminate"); len(got) != 2 {
+		t.Fatalf("terminate calls %q: the app stays in Japanese", got)
 	}
 }
 

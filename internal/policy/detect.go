@@ -419,6 +419,30 @@ func isSendLabel(label string) bool {
 	return len(ws) == 1 && sendWords[ws[0]]
 }
 
+// signOutPhrases and cjkSignOutLabels are labels that only sign out.
+// "Sign off" (approve) and 注销 (also: delete the account) may mean more.
+var signOutPhrases = phrases("sign out", "log out", "logout", "se déconnecter", "cerrar sesión",
+	"esci dall'account", "выйти из аккаунта")
+
+var cjkSignOutLabels = []string{"退出登录", "登出", "ログアウト", "ログアウトする", "로그아웃", "로그아웃하기"}
+
+// isSignOutLabel reports whether a label says only to sign out, which moves
+// no money: an amount elsewhere on the screen does not make the tap a
+// payment (GitHub issue #409). It stays a commit. "Sign out and pay" says
+// more, and is none.
+func isSignOutLabel(label string) bool {
+	if hasCJK(label) {
+		return contains(cjkSignOutLabels, cjkCore(label))
+	}
+	ws := tokenize(label)
+	for _, p := range signOutPhrases {
+		if len(ws) == len(p) && equalWords(ws, p) {
+			return true
+		}
+	}
+	return false
+}
+
 // bareNumberRe matches a field's text that is a number alone, as a
 // wallet's amount field holds it ("0.5", "1,200").
 var bareNumberRe = regexp.MustCompile(`^[\s+\-]*\d[\d.,\s]*$`)
@@ -1115,11 +1139,12 @@ func detect(in Input, cats []string) []Kind {
 			add(ChangeSetting)
 		}
 		// A payment: a commit that moves money by itself, or any commit on
-		// a screen that shows an amount, but for a chat's send button,
-		// whose message an amount in the chat's history does not make one.
+		// a screen that shows an amount, but for signing out and a chat's
+		// send button, whose message an amount in the chat's history does
+		// not make one.
 		if (hasKind(kinds, Commit) || hasKind(kinds, InstallApp)) &&
 			(money || isMoneyIcon(t) || hasCurrency(label) ||
-				(screenHasCurrency(in.Screen) && (hasKind(kinds, InstallApp) || !sendsChatMessage(t, in.Screen, cats)))) {
+				(screenHasCurrency(in.Screen) && (hasKind(kinds, InstallApp) || !isSignOutLabel(label) && !sendsChatMessage(t, in.Screen, cats)))) {
 			add(Payment)
 		}
 	case OpSwipe:

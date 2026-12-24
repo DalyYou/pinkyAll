@@ -135,15 +135,15 @@ func (s *Store) SeenDevicesAt(ctx context.Context, ids []string, at time.Time) e
 	return nil
 }
 
-// addDeviceColumns adds the devices table's columns that came after it
-// (version 10: connection and virtual) to a database from before them,
-// and marks the records of virtual phones among those saved without the
-// virtual column (virtualID). A column is added only when it is missing,
-// not by the version: an older Pinky opening the database since sets the
-// version back but keeps the columns. The caller opens the database.
-func addDeviceColumns(db *sql.DB) error {
+// column is a column added to a table after the table's first version.
+type column struct{ name, def string }
+
+// addColumns adds the columns table lacks. A column is added only when it
+// is missing, not by the version: an older Pinky opening the database since
+// sets the version back but keeps the columns.
+func addColumns(db *sql.DB, table string, columns []column) error {
 	have := map[string]bool{}
-	rows, err := db.Query(`SELECT name FROM pragma_table_info('devices')`)
+	rows, err := db.Query(`SELECT name FROM pragma_table_info(?)`, table)
 	if err != nil {
 		return err
 	}
@@ -159,20 +159,31 @@ func addDeviceColumns(db *sql.DB) error {
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	for _, c := range []struct{ name, def string }{
-		{"connection", "TEXT NOT NULL DEFAULT ''"},
-		{"virtual", "INTEGER NOT NULL DEFAULT 0"},
-	} {
+	for _, c := range columns {
 		if have[c.name] {
 			continue
 		}
-		if _, err := db.Exec(`ALTER TABLE devices ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
-			return fmt.Errorf("devices.%s: %w", c.name, err)
+		if _, err := db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + c.name + ` ` + c.def); err != nil {
+			return fmt.Errorf("%s.%s: %w", table, c.name, err)
 		}
+	}
+	return nil
+}
+
+// addDeviceColumns adds the devices table's columns that came after it
+// (version 10: connection and virtual) to a database from before them,
+// and marks the records of virtual phones among those saved without the
+// virtual column (virtualID). The caller opens the database.
+func addDeviceColumns(db *sql.DB) error {
+	if err := addColumns(db, "devices", []column{
+		{"connection", "TEXT NOT NULL DEFAULT ''"},
+		{"virtual", "INTEGER NOT NULL DEFAULT 0"},
+	}); err != nil {
+		return err
 	}
 	// Every time, not only when the column is new: an older Pinky that
 	// opened the database since saved the phones it saw without it.
-	rows, err = db.Query(`SELECT id, platform FROM devices WHERE virtual = 0`)
+	rows, err := db.Query(`SELECT id, platform FROM devices WHERE virtual = 0`)
 	if err != nil {
 		return err
 	}

@@ -64,7 +64,8 @@ func TestStoreRoundTrip(t *testing.T) {
 		t.Fatalf("stored screenshot %dx%d, %v", cfg.Width, cfg.Height, err)
 	}
 	st := Step{TaskID: "t1", Index: 0, Tool: "phone_tap", Args: `{"ref":15}`, Text: "Tapped “Place order”",
-		Status: "approval_pending", Started: now, Before: m.ID, Target: screen.Rect{X: 1, Y: 2, W: 3, H: 4}, Point: screen.Point{X: 2, Y: 4}}
+		Status: "approval_pending", Started: now, Before: m.ID, Target: screen.Rect{X: 1, Y: 2, W: 3, H: 4}, Point: screen.Point{X: 2, Y: 4},
+		Screen: screen.Size{W: 5, H: 6}}
 	if err := s.SaveStep(ctx, st); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,8 @@ func TestStoreRoundTrip(t *testing.T) {
 	if err != nil || len(steps) != 1 {
 		t.Fatalf("steps: %v %v", steps, err)
 	}
-	if got := steps[0]; got.Status != "settled" || got.Before != m.ID || got.After != "m_after" || got.Target.W != 3 || got.Point.Y != 4 {
+	if got := steps[0]; got.Status != "settled" || got.Before != m.ID || got.After != "m_after" || got.Target.W != 3 || got.Point.Y != 4 ||
+		got.Screen != st.Screen {
 		t.Fatalf("updated step lost data: %+v", got)
 	}
 	// A screenshot taken in the background is set later, alone.

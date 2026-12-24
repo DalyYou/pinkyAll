@@ -737,9 +737,23 @@ type Waker interface {
 // PIN was entered (a wrong PIN: one attempt used), or ErrPINNotEntered when
 // it stopped before entering anything (the PIN pad never appeared, the
 // phone refuses attempts for now). It never retries: phones lock out or
-// wipe after repeated failures.
+// wipe after repeated failures. An empty pin is for a lock screen that asks
+// for nothing (OpenLockReporter): ErrPINNotEntered when it asks after all.
 type Unlocker interface {
 	Unlock(ctx context.Context, pin string) error
+}
+
+// OpenLockReporter tells whether the phone's lock screen asks for anything.
+// Android's Swipe, which a phone has until the person sets a PIN, does not:
+// it protects nothing, as on an iPhone without a passcode, so the gateway
+// opens it without a PIN (Unlocker, with an empty one). Optional: without
+// it a lock counts as one that needs a PIN.
+type OpenLockReporter interface {
+	// LockState reads whether the lock screen shows, as LockReporter.Locked
+	// does, and whether it opens without a PIN, password or pattern, which
+	// it tells while the phone is unlocked too. A phone that does not say
+	// counts as one that needs them.
+	LockState(ctx context.Context) (locked, open bool, err error)
 }
 
 // DiskImageDownloader is a Provider that can download the developer disk

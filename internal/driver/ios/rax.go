@@ -140,7 +140,10 @@ type raxSession struct {
 	reqMu  sync.Mutex
 	mu     sync.Mutex
 	waiter chan *axpResponse
-	broken bool // a request timed out; a late answer would be misread
+	broken bool // a request failed; a late answer would be misread
+	// timedOut says the request that broke it got no answer in time, for
+	// the log of its goodbye (byeLog).
+	timedOut bool
 	// answer answers requests in the phone's place; nil: the phone. For
 	// tests, which return errRAXTimeout for a request left unanswered.
 	answer func(axpRequest) (*axpResponse, error)
@@ -509,6 +512,9 @@ func (s *raxSession) request(ctx context.Context, r axpRequest) (*axpResponse, e
 		s.mu.Lock()
 		s.waiter = nil
 		s.broken = true
+		if errors.Is(err, errRAXTimeout) || errors.Is(err, context.DeadlineExceeded) {
+			s.timedOut = true
+		}
 		s.mu.Unlock()
 		return nil, err
 	}
@@ -814,6 +820,7 @@ func (s *raxSession) bye() {
 			// No answer can be read now, so none is asked for.
 			s.ch.MethodCallAsync("clientNeedsAccessibility:", false)
 		}
+		s.byeLog("iphone: remoteAXService's connection ended before the goodbye", "end", s.conn.Err())
 		return
 	default:
 	}
@@ -838,19 +845,38 @@ func (s *raxSession) bye() {
 				answer = nil
 				continue
 			}
-			s.logger().Debug("iphone: remoteAXService took the goodbye", "device", s.udid, "in", time.Since(start).Round(time.Millisecond))
+			s.byeLog("iphone: remoteAXService took the goodbye", "in", time.Since(start).Round(time.Millisecond))
 		case <-s.conn.Closed():
 			if s.tunnelGone() {
 				s.orphaned("the tunnel closed during the goodbye")
 				return
 			}
-			s.logger().Debug("iphone: remoteAXService session ended", "device", s.udid, "in", time.Since(start).Round(time.Millisecond))
+			s.byeLog("iphone: remoteAXService session ended", "in", time.Since(start).Round(time.Millisecond))
 		case <-ctx.Done():
-			s.logger().Warn("iphone: remoteAXService did not end the session", "device", s.udid, "wait", wait)
+			s.logger().Warn("iphone: remoteAXService did not end the session", "device", s.udid, "wait", wait, "request_timed_out", s.brokeByTimeout())
 			s.orphaned(fmt.Sprintf("no goodbye within %s", wait))
 		}
 		return
 	}
+}
+
+// byeLog logs how a goodbye ended that leaves no evidence (orphaned): at
+// Info for a session a request without an answer broke, at Debug for the
+// others. An axauditd that is stuck may still take the goodbye of such a
+// session, so that nothing tells it holds one (GitHub issue #381); the log
+// is to say whether it does.
+func (s *raxSession) byeLog(msg string, args ...any) {
+	level, timedOut := slog.LevelDebug, s.brokeByTimeout()
+	if timedOut {
+		level = slog.LevelInfo
+	}
+	s.logger().Log(context.Background(), level, msg, append([]any{"device", s.udid, "request_timed_out", timedOut}, args...)...)
+}
+
+func (s *raxSession) brokeByTimeout() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.timedOut
 }
 
 func (s *raxSession) logger() *slog.Logger { return logTo(s.log) }

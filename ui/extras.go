@@ -286,9 +286,10 @@ func (a *app) hasShot(s gateway.StepView) bool {
 	return s.After != "" || s.Before != ""
 }
 
-// shotScale is screenshot pixels per screen pixel, to place a step's
-// target on its screenshot. The gateway scales screenshots down by a whole
-// factor, which the live mirror's picture size gives; 0 when unknown.
+// shotScale is screenshot pixels per screen pixel, to place the target of a
+// step without its screen's size (StepView.Screen) on its screenshot. The
+// gateway scales screenshots down by a whole factor, which the live mirror's
+// picture size gives; 0 when unknown.
 func (a *app) shotScale(deviceID string, e *mediaEntry) float32 {
 	m := a.mirrors[deviceID]
 	if m == nil || m.picH == 0 || e.h == 0 {
@@ -330,7 +331,10 @@ func (a *app) shotView(c *mg.Context, t gateway.TaskView, s gateway.StepView, h 
 		return box
 	}
 	w := h * float32(e.w) / float32(e.h)
-	k := a.shotScale(t.DeviceID, e)
+	k := float32(1)
+	if s.Screen == (screen.Size{}) {
+		k = a.shotScale(t.DeviceID, e)
+	}
 	box := mg.Box(c).Size(w, h).Shrink(0).Radius(rad).Border(1, p.line2).Clip().Background(hex("#000000")).
 		Label(locales.ShotLabel(t.DeviceName))
 	box.Draw(func(pt *mg.Painter, r mg.Rect) {

@@ -74,8 +74,8 @@ func TestAXStuckRun(t *testing.T) {
 	if v := s.view(); !v.stuck || v.reads != 5 || v.lasted != stuckFor+2*stuckGap || v.cause != errSilent {
 		t.Errorf("view = %+v", v)
 	}
-	if was, lasted := s.answered(); !was || lasted != stuckFor+2*stuckGap {
-		t.Errorf("answered = %v, %v", was, lasted)
+	if o := s.answered(); !o.was || o.lasted != stuckFor+2*stuckGap {
+		t.Errorf("answered = %+v", o)
 	}
 	if s.view().stuck || s.count() != 0 {
 		t.Error("an answer did not end the run")
@@ -83,7 +83,7 @@ func TestAXStuckRun(t *testing.T) {
 	if _, _, ok := s.found(t0); ok {
 		t.Error("found a run an answer ended")
 	}
-	if was, _ := s.answered(); was {
+	if s.answered().was {
 		t.Error("an answer without a run says one was found")
 	}
 	// Two reads are too few, however far apart; a gap of more than
@@ -106,6 +106,7 @@ func TestAXStuckRun(t *testing.T) {
 // with the read's own error, and the checkup fails until a read is
 // answered.
 func TestStuckDaemonTellsTheAgent(t *testing.T) {
+	newFakeAXD(t, nil) // no axauditd to end (axend_test.go has that)
 	p := newFallbackPhone()
 	p.insp.walkErr = errSilentWalk
 	p.d.lastShot.Store(time.Now().UnixNano()) // the gateway took a screenshot lately
@@ -182,6 +183,7 @@ func TestStuckDaemonTellsTheAgent(t *testing.T) {
 // read it; a phone that gives none is not found stuck. A frame of the live
 // video counts as a picture.
 func TestStuckNeedsAPicture(t *testing.T) {
+	newFakeAXD(t, nil)
 	p := newFallbackPhone()
 	p.insp.walkErr = errSilentWalk
 	var refuse atomic.Bool
@@ -397,6 +399,7 @@ func TestSilentDaemonWarnsEarly(t *testing.T) {
 // person may have restarted the iPhone meanwhile), and the first that
 // does says so at once. Another phone begins with nothing.
 func TestStuckRunOutlivesTheConnection(t *testing.T) {
+	newFakeAXD(t, nil)
 	info := driver.Info{ID: "00008150-0001STUCKAGAIN"}
 	p := newFallbackPhone()
 	p.d.stuck = newDevice(info, fakeLink(), nil).stuck
@@ -485,6 +488,7 @@ func TestSilentDaemonPacesReads(t *testing.T) {
 // TestStuckWordsNameTheIPad (GitHub issue #273): on an iPad the agent's
 // words and the checkup name the iPad.
 func TestStuckWordsNameTheIPad(t *testing.T) {
+	newFakeAXD(t, nil)
 	p := newFallbackPhone()
 	p.d.info.Model = "iPad14,1"
 	p.insp.walkErr = errSilentWalk
@@ -563,6 +567,7 @@ func TestSilentReadRetryAfter(t *testing.T) {
 		{&axSilentError{Reads: 2}, stuckRetry},
 		{&axStuckError{Wait: 9 * time.Second}, 9 * time.Second},
 		{&axStuckError{}, stuckRetry},
+		{&axEndedError{}, stuckEndedRetry},
 	} {
 		r, ok := errors.AsType[driver.RetryAfterError](fmt.Errorf("reading: %w", c.err))
 		if !ok {

@@ -103,6 +103,61 @@ func TestDeviceUnlockByTaps(t *testing.T) {
 	})
 }
 
+// TestDeviceOpenLock opens the lock screen Swipe of one of our emulators,
+// which asks for nothing, without a PIN, and then gives the emulator the
+// PIN in PINKY_TEST_PIN: opening it without the PIN must stop at the PIN
+// pad with nothing entered. It leaves the emulator without a PIN.
+// Emulators without a PIN only, run as TestDeviceUnlockByTaps.
+func TestDeviceOpenLock(t *testing.T) {
+	id, pin := os.Getenv("PINKY_DEVICE"), os.Getenv("PINKY_TEST_PIN")
+	if !strings.HasPrefix(id, "emulator-") || pin == "" {
+		t.Skip("set PINKY_DEVICE to one of our emulators (emulator-5560) and PINKY_TEST_PIN to a PIN to give it")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	d, err := NewProvider(Config{Logf: t.Logf}).OpenDevice(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	sh := func(cmd string) string {
+		out, err := d.client.Shell(ctx, id, cmd)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	state := func(wantLocked, wantOpen bool) {
+		t.Helper()
+		if locked, open, err := d.LockState(ctx); err != nil || locked != wantLocked || open != wantOpen {
+			t.Fatalf("locked %v, open %v, %v; want %v, %v", locked, open, err, wantLocked, wantOpen)
+		}
+	}
+	t.Log(sh("locksettings set-disabled false"))
+	lockEmulator(ctx, t, d)
+	state(true, true)
+	if err := d.Unlock(ctx, ""); err != nil {
+		t.Fatal(err)
+	}
+	state(false, true)
+
+	t.Log(sh("locksettings set-pin " + pin))
+	defer func() {
+		if err := d.Unlock(ctx, pin); err != nil {
+			t.Errorf("the PIN after opening without it: %v", err)
+		}
+		t.Log(sh("locksettings clear --old " + pin))
+	}()
+	lockEmulator(ctx, t, d)
+	state(true, false)
+	err = d.Unlock(ctx, "")
+	t.Logf("Unlock without the PIN: %v", err)
+	if !errors.Is(err, driver.ErrPINNotEntered) {
+		t.Errorf("want driver.ErrPINNotEntered, got %v", err)
+	}
+	state(true, false)
+}
+
 // lockEmulator turns an emulator's screen off and waits until it locks.
 func lockEmulator(ctx context.Context, t *testing.T, d *Device) {
 	t.Helper()

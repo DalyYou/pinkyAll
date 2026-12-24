@@ -6924,6 +6924,10 @@
       }
     }
   },
+  "gwStepUnlockOpenFailed": "Could not unlock the phone without a PIN, so nothing was entered",
+  "@gwStepUnlockOpenFailed": {
+    "description": "A step: the locked phone had said its lock screen (Android's Swipe) asks for nothing, but Pinky could not unlock it for an agent's step, for example because it asked for a PIN after all. The unlock card shows instead. Shown only in other languages; in English the gateway's own words show."
+  },
   "gwStepUnlockWindowFailed": "Unlocking without asking failed. Unlock without asking has ended",
   "@gwStepUnlockWindowFailed": {
     "description": "A step: Pinky could not unlock the locked phone with its saved PIN for an agent's step, so unlock without asking (unlockWindowTitle) ended. Shown only in other languages; in English the gateway's own words show."
@@ -6943,6 +6947,10 @@
   "gwStepUnlocked": "Unlocked from the computer",
   "@gwStepUnlocked": {
     "description": "A step: the phone was unlocked from this computer with its saved PIN. Shown only in other languages; in English the gateway's own words show."
+  },
+  "gwStepUnlockedOpen": "Unlocked the phone, which asks for no PIN",
+  "@gwStepUnlockedOpen": {
+    "description": "A step: an agent's step found the phone locked, and Pinky unlocked it, as its lock screen asks for nothing (Android's Swipe). Shown only in other languages; in English the gateway's own words show."
   },
   "gwStepUnlockedWindow": "Unlocked without asking (until {time})",
   "@gwStepUnlockedWindow": {
@@ -12458,7 +12466,7 @@
   },
   "unlockFromHere": "Unlock it from here when you or an agent need it.",
   "@unlockFromHere": {
-    "description": "The locked phone's card, when its PIN is saved: above the unlock button. The card is in a narrow side panel."
+    "description": "The locked phone's card, when its PIN is saved or it needs none: above the unlock button. The card is in a narrow side panel."
   },
   "unlockLocked": "{name} is locked",
   "@unlockLocked": {
@@ -12537,6 +12545,10 @@
         "example": "."
       }
     }
+  },
+  "unlockOpen": "Unlock",
+  "@unlockOpen": {
+    "description": "The button that unlocks a locked phone whose lock screen asks for nothing (Android's Swipe), in place of \"Unlock with Touch ID\" (or the platform's word): it needs no PIN and no confirming."
   },
   "unlockOrOnPhone": "or unlock it on the phone",
   "@unlockOrOnPhone": {

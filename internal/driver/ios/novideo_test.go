@@ -227,6 +227,16 @@ func TestNoVideoTunnel(t *testing.T) {
 	usb := goios.DeviceEntry{Properties: goios.DeviceProperties{SerialNumber: "duo", ConnectionType: "USB"}}
 	at := tn.Stats()
 	f.m.l, f.m.tunnelAt, f.m.local = &link{udid: "duo", base: usb, tunnel: tn}, &at, local
+	// Before anything came, a VPN on the phone may be why, but not to Pinky on
+	// the phone itself, which needs its own.
+	if try := f.m.noVideoTry(); !try.Silent {
+		t.Errorf("nothing came, and the try is not silent: %+v", try)
+	}
+	f.m.l.tunnelOnly = true
+	if try := f.m.noVideoTry(); try.Silent {
+		t.Errorf("Pinky on the phone blames a VPN: %+v", try)
+	}
+	f.m.l.tunnelOnly = false
 	video := udpPacket(testTunnelDevice, testTunnelHost, 51000, uint16(local.Port), []byte("rtp"))
 	stray := udpPacket(testTunnelDevice, testTunnelHost, 51000, 9, []byte("rtp"))
 	tn.deliver(video)
@@ -237,6 +247,9 @@ func TestNoVideoTunnel(t *testing.T) {
 	var nv *noVideoError
 	if err := f.m.waitReady(ctx); !errors.As(err, &nv) || len(nv.tries) != 1 {
 		t.Fatalf("waitReady: %v", err)
+	}
+	if nv.tries[0].Silent {
+		t.Error("UDP came, and the try is silent")
 	}
 	got := nv.tries[0].Tunnel
 	want := fmt.Sprintf("2 packets in (%d bytes), 2 of them UDP; 1 datagrams to the video socket %s; "+
@@ -303,5 +316,27 @@ func TestProviderOpenChecks(t *testing.T) {
 	p.noteOpen("duo", nil)
 	if p.OpenChecks("duo") != nil {
 		t.Fatal("kept after an open that worked")
+	}
+}
+
+// Nothing of the video, on any display, points at a VPN on the phone; a
+// stream that brought something, or a start the phone refused, does not.
+func TestNoVideoNamesAVPN(t *testing.T) {
+	silent := noVideoTry{Display: 1, Silent: true}
+	for _, c := range []struct {
+		name  string
+		tries []noVideoTry
+		want  bool
+	}{
+		{"nothing came", []noVideoTry{silent}, true},
+		{"nothing from two displays", []noVideoTry{silent, {Display: 2, Silent: true}}, true},
+		{"packets came", []noVideoTry{{Display: 1}}, false},
+		{"one display sent packets", []noVideoTry{silent, {Display: 2}}, false},
+		{"a refused start", []noVideoTry{silent, {Display: 2, Err: context.Canceled}}, false},
+	} {
+		err := &noVideoError{cause: context.DeadlineExceeded, tries: c.tries}
+		if got := strings.Contains(err.Error(), "VPN"); got != c.want {
+			t.Errorf("%s: %q", c.name, err)
+		}
 	}
 }

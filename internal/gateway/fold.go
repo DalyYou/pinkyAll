@@ -126,24 +126,26 @@ func noOtherSwitch(name string) error {
 	return fmt.Errorf("an iPhone or iPad on CoreDevice has %s through Pinky on the iPhone, which a change moves the task to when it is installed: %w", switchNoun(name), driver.ErrUnsupported)
 }
 
-// noteMaybeChanged adds a fold that failed to the task's change log when
-// the phone may have folded all the same: the hinge's reports went out
-// before the driver could tell (the read back failed, or the wait ran
-// out). The fold read now is what is put back from, unless the read fails
-// too; putting back compares as always, so a fold the person made
-// meanwhile stays.
+// noteMaybeChanged adds a change that failed to the task's change log when
+// the phone may have changed all the same: a fold whose hinge reports went
+// out before the driver could tell, or any switch whose answer was lost
+// (the read back failed, or the wait ran out). The value read now is what
+// is put back from. When the read fails too, the phone may have the value
+// asked for or still the one before: the log keeps both. Putting back
+// compares as always, so a change the person made meanwhile stays.
 func (g *Gateway) noteMaybeChanged(ctx context.Context, l *lease, sw driver.Switcher, w switchSet, err error) {
-	if w.name != driver.SwitchFold || errors.Is(err, driver.ErrUnsupported) {
+	if errors.Is(err, driver.ErrUnsupported) {
 		return
 	}
-	set := w.value
-	if now, err := sw.Switch(context.WithoutCancel(ctx), w.name); err == nil {
-		if now == w.was {
-			return // nothing moved
-		}
-		set = now
-	}
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), setSwitchTimeout)
+	defer cancel()
+	now, err := sw.Switch(rctx, w.name)
 	g.mu.Lock()
-	g.noteSwitchLocked(l, w.name, w.was, set)
-	g.mu.Unlock()
+	defer g.mu.Unlock()
+	switch {
+	case err != nil:
+		g.noteUnsureLocked(l, w)
+	case !sameValue(w.name, now, w.was):
+		g.noteSwitchLocked(l, w.name, w.was, now)
+	}
 }

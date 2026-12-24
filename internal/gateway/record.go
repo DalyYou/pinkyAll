@@ -85,7 +85,7 @@ func (g *Gateway) saveStepLocked(t *task, st StepView, intent, screenText string
 	}
 	rec := history.Step{TaskID: t.id, Index: st.Index, Tool: st.Tool, Args: st.Args, Intent: intent, Text: st.Text,
 		Status: st.Status, Started: st.At, Elapsed: st.Elapsed, Before: st.Before, After: st.After,
-		ScreenText: screenText, Target: st.Target, Point: st.Point}
+		ScreenText: screenText, Target: st.Target, Point: st.Point, Screen: st.Screen}
 	g.rec.do(func(ctx context.Context) error { return g.store.SaveStep(ctx, rec) })
 }
 
@@ -111,6 +111,7 @@ func (g *Gateway) recordStep(l *lease, step int, a Action, c Call, p *prep, res 
 		case a.Tool == "swipe", p.drag != nil:
 			st.Point = p.from
 		}
+		st.Screen = screenSize(p.input.Screen)
 	}
 	if p != nil {
 		if len(p.exempted) > 0 && (res.Status == StatusSettled || res.Status == StatusUncertain) {
@@ -151,11 +152,19 @@ func (g *Gateway) recordRefusal(l *lease, c Call, a Action, p *prep, res *Result
 	}
 	st := StepView{Text: text, Tool: "phone_" + a.Tool, Args: sa.args(sc), Status: status, At: time.Now()}
 	if p.target != nil && !(p.secret && pressesKey(a)) {
-		st.Target = p.target.Bounds
+		st.Target, st.Screen = p.target.Bounds, screenSize(p.input.Screen)
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.addStepLocked(l.task, st, c.Intent, "")
+}
+
+// screenSize is the size of the screen a step acts on, for StepView.Screen.
+func screenSize(s *screen.Screen) screen.Size {
+	if s == nil {
+		return screen.Size{}
+	}
+	return screen.Size{W: s.Width, H: s.Height}
 }
 
 // openStep records the step an approval holds and remembers it, so the call
@@ -165,7 +174,7 @@ func (g *Gateway) openStep(l *lease, info approval.Info, tool, args, text string
 	defer g.mu.Unlock()
 	t := l.task
 	idx := g.addStepLocked(t, StepView{Text: text, Tool: tool, Args: args, Status: string(StatusPending), At: info.Created,
-		Before: before, Target: target, Point: point}, "", "")
+		Before: before, Target: target, Point: point, Screen: info.Screen}, "", "")
 	t.approvals++
 	if t.ended.IsZero() && t.state == TaskWorking {
 		t.state = TaskWaiting

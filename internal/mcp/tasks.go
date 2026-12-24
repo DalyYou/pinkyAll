@@ -13,14 +13,15 @@ import (
 	"github.com/DIYgod/pinky/internal/gateway"
 )
 
-// Tasks run by Pinky's own agent for other agents: phone_task_run hands
-// it a whole task, which it does on its own with the model the person
-// chose in Pinky, while the agent follows it with phone_task_status and
-// phone_task_wait, and may steer it with phone_task_steer. The task works
-// as the agent that handed it over (its approval as a new agent, its scope,
-// the person's rules), so it can do no more than that agent could itself;
-// approvals and Take over stay the person's alone. The person may steer and
-// continue it in Pinky too, as their own task.
+// Tasks run by Pinky's own agent for other agents: phone_task_run hands it
+// a whole task, which it does on its own with the model the person chose
+// in Pinky, while the agent follows it with phone_task_status and
+// phone_task_wait, may steer it with phone_task_steer, and saves its
+// report with phone_task_export once it ended. The task works as the agent
+// that handed it over (its approval as a new agent, its scope, the
+// person's rules), so it can do no more than that agent could itself;
+// approvals and Take over stay the person's alone. The person may steer
+// and continue it in Pinky too, as their own task.
 
 // TaskRequest is a task an agent hands Pinky.
 type TaskRequest struct {
@@ -33,12 +34,15 @@ type TaskRequest struct {
 
 // Task is a task an agent handed Pinky, running or ended.
 type Task struct {
-	ID      string
-	Device  string // the phone's device id
-	Task    string
-	Model   string
-	Started time.Time
-	Ended   time.Time // zero while it runs
+	ID     string
+	Device string // the phone's device id
+	// Activity is the task's id in Activity (gateway.TaskView.ID), empty
+	// until Pinky connected to the phone for it.
+	Activity string
+	Task     string
+	Model    string
+	Started  time.Time
+	Ended    time.Time // zero while it runs
 	// End is how it ended (pilot.End): done, failed, stopped, cancelled,
 	// steps, time, cost, refused, no_key, bad_key or error.
 	End     string
@@ -221,6 +225,20 @@ func (s *Server) addTaskTools(srv *sdk.Server, remote bool) {
 			return s.taskSteer(req, remote, in), nil, nil
 		})
 
+	sdk.AddTool(srv, &sdk.Tool{Name: "phone_task_export", Title: "Save a task's report",
+		Description: "Save the report of a task you handed Pinky, once it ended, however it ended: an HTML page of its steps with screenshots, and the same as JSON, " +
+			"as phone_release with export does for a task you did yourself. It uses no phone and asks nothing. A screen recording is not included. " +
+			"Pinky keeps your ended tasks for a day at most, and none after it restarts; then the task is not_found.",
+		InputSchema: schema[taskIDIn](nil),
+		Annotations: &sdk.ToolAnnotations{DestructiveHint: boolp(false), OpenWorldHint: boolp(false)}},
+		func(ctx context.Context, req *sdk.CallToolRequest, in taskIDIn) (*sdk.CallToolResult, any, error) {
+			_, _, t, res := s.taskFind(req, remote, in.TaskID)
+			if res != nil {
+				return res, nil, nil
+			}
+			return s.result(req, remote, s.taskExport(ctx, t)), nil, nil
+		})
+
 	sdk.AddTool(srv, &sdk.Tool{Name: "phone_task_list", Title: "List your tasks",
 		Description: "List the tasks you handed Pinky in the last day, running and ended, the newest first, with their task_id.",
 		InputSchema: schema[taskListIn](nil), Annotations: readOnly},
@@ -270,6 +288,17 @@ func (s *Server) taskFind(req *sdk.CallToolRequest, remote bool, id string) (Tas
 func taskNotFound(id string) *sdk.CallToolResult {
 	return render(&gateway.Result{Error: gateway.ErrNotFound,
 		Message: fmt.Sprintf("You handed Pinky no task %q in the last day. phone_task_list lists yours.", strings.TrimSpace(id))})
+}
+
+// taskExport saves the report of a task that ended.
+func (s *Server) taskExport(ctx context.Context, t Task) *gateway.Result {
+	switch {
+	case t.Running():
+		return &gateway.Result{Error: gateway.ErrInvalidArgument, Message: "The task is still running. Wait for its end with phone_task_wait, then save its report."}
+	case t.Activity == "":
+		return &gateway.Result{Error: gateway.ErrUnsupported, Message: "This task ended before Pinky connected to the phone for it, so there is no report of it. phone_task_status says why."}
+	}
+	return s.g.ExportTask(ctx, t.Device, t.Activity)
 }
 
 func (s *Server) taskSteer(req *sdk.CallToolRequest, remote bool, in taskSteerIn) *sdk.CallToolResult {

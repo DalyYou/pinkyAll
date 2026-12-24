@@ -2,8 +2,12 @@ package ui
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
+	"sync"
 	"testing"
+	"time"
 
 	mg "github.com/egoist/mygo/ui"
 
@@ -118,4 +122,99 @@ type refusingDelete struct{ gateway.API }
 
 func (refusingDelete) DeleteTasks(context.Context, []string) error {
 	return gateway.ErrTaskRunning
+}
+
+// TestActivityShowsOlderTasks scrolls Activity to the first task of a
+// history longer than Activity reads at once: more come as the end nears,
+// also after a read that failed, and stay when a task finishes. A search
+// starts at its newest tasks.
+func TestActivityShowsOlderTasks(t *testing.T) {
+	ta := newTestApp(t, fakeapi.OnePhone)
+	long := &longHistory{API: ta.api}
+	now := testNow()
+	const n = 450
+	for i := n; i > 0; i-- {
+		at := now.Add(-time.Duration(n-i+1) * time.Hour)
+		long.tasks = append(long.tasks, gateway.TaskView{ID: fmt.Sprint("long-", i), Title: fmt.Sprint("Errand ", i),
+			State: gateway.TaskDone, Started: at, Ended: at.Add(time.Minute)})
+	}
+	ta.app.api = long
+	ta.page = pageActivity
+	tt := mg.NewTester(ta.view, 1280, 820)
+	ta.waitFor(t, "Activity", func() bool { tt.Frame(); return ta.act.loaded })
+	if got := len(ta.act.tasks); got >= n {
+		t.Fatalf("Activity read all %d tasks at once", got)
+	}
+	// scroll turns the wheel over the list by dy until ok, or for as far as
+	// the whole history is long.
+	scroll := func(dy float32, ok func() bool) {
+		tt.Move(500, 500)
+		for i := 0; i < 60 && !ok(); i++ {
+			tt.Wheel(500, 500, 0, dy)
+			tt.Advance(time.Second)
+			time.Sleep(5 * time.Millisecond) // a read may be on its way
+			ta.sync()
+		}
+	}
+	long.fail(true)
+	scroll(3000, func() bool { return len(ta.toasts) > 0 })
+	if len(ta.toasts) == 0 {
+		t.Fatal("no read as the end came near")
+	}
+	long.fail(false)
+	tt.Wheel(500, 500, 0, -3000)
+	tt.Advance(time.Second)
+	scroll(3000, func() bool { return slices.Contains(tt.Texts(), "Errand 1") })
+	if !slices.Contains(tt.Texts(), "Errand 1") {
+		t.Fatalf("the first task never shows: %d of %d tasks after scrolling to the end", len(ta.act.tasks), n)
+	}
+	clickSeen(t, tt, "Errand 1")
+	if ta.act.sel != "long-1" {
+		t.Errorf("a click on the first task chose %q", ta.act.sel)
+	}
+
+	// A task that finishes joins the others, and the first one still shows.
+	long.mu.Lock()
+	long.tasks = slices.Insert(long.tasks, 0, gateway.TaskView{ID: "long-new", Title: "Errand new",
+		State: gateway.TaskDone, Started: now, Ended: now.Add(time.Minute)})
+	long.mu.Unlock()
+	ta.act.load(ta.app)
+	ta.waitFor(t, "the finished task", func() bool { tt.Frame(); return ta.act.tasks[0].ID == "long-new" })
+	scroll(3000, func() bool { return slices.Contains(tt.Texts(), "Errand 1") })
+	if ta.act.sel != "long-1" || !slices.Contains(tt.Texts(), "Errand 1") {
+		t.Errorf("a finished task lost the place: %q chosen of %d tasks", ta.act.sel, len(ta.act.tasks))
+	}
+
+	ta.act.query = "Errand"
+	ta.waitFor(t, "the search", func() bool { tt.Frame(); return ta.act.asked == "Errand" && ta.act.tasks[0].ID == ta.act.sel })
+	tt.Frame()
+	if !hasText(tt, "Errand 449") {
+		t.Errorf("a search does not start at its newest tasks: %q", tt.Texts())
+	}
+}
+
+// longHistory is a gateway with the given history, newest first.
+type longHistory struct {
+	gateway.API
+	mu    sync.Mutex
+	tasks []gateway.TaskView
+	err   error
+}
+
+func (l *longHistory) fail(on bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.err = nil
+	if on {
+		l.err = errors.New("the disk is busy")
+	}
+}
+
+func (l *longHistory) History(_ context.Context, q gateway.HistoryQuery) ([]gateway.TaskView, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.err != nil {
+		return nil, l.err
+	}
+	return slices.Clone(l.tasks[:min(q.Limit, len(l.tasks))]), nil
 }

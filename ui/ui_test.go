@@ -9,6 +9,7 @@ import (
 
 	mg "github.com/egoist/mygo/ui"
 
+	"github.com/DIYgod/pinky/cmd/pinky/locales"
 	"github.com/DIYgod/pinky/internal/driver"
 	"github.com/DIYgod/pinky/internal/gateway"
 	"github.com/DIYgod/pinky/internal/screen"
@@ -347,6 +348,127 @@ func TestApprovalPanelKeys(t *testing.T) {
 	if !hasText(tt, "Denied") {
 		t.Errorf("no confirmation: %q", tt.Texts())
 	}
+}
+
+// TestApprovalPanelKeysWaitForTheClick checks that Return and Esc answer
+// nothing in a panel the person has not touched: on GNOME the panel comes up
+// with the keyboard, so they may be typed for another app.
+func TestApprovalPanelKeysWaitForTheClick(t *testing.T) {
+	for _, k := range []struct {
+		name string
+		key  mg.Key
+		want string
+	}{{"Return", mg.KeyEnter, "Allowed once"}, {"Esc", mg.KeyEscape, "Denied"}} {
+		t.Run(k.name, func(t *testing.T) {
+			ta := newTestApp(t, fakeapi.OnePhone)
+			ta.waitFor(t, "the payment approval", func() bool { _, ok := ta.approval(); return ok })
+			w, h := ta.panelSize()
+			ta.leavePanel() // as syncPanel shows it
+			tt := mg.NewTester(ta.panelView, w, h)
+			tt.Key(0, k.key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Pay $12.80?") {
+				t.Fatalf("%s before a click answered the approval: %q", k.name, tt.Texts())
+			}
+			if err := tt.Click("Pay $12.80?"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, k.key)
+			tt.Frame()
+			if !hasText(tt, k.want) {
+				t.Errorf("%s after a click: %q, want %q", k.name, tt.Texts(), k.want)
+			}
+		})
+	}
+}
+
+// TestApprovalPanelForgetsTheFocus checks that the click that allowed one
+// approval does not leave the focus on Allow for the next one, which Return
+// or Space typed for another app would press; Tab still reaches it.
+func TestApprovalPanelForgetsTheFocus(t *testing.T) {
+	for name, key := range map[string]mg.Key{"Return": mg.KeyEnter, "Space": mg.KeySpace} {
+		t.Run(name, func(t *testing.T) {
+			ta := newTestApp(t, fakeapi.ThreePhones)
+			ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+			w, h := ta.panelSize()
+			tt := mg.NewTester(ta.panelView, w, h)
+			if err := tt.Click("Allow"); err != nil {
+				t.Fatal(err)
+			}
+			ta.waitFor(t, "the answer", func() bool { return len(ta.approvals()) == 1 })
+			tt.Frame()
+
+			ta.answered = nil
+			ta.leavePanel()
+			tt.Frame()
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Delete a group?") {
+				t.Fatalf("%s answered the next approval: %q", name, tt.Texts())
+			}
+			// Focused holds for all in the card while the card has the focus.
+			for i := 0; i < 20 && (!tt.Focused("Allow") || tt.Focused("Deny")); i++ {
+				tt.Key(0, mg.KeyTab)
+			}
+			tt.Key(0, key)
+			tt.Frame()
+			if !hasText(tt, "Allowed once") {
+				t.Errorf("Tab to Allow and %s: %q", name, tt.Texts())
+			}
+		})
+	}
+}
+
+// TestApprovalPanelKeysAreForOneApproval checks that the click on one
+// approval lets the keys answer that one alone: when another takes its place
+// in the open panel, Return, Space and Esc answer nothing until the person
+// comes to it. Moving to another with the arrows is coming to it.
+func TestApprovalPanelKeysAreForOneApproval(t *testing.T) {
+	open := func(t *testing.T) (*testApp, *mg.Tester) {
+		ta := newTestApp(t, fakeapi.ThreePhones)
+		ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+		w, h := ta.panelSize()
+		tt := mg.NewTester(ta.panelView, w, h)
+		tt.Frame()
+		return ta, tt
+	}
+	for name, key := range map[string]mg.Key{"Return": mg.KeyEnter, "Space": mg.KeySpace, "Esc": mg.KeyEscape} {
+		t.Run(name, func(t *testing.T) {
+			ta, tt := open(t)
+			if err := tt.Click("Allow"); err != nil {
+				t.Fatal(err)
+			}
+			ta.waitFor(t, "the answer", func() bool { return len(ta.approvals()) == 1 })
+			tt.Frame()
+			ta.answered = nil // the confirmation's time is over
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Delete a group?") {
+				t.Fatalf("%s answered the next approval: %q", name, tt.Texts())
+			}
+			if key == mg.KeySpace {
+				return
+			}
+			if err := tt.Click("Delete a group?"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 1 {
+				t.Errorf("%s after a click on it: %q", name, tt.Texts())
+			}
+		})
+	}
+	t.Run("the arrows", func(t *testing.T) {
+		ta, tt := open(t)
+		if err := tt.Click(locales.PanelNext()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !ta.panelKeys || !hasText(tt, "Delete a group?") {
+			t.Errorf("keys %v after moving to the next approval: %q", ta.panelKeys, tt.Texts())
+		}
+	})
 }
 
 func TestFlyout(t *testing.T) {

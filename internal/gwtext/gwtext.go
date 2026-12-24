@@ -647,6 +647,10 @@ func stepText(s string) string {
 	switch s {
 	case "Unlocked from the computer":
 		return locales.GwStepUnlocked()
+	case "Unlocked the phone, which asks for no PIN":
+		return locales.GwStepUnlockedOpen()
+	case "Could not unlock the phone without a PIN, so nothing was entered":
+		return locales.GwStepUnlockOpenFailed()
 	case "Unlocking without asking failed: the phone did not accept the saved PIN. Unlock without asking has ended":
 		return locales.GwStepUnlockWindowWrongPIN()
 	case "Unlocking without asking failed: Pinky could not get to the passcode screen and entered nothing. Unlock without asking has ended":

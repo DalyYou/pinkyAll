@@ -18559,6 +18559,28 @@ func (msgs Messages) GwStepSavedScreenshot(path string) string {
 	return Catalog.Format(msgs.locale, "gwStepSavedScreenshot", map[string]any{"path": path})
 }
 
+// GwStepUnlockOpenFailed says "Could not unlock the phone without a PIN, so nothing was entered"
+// in the language the app shows.
+//
+// A step: the locked phone had said its lock screen (Android's Swipe) asks
+// for nothing, but Pinky could not unlock it for an agent's step, for
+// example because it asked for a PIN after all. The unlock card shows
+// instead. Shown only in other languages; in English the gateway's own
+// words show.
+func GwStepUnlockOpenFailed() string { return In(i18n.Locale()).GwStepUnlockOpenFailed() }
+
+// GwStepUnlockOpenFailed says "Could not unlock the phone without a PIN, so nothing was entered"
+// in the language of msgs.
+//
+// A step: the locked phone had said its lock screen (Android's Swipe) asks
+// for nothing, but Pinky could not unlock it for an agent's step, for
+// example because it asked for a PIN after all. The unlock card shows
+// instead. Shown only in other languages; in English the gateway's own
+// words show.
+func (msgs Messages) GwStepUnlockOpenFailed() string {
+	return Catalog.Format(msgs.locale, "gwStepUnlockOpenFailed", nil)
+}
+
 // GwStepUnlockWindowFailed says "Unlocking without asking failed. Unlock without asking has ended"
 // in the language the app shows.
 //
@@ -18653,6 +18675,24 @@ func GwStepUnlocked() string { return In(i18n.Locale()).GwStepUnlocked() }
 // Shown only in other languages; in English the gateway's own words show.
 func (msgs Messages) GwStepUnlocked() string {
 	return Catalog.Format(msgs.locale, "gwStepUnlocked", nil)
+}
+
+// GwStepUnlockedOpen says "Unlocked the phone, which asks for no PIN"
+// in the language the app shows.
+//
+// A step: an agent's step found the phone locked, and Pinky unlocked it, as
+// its lock screen asks for nothing (Android's Swipe). Shown only in other
+// languages; in English the gateway's own words show.
+func GwStepUnlockedOpen() string { return In(i18n.Locale()).GwStepUnlockedOpen() }
+
+// GwStepUnlockedOpen says "Unlocked the phone, which asks for no PIN"
+// in the language of msgs.
+//
+// A step: an agent's step found the phone locked, and Pinky unlocked it, as
+// its lock screen asks for nothing (Android's Swipe). Shown only in other
+// languages; in English the gateway's own words show.
+func (msgs Messages) GwStepUnlockedOpen() string {
+	return Catalog.Format(msgs.locale, "gwStepUnlockedOpen", nil)
 }
 
 // GwStepUnlockedWindow says "Unlocked without asking (until {time})"
@@ -34362,15 +34402,15 @@ func (msgs Messages) UnlockErrWrongPIN(name string) string {
 // UnlockFromHere says "Unlock it from here when you or an agent need it."
 // in the language the app shows.
 //
-// The locked phone's card, when its PIN is saved: above the unlock button.
-// The card is in a narrow side panel.
+// The locked phone's card, when its PIN is saved or it needs none: above
+// the unlock button. The card is in a narrow side panel.
 func UnlockFromHere() string { return In(i18n.Locale()).UnlockFromHere() }
 
 // UnlockFromHere says "Unlock it from here when you or an agent need it."
 // in the language of msgs.
 //
-// The locked phone's card, when its PIN is saved: above the unlock button.
-// The card is in a narrow side panel.
+// The locked phone's card, when its PIN is saved or it needs none: above
+// the unlock button. The card is in a narrow side panel.
 func (msgs Messages) UnlockFromHere() string {
 	return Catalog.Format(msgs.locale, "unlockFromHere", nil)
 }
@@ -34527,6 +34567,24 @@ func UnlockOnPhoneWrongPIN(end string) string { return In(i18n.Locale()).UnlockO
 // below lets the person try it once more. end as in unlockOnPhone.
 func (msgs Messages) UnlockOnPhoneWrongPIN(end string) string {
 	return Catalog.Format(msgs.locale, "unlockOnPhoneWrongPIN", map[string]any{"end": end})
+}
+
+// UnlockOpen says "Unlock"
+// in the language the app shows.
+//
+// The button that unlocks a locked phone whose lock screen asks for nothing
+// (Android's Swipe), in place of "Unlock with Touch ID" (or the platform's
+// word): it needs no PIN and no confirming.
+func UnlockOpen() string { return In(i18n.Locale()).UnlockOpen() }
+
+// UnlockOpen says "Unlock"
+// in the language of msgs.
+//
+// The button that unlocks a locked phone whose lock screen asks for nothing
+// (Android's Swipe), in place of "Unlock with Touch ID" (or the platform's
+// word): it needs no PIN and no confirming.
+func (msgs Messages) UnlockOpen() string {
+	return Catalog.Format(msgs.locale, "unlockOpen", nil)
 }
 
 // UnlockOrOnPhone says "or unlock it on the phone"

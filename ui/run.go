@@ -443,6 +443,10 @@ type app struct {
 	shotOpen string
 	panelMax int // the floating panel's height at most, on its display
 
+	panelKeys bool   // Return and Esc answer in the floating panel (leavePanel)
+	panelLeft bool   // its next frame takes the focus off its buttons
+	panelNeed string // the approval it showed last, which panelKeys is for
+
 	noting   map[string]bool   // needs whose Deny with a note is open
 	notes    map[string]string // the notes
 	details  map[string]bool   // tasks whose technical details show
@@ -538,6 +542,7 @@ type app struct {
 	awayAwakeOn bool
 	exportTo    func() (string, error) // where exports go; tests replace it
 	reveal      func(path string)      // shows an exported file; tests replace it
+	quit        func()                 // quits Pinky; tests replace it
 	// openDialog is the system's open dialog (mygo.Dialog.Open) when nil;
 	// tests replace it.
 	openDialog func(mygo.OpenDialogOptions) ([]string, error)
@@ -587,7 +592,7 @@ func newApp(api gateway.API, opt Options) *app {
 		notified: map[string]bool{}, seenNeed: map[string]bool{}, unlocks: map[string]bool{}, more: map[string]bool{},
 		callQueue:  map[string]chan func(){},
 		mediaCache: map[string]*mediaEntry{}, previews: map[string]bool{},
-		awake: keepAwake, awayAwake: keepAwakeAway, exportTo: exportFolder, reveal: revealFile,
+		awake: keepAwake, awayAwake: keepAwakeAway, exportTo: exportFolder, reveal: revealFile, quit: mygo.App.Quit,
 	}
 	a.pin = pinState{saved: map[string]bool{}, asked: map[string]bool{}, unlocking: map[string]bool{}, later: map[string]bool{},
 		wrong: map[string]bool{}}
@@ -1311,8 +1316,13 @@ func (a *app) shortcutLabel() string {
 
 func (a *app) setMenu() {
 	items := []*mygo.MenuItem{}
-	if runtime.GOOS == "darwin" {
+	switch runtime.GOOS {
+	case "darwin":
 		items = append(items, &mygo.MenuItem{Role: mygo.RoleAppMenu})
+	case "linux":
+		// Quit, Ctrl+Q: GNOME shows no tray icon, whose menu has it too,
+		// without an extension.
+		items = append(items, &mygo.MenuItem{Role: mygo.RoleFileMenu})
 	}
 	items = append(items,
 		&mygo.MenuItem{Role: mygo.RoleEditMenu},
@@ -1333,6 +1343,15 @@ func (a *app) setMenu() {
 		items = append(items, help)
 	}
 	mygo.App.SetMenu(mygo.NewMenu(items))
+}
+
+// quitKey quits Pinky on Ctrl+Q, the key of Quit in the menu on Linux,
+// where MyGo 0.11 gives the keys of its own menu items to the window's
+// content alone. macOS's menu takes ⌘Q itself.
+func (a *app) quitKey(c *mg.Context) {
+	if runtime.GOOS == "linux" && c.Shortcut(mg.Cmd, mg.KeyQ) {
+		a.quit()
+	}
 }
 
 func (a *app) goPage(p page) {

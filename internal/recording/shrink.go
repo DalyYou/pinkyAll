@@ -43,7 +43,9 @@ func ShrinkAvailable() error {
 // Shrink encodes the recording at src again into a new one at dst, smaller
 // as o says, in H.264: the same length, the pictures at the times they
 // were shown, and the turns. It works as fast as the computer decodes and
-// encodes, and leaves src as it is; dst is removed when it fails.
+// encodes, and leaves src as it is; dst is removed when it fails. It fails
+// when the decoder does: dst takes src's place, and would lack every picture
+// up to the next key frame, which may be the rest of the recording.
 func Shrink(ctx context.Context, src, dst string, o ShrinkOptions) (err error) {
 	if o.LongSide <= 0 || o.FPS <= 0 || o.BitRate <= 0 {
 		return errors.New("recording: shrink options not set")
@@ -112,10 +114,7 @@ func Shrink(ctx context.Context, src, dst string, o ShrinkOptions) (err error) {
 			continue
 		}
 		if err := dec.Send(driver.Packet{Data: annexB(pic), KeyFrame: s.key, PTS: fromTicks(s.t)}); err != nil {
-			// A damaged picture: the decoder picks up again at the
-			// next key frame, as a mirror does.
-			dec.Flush()
-			continue
+			return err
 		}
 		if err := sh.receive(dec); err != nil {
 			return err
@@ -152,8 +151,7 @@ func (sh *shrinker) receive(dec *video.Decoder) error {
 	for {
 		pic, ok, err := dec.Receive()
 		if err != nil {
-			dec.Flush()
-			return nil // as with a damaged packet
+			return err
 		}
 		if !ok {
 			return nil

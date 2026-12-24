@@ -893,7 +893,7 @@ var leftOut = map[string]bool{
 	"phone_files": true, "phone_logs": true,
 	// Pinky's own agent hands no task to itself.
 	"phone_task_run": true, "phone_task_status": true, "phone_task_wait": true, "phone_task_cancel": true,
-	"phone_task_list": true, "phone_task_steer": true,
+	"phone_task_list": true, "phone_task_steer": true, "phone_task_export": true,
 }
 
 // waits are the tools that wait for the person: their time does not count

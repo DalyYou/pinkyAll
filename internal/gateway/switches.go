@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -34,6 +35,9 @@ const changeLanguage = "language"
 
 // putBackTimeout bounds putting back what a task changed.
 const putBackTimeout = 30 * time.Second
+
+// setSwitchTimeout bounds the wait for a phone to set one switch.
+const setSwitchTimeout = 30 * time.Second
 
 // DeviceRequest is phone_device. With nothing to set or reset it reads the
 // switches.
@@ -67,9 +71,10 @@ type SwitchView struct {
 // change is a setting a task changed, which Pinky puts back when the task
 // ends.
 type change struct {
-	name     string // a driver switch name, or changeLanguage
-	was, set string // the switch's value before the task changed it, and the one Pinky set last
-	appID    string // changeLanguage: the app, and its name for history
+	name     string   // a driver switch name, or changeLanguage
+	was, set string   // the switch's value before the task changed it, and the one Pinky set last
+	maybe    []string // other values the switch may have from Pinky, after changes whose answer was lost
+	appID    string   // changeLanguage: the app, and its name for history
 	app      string
 	undo     func(context.Context) error
 }
@@ -284,8 +289,13 @@ func (g *Gateway) setSwitches(ctx context.Context, l *lease, req DeviceRequest, 
 	var done []string
 	changedScreen := false
 	for _, w := range sets {
-		if err := sw.SetSwitch(ctx, w.name, w.value); err != nil {
-			g.noteMaybeChanged(ctx, l, sw, w, err)
+		err := ctx.Err() // cancelled before this one went out
+		if err == nil {
+			if err = setSwitch(ctx, sw, w); err != nil {
+				g.noteMaybeChanged(ctx, l, sw, w, err)
+			}
+		}
+		if err != nil {
 			res := g.switchError(l, err)
 			if len(done) > 0 {
 				res.Message = fmt.Sprintf("%s Already done: %s.", res.Message, lower(joinSteps(done)))
@@ -340,6 +350,15 @@ func (g *Gateway) setSwitches(ctx context.Context, l *lease, req DeviceRequest, 
 		return res
 	}
 	return g.attachScreen(l, res, cur)
+}
+
+// setSwitch sets one switch. Once the change is on its way to the phone it
+// waits for the answer, also when the task or the call ends meanwhile: the
+// phone changes all the same, and the change log must know.
+func setSwitch(ctx context.Context, sw driver.Switcher, w switchSet) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), setSwitchTimeout)
+	defer cancel()
+	return sw.SetSwitch(ctx, w.name, w.value)
 }
 
 // rotates reports whether the call turns the screen.
@@ -558,11 +577,31 @@ func (g *Gateway) noteSwitchLocked(l *lease, name, was, set string) {
 		if sameValue(name, c.was, set) {
 			l.changes = append(l.changes[:i:i], l.changes[i+1:]...)
 		} else {
-			l.changes[i].set = set
+			l.changes[i].set, l.changes[i].maybe = set, nil
 		}
 		return
 	}
 	l.changes = append(l.changes, change{name: name, was: was, set: set})
+}
+
+// noteUnsureLocked adds a change that may or may not have reached the
+// phone: the value it had from the task before stays in the log beside the
+// one asked for. Callers hold g.mu.
+func (g *Gateway) noteUnsureLocked(l *lease, w switchSet) {
+	for i, c := range l.changes {
+		if c.name == w.name {
+			l.changes[i].maybe = append(c.maybe[:len(c.maybe):len(c.maybe)], w.value, c.was)
+			return
+		}
+	}
+	l.changes = append(l.changes, change{name: w.name, was: w.was, set: w.value, maybe: []string{w.was}})
+}
+
+// ours reports whether now is a value the switch may have from Pinky,
+// rather than one the person set.
+func (c change) ours(now string) bool {
+	return sameValue(c.name, now, c.set) ||
+		slices.ContainsFunc(c.maybe, func(v string) bool { return sameValue(c.name, now, v) })
 }
 
 // noteLanguageLocked adds an app the task opened in another language to
@@ -590,25 +629,25 @@ func (g *Gateway) noteLanguageLocked(l *lease, app driver.App, undo func(context
 
 // putBackLocked puts back what the lease's task changed, newest first,
 // once the lease ended: after the agent's last call, under the device's
-// action lock, so the next task starts from the phone as it was. Callers
-// hold g.mu.
+// action lock, so the next task starts from the phone as it was. It reads
+// the change log only then, since that call may have been changing a
+// switch when the lease ended. Callers hold g.mu.
 func (g *Gateway) putBackLocked(l *lease) {
-	changes := l.changes
-	l.changes = nil
-	if len(changes) == 0 {
-		return
-	}
 	d, t := l.dev, l.task
 	g.shots.add()
 	go func() {
 		defer g.shots.done()
 		d.act.Lock()
 		defer d.act.Unlock()
+		g.mu.Lock()
+		dev, changes := d.dev, l.changes
+		l.changes = nil
+		g.mu.Unlock()
+		if len(changes) == 0 {
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), putBackTimeout)
 		defer cancel()
-		g.mu.Lock()
-		dev := d.dev
-		g.mu.Unlock()
 		sw := switcherOf(dev)
 		for i := len(changes) - 1; i >= 0; i-- {
 			c := changes[i]
@@ -658,7 +697,7 @@ func (g *Gateway) putBackOne(ctx context.Context, sw driver.Switcher, c change) 
 	if err != nil {
 		return notBackText(c), err
 	}
-	if !sameValue(c.name, now, c.set) {
+	if !c.ours(now) {
 		return fmt.Sprintf("Left %s as the person set it", switchNoun(c.name)), driver.ErrSwitchChanged
 	}
 	if err := sw.SetSwitch(ctx, c.name, c.was); err != nil {

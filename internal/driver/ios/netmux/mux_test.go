@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,6 +30,25 @@ type fakeUpstream struct {
 	l       net.Listener
 	addr    string
 	netUDID string // a phone it lists on the network itself, when set
+
+	mu      sync.Mutex
+	records map[string][]byte // pair records saved with it
+}
+
+// record and setRecord read and set a pair record.
+func (u *fakeUpstream) record(id string) []byte {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	return u.records[id]
+}
+
+func (u *fakeUpstream) setRecord(id string, data []byte) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	if u.records == nil {
+		u.records = map[string][]byte{}
+	}
+	u.records[id] = data
 }
 
 func startUpstream(t *testing.T, dir string, netUDID ...string) *fakeUpstream {
@@ -63,9 +83,10 @@ func (u *fakeUpstream) serve(c net.Conn) {
 			return
 		}
 		var req struct {
-			MessageType  string
-			DeviceID     int
-			PairRecordID string
+			MessageType    string
+			DeviceID       int
+			PairRecordID   string
+			PairRecordData []byte
 		}
 		if _, err := plist.Unmarshal(body, &req); err != nil {
 			return
@@ -91,7 +112,14 @@ func (u *fakeUpstream) serve(c net.Conn) {
 			_ = writePlist(c, h.Tag, result{MessageType: "Result", Number: 0})
 			echo(c, "usb:")
 			return
+		case "SavePairRecord", "DeletePairRecord":
+			u.setRecord(req.PairRecordID, req.PairRecordData) // none for Delete
+			_ = writePlist(c, h.Tag, result{MessageType: "Result", Number: 0})
 		case "ReadPairRecord":
+			if data := u.record(req.PairRecordID); len(data) > 0 {
+				_ = writePlist(c, h.Tag, map[string]any{"PairRecordData": data})
+				continue
+			}
 			if req.PairRecordID != "PAIRED" {
 				_ = writePlist(c, h.Tag, result{MessageType: "Result", Number: 2})
 				continue

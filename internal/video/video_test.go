@@ -3,6 +3,7 @@ package video
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"errors"
 	"image"
 	"os/exec"
@@ -22,6 +23,19 @@ func TestSplitNALs(t *testing.T) {
 	for i := range want {
 		if !bytes.Equal(nals[i], want[i]) {
 			t.Errorf("NAL %d = %x, want %x", i, nals[i], want[i])
+		}
+	}
+}
+
+func TestConfigSize(t *testing.T) {
+	// x264's parameter sets of a 910x1920 picture.
+	config, _ := hex.DecodeString("00000001674d4028eca072078f5e022000000300200000030041e30632c00000000168ebe3cb20")
+	if w, h, err := ConfigSize(driver.H264, config); err != nil || w != 910 || h != 1920 {
+		t.Errorf("H.264: %dx%d, %v", w, h, err)
+	}
+	for what, b := range map[string][]byte{"empty": nil, "cut off": config[:9], "no SPS": config[len(config)-9:]} {
+		if w, h, err := ConfigSize(driver.H264, b); err == nil {
+			t.Errorf("%s: %dx%d and no error", what, w, h)
 		}
 	}
 }

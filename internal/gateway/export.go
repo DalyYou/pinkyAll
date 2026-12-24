@@ -93,7 +93,7 @@ func (g *Gateway) ExportHistory(ctx context.Context, taskIDs []string, dir strin
 	}
 	g.Flush()
 	now := time.Now()
-	out, err := g.exportTo(ctx, taskIDs, dir, uniqueBase(dir, "pinky-history-"+now.Format("2006-01-02-150405")), now, true)
+	out, err := g.exportTo(ctx, taskIDs, dir, uniqueBase(dir, "pinky-history-"+now.Format("2006-01-02-150405")), now, true, false)
 	if err != nil {
 		return "", err
 	}
@@ -109,26 +109,22 @@ type exported struct {
 
 // exportTo writes the report and JSON file of the tasks into dir, named
 // base.html and base.json, and with videos each task's recording next to
-// them. Callers flush first.
-func (g *Gateway) exportTo(ctx context.Context, taskIDs []string, dir, base string, now time.Time, videos bool) (exported, error) {
+// them. For an agent it leaves out what the person quoted (withoutQuotes).
+// Callers flush first.
+func (g *Gateway) exportTo(ctx context.Context, taskIDs []string, dir, base string, now time.Time, videos, forAgent bool) (exported, error) {
 	var out exported
 	tasks, err := g.exportTasks(ctx, taskIDs)
 	if err != nil {
 		return out, err
 	}
-	shots := map[string]string{} // media id -> data URL
 	for i := range tasks {
+		if err := ctx.Err(); err != nil {
+			return out, err
+		}
 		t := &tasks[i]
-		for _, st := range t.Steps {
-			for _, id := range []string{st.Before, st.After} {
-				if id == "" || shots[id] != "" || g.store == nil {
-					continue
-				}
-				if p, err := g.store.MediaPath(ctx, id); err == nil {
-					if b, err := os.ReadFile(p); err == nil {
-						shots[id] = "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)
-					}
-				}
+		if forAgent {
+			for j := range t.Steps {
+				t.Steps[j].Args = withoutQuotes(t.Steps[j].Tool, t.Steps[j].Args)
 			}
 		}
 		if !videos {
@@ -158,12 +154,37 @@ func (g *Gateway) exportTo(ctx context.Context, taskIDs []string, dir, base stri
 	if err != nil {
 		return out, err
 	}
-	err = writeReport(f, now, tasks, shots)
+	err = writeReport(f, now, tasks, func(id string) (template.URL, error) { return g.shotURL(ctx, id) })
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	return out, err
 }
+
+// shotURL is a screenshot as a data URL, "" for one the history no longer
+// has. It fails only once ctx ended, so that an export cut short does not
+// pass for one whose screenshots are gone.
+func (g *Gateway) shotURL(ctx context.Context, id string) (template.URL, error) {
+	if id == "" || g.store == nil {
+		return "", nil
+	}
+	var b []byte
+	p, err := g.store.MediaPath(ctx, id)
+	if err == nil {
+		b, err = os.ReadFile(p)
+	}
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	if err != nil {
+		return "", nil
+	}
+	return template.URL("data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(b)), nil
+}
+
+// errNotInHistory: the history has no task to export; the person deleted
+// it, or its time was over (retention).
+var errNotInHistory = errors.New("export: no task")
 
 // exportTasks gathers the tasks to export, oldest first.
 func (g *Gateway) exportTasks(ctx context.Context, ids []string) ([]exportTask, error) {
@@ -206,7 +227,7 @@ func (g *Gateway) exportTasks(ctx context.Context, ids []string) ([]exportTask, 
 				return nil, err
 			}
 			if !ok {
-				return nil, fmt.Errorf("export: no task %s", id)
+				return nil, fmt.Errorf("%w %s", errNotInHistory, id)
 			}
 			recs = append(recs, t)
 		}
@@ -267,6 +288,21 @@ func rawArgs(s string) json.RawMessage {
 	return json.RawMessage(s)
 }
 
+// withoutQuotes are a step's args without the passages of Pinky's reply
+// that the person quoted in a message (PersonSaidQuoting): an agent learns
+// that they quoted, not what.
+func withoutQuotes(tool string, args json.RawMessage) json.RawMessage {
+	if quotesOf(tool, string(args)) == nil {
+		return args
+	}
+	var m map[string]any
+	if json.Unmarshal(args, &m) != nil {
+		return nil
+	}
+	delete(m, "quotes")
+	return rawArgs(argsJSON(m))
+}
+
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {
@@ -318,13 +354,20 @@ type reportStep struct {
 	exportStep
 	// Line is the step's first line, and Sub the rest, which the client
 	// also shows smaller: "Always allowed: “Payments” in Dinely".
-	Line, Sub           string
-	Offset              string
-	Took                string
-	BeforeURL, AfterURL template.URL
+	Line, Sub string
+	Offset    string
+	Took      string
+	// before is empty when the step before ended with the same picture.
+	before string
+	shot   func(id string) (template.URL, error)
 }
 
-func writeReport(w io.Writer, now time.Time, tasks []exportTask, shots map[string]string) error {
+// BeforeURL and AfterURL read the step's screenshots as the template comes
+// to them: a year of them does not fit in memory.
+func (s reportStep) BeforeURL() (template.URL, error) { return s.shot(s.before) }
+func (s reportStep) AfterURL() (template.URL, error)  { return s.shot(s.After) }
+
+func writeReport(w io.Writer, now time.Time, tasks []exportTask, shot func(id string) (template.URL, error)) error {
 	var rt []reportTask
 	for _, t := range tasks {
 		r := reportTask{exportTask: t, When: t.Started.Format("Mon 2 Jan 2006, 15:04")}
@@ -334,15 +377,14 @@ func writeReport(w io.Writer, now time.Time, tasks []exportTask, shots map[strin
 		prevAfter := ""
 		for _, st := range t.Steps {
 			rs := reportStep{exportStep: st, Offset: "+" + shortDuration(st.Started.Sub(t.Started)),
-				Took: shortDuration(time.Duration(st.Elapsed) * time.Millisecond)}
+				Took: shortDuration(time.Duration(st.Elapsed) * time.Millisecond), shot: shot}
 			rs.Line, rs.Sub, _ = strings.Cut(st.Text, "\n")
 			// A step usually starts from the picture the one before ended
 			// with: show that once.
-			if st.Before != "" && st.Before != prevAfter {
-				rs.BeforeURL = template.URL(shots[st.Before])
+			if st.Before != prevAfter {
+				rs.before = st.Before
 			}
 			if st.After != "" {
-				rs.AfterURL = template.URL(shots[st.After])
 				prevAfter = st.After
 			}
 			r.Steps = append(r.Steps, rs)
@@ -437,10 +479,10 @@ td, th { text-align: left; border-top: 1px solid var(--line); padding: 4px 8px 4
 <li>
 <span class="at">{{.Offset}}</span>
 <div><span class="text">{{.Line}}</span><span class="status {{lower .Status}}">{{.Status}}</span>{{if .Sub}}<div class="detail">{{.Sub}}</div>{{end}}{{if .Intent}}<div class="intent">{{.Intent}}</div>{{end}}</div>
-{{if or .BeforeURL .AfterURL}}
+{{$before := .BeforeURL}}{{$after := .AfterURL}}{{if or $before $after}}
 <div class="shots">
-{{with .BeforeURL}}<figure><img src="{{.}}" alt="Before"><figcaption>Before</figcaption></figure>{{end}}
-{{with .AfterURL}}<figure><img src="{{.}}" alt="After"><figcaption>After</figcaption></figure>{{end}}
+{{with $before}}<figure><img src="{{.}}" alt="Before"><figcaption>Before</figcaption></figure>{{end}}
+{{with $after}}<figure><img src="{{.}}" alt="After"><figcaption>After</figcaption></figure>{{end}}
 </div>
 {{end}}
 </li>

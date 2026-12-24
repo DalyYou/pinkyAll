@@ -25,6 +25,7 @@ type noVideoTry struct {
 	Config  string // the answer's whole stream config, for the log
 	Wire    string // what came over the wire
 	Tunnel  string // what the tunnel took in during the wait (tunnelSummary); empty for a test's stream
+	Silent  bool   // nothing of the video reached this computer: no RTP, no RTCP, no UDP in the tunnel
 	Err     error  // a start that failed before any wait: why (Answer and Wire are then empty)
 }
 
@@ -51,7 +52,27 @@ func (e *noVideoError) Error() string {
 	if len(ids) > 1 {
 		word = "displays"
 	}
-	return fmt.Sprintf("no video from the device (%s %s): %v", word, strings.Join(ids, ", "), e.cause)
+	s := fmt.Sprintf("no video from the device (%s %s): %v", word, strings.Join(ids, ", "), e.cause)
+	if e.silent() {
+		s += "; " + vpnHint
+	}
+	return s
+}
+
+// vpnHint is what most likely helps when nothing of the video leaves the
+// phone. With a proxy app that takes all of the iPhone's traffic (its VPN
+// includes all networks), iOS answers the stream's start and sends no packet
+// of it; with the VPN off the picture came at once (GitHub issue #274).
+const vpnHint = "if a VPN or proxy app is on on the phone, turn it off there: it can keep the video from leaving the phone"
+
+// silent reports whether no start brought anything of the video here.
+func (e *noVideoError) silent() bool {
+	for _, t := range e.tries {
+		if !t.Silent {
+			return false
+		}
+	}
+	return len(e.tries) > 0
 }
 
 func (e *noVideoError) Unwrap() error { return e.cause }
@@ -117,8 +138,12 @@ func (m *media) noVideoTry() noVideoTry {
 		lastRTP = time.Unix(0, n)
 	}
 	var tunnel string
+	var silent bool
 	if m.tunnelAt != nil {
-		tunnel = tunnelSummary(m.l.via(), m.local.String(), now.Sub(m.started), m.l.tunnel.Stats().since(*m.tunnelAt))
+		d := m.l.tunnel.Stats().since(*m.tunnelAt)
+		tunnel = tunnelSummary(m.l.via(), m.local.String(), now.Sub(m.started), d)
+		// Pinky on the phone itself needs its own VPN on.
+		silent = !m.l.tunnelOnly && st.Packets == 0 && w.NotRTP == 0 && m.rtcpIn.Load() == 0 && d.InUDP == 0
 	}
 	return noVideoTry{
 		Display: m.display,
@@ -126,6 +151,7 @@ func (m *media) noVideoTry() noVideoTry {
 		Config:  answerConfig(m.ans.Raw),
 		Wire:    wireSummary(w, st, int(m.rtcpIn.Load()), cfg, width, height, lastRTP, now),
 		Tunnel:  tunnel,
+		Silent:  silent,
 	}
 }
 

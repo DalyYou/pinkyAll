@@ -20,13 +20,13 @@ import (
 // Mirroring: eight minutes of the same, until restarting the iPhone
 // brought it back (docs/notes/ios.md).
 //
-// Pinky does not restart the daemon for this, and never presses the power
-// key. It ends axauditd in one case only: a session of its own that the
-// phone may still hold (axorphan.go; not yet tried on a phone), which is not
-// this one. So it tells: the agent, in the error of each read while it
-// lasts, to hand the phone to the person to restart it (axStuckError); the
-// person, in the checkup's reading item (checkReading). A read finds the
-// daemon silent when
+// Once reads find the daemon stuck, Pinky ends axauditd, once for the run
+// of silent reads, and asks the phone again (axend.go, GitHub issue #381;
+// not yet tried on a phone in this state). It never presses the power key
+// or restarts the phone. When reads stay silent it tells: the agent, in
+// the error of each read while it lasts, to hand the phone to the person
+// to restart it (axStuckError); the person, in the checkup's reading item
+// (checkReading). A read finds the daemon silent when
 //
 //   - remoteAXService did not answer (errRAXTimeout), and the inspector did
 //     not either: its session's handshake, its walk's first requests, or
@@ -85,6 +85,13 @@ type axStuck struct {
 	cause  error     // what the last failed with
 	since  time.Time // when the run was found to be a stuck daemon; zero: not
 	shotAt time.Time // when a read last took a screenshot to see
+
+	// end is Pinky's attempt to end axauditd in this run (axend.go), nil
+	// before it. Only an answered read clears one that sent the kill: not a
+	// new connection, nor a gap that begins the count again. after counts
+	// the silent reads since it ended axauditd.
+	end   *daemonEnd
+	after int
 }
 
 // stuckRuns holds each phone's axStuck by UDID while Pinky runs. A new
@@ -93,7 +100,10 @@ type axStuck struct {
 // each of its connections began the count anew, none lasting stuckFor),
 // so it goes on with the reads of the one before. Whether they found the
 // daemon stuck it forgets: the person may have restarted the iPhone, and
-// the next read that finds it silent finds it stuck again.
+// the next read that finds it silent finds it stuck again. That Pinky ended
+// axauditd it keeps, so that a phone that connects again and again gets no
+// second kill; an attempt that sent none (the old connection may have
+// broken under it) it forgets.
 var stuckRuns sync.Map
 
 // stuckRunOf is the axStuck of the phone with UDID id, for a new
@@ -103,21 +113,35 @@ func stuckRunOf(id string) *axStuck {
 	s := v.(*axStuck)
 	s.mu.Lock()
 	s.since = time.Time{}
+	if s.end != nil && !s.end.at.IsZero() && !s.end.sent {
+		s.end = nil
+	}
 	s.mu.Unlock()
 	return s
 }
 
-// answered ends a run: the daemon answered a read. It reports whether the
-// run was found stuck, and for how long reads found it silent.
-func (s *axStuck) answered() (was bool, lasted time.Duration) {
+// stuckOver is a run that an answer ended.
+type stuckOver struct {
+	was     bool          // it was found stuck
+	lasted  time.Duration // how long reads found the daemon silent
+	endedAt time.Time     // when Pinky ended axauditd in it; zero: it did not
+	mended  bool          // no read was silent since then
+}
+
+// answered ends a run: the daemon answered a read.
+func (s *axStuck) answered() stuckOver {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.reads == 0 {
-		return false, 0
+		return stuckOver{}
 	}
-	was, lasted = !s.since.IsZero(), s.last.Sub(s.first)
+	o := stuckOver{was: !s.since.IsZero(), lasted: s.last.Sub(s.first)}
+	if s.end != nil && s.end.ended {
+		o.endedAt, o.mended = s.end.at, s.after == 0
+	}
 	s.reads, s.first, s.last, s.cause, s.since = 0, time.Time{}, time.Time{}, nil, time.Time{}
-	return was, lasted
+	s.end, s.after = nil, 0
+	return o
 }
 
 // silent counts a read that found the daemon silent, ending at now with
@@ -132,6 +156,9 @@ func (s *axStuck) silent(now time.Time, err error) (due bool, reads int, lasted 
 	}
 	s.reads++
 	s.last, s.cause = now, err
+	if s.end != nil && s.end.ended {
+		s.after++
+	}
 	lasted = now.Sub(s.first)
 	return !s.since.IsZero() || (s.reads >= stuckReads && lasted >= stuckFor), s.reads, lasted
 }
@@ -157,27 +184,30 @@ type stuckPace struct {
 	reads  int
 	lasted time.Duration
 	stuck  bool // the run was found to be a stuck daemon
+	ended  bool // Pinky ended axauditd in it, which did not help
 	cause  error
 }
 
 // paced reports whether a read at now should not ask the inspector: the
 // run holds stuckWarnReads silent reads or more, and the last of them
-// ended less than stuckRetry ago. Such a read does not count.
+// ended less than stuckRetry ago. Such a read does not count. Once Pinky
+// ended axauditd, the first read asks the new one at once.
 func (s *axStuck) paced(now time.Time) (stuckPace, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.reads < stuckWarnReads || now.Sub(s.last) >= stuckRetry || now.Before(s.last) {
+	if s.reads < stuckWarnReads || now.Sub(s.last) >= stuckRetry || now.Before(s.last) ||
+		s.end != nil && s.end.ended && s.after == 0 {
 		return stuckPace{}, false
 	}
 	return stuckPace{wait: stuckRetry - now.Sub(s.last), reads: s.reads, lasted: s.last.Sub(s.first),
-		stuck: !s.since.IsZero(), cause: s.cause}, true
+		stuck: !s.since.IsZero(), ended: s.end != nil && s.end.ended, cause: s.cause}, true
 }
 
 // pacedError is the error of a read that did not ask the phone (paced).
 func (d *Device) pacedError(p stuckPace) error {
 	dev := deviceWord(d.info.Model)
 	if p.stuck {
-		return &axStuckError{For: p.lasted, Cause: p.cause, Device: dev, Wait: p.wait}
+		return &axStuckError{For: p.lasted, Cause: p.cause, Device: dev, Wait: p.wait, Ended: p.ended}
 	}
 	return &axSilentError{Reads: p.reads, For: p.lasted, Cause: p.cause, Device: dev, Wait: p.wait}
 }
@@ -197,6 +227,7 @@ func (s *axStuck) mayShoot(now time.Time) bool {
 // stuckView is what reads found, for the checkup.
 type stuckView struct {
 	stuck  bool
+	ended  bool // Pinky ended axauditd in the run, which did not help
 	reads  int
 	lasted time.Duration
 	cause  error
@@ -208,21 +239,30 @@ func (s *axStuck) view() stuckView {
 	if s.since.IsZero() {
 		return stuckView{}
 	}
-	return stuckView{stuck: true, reads: s.reads, lasted: s.last.Sub(s.first), cause: s.cause}
+	return stuckView{stuck: true, ended: s.end != nil && s.end.ended, reads: s.reads, lasted: s.last.Sub(s.first), cause: s.cause}
 }
 
 // daemonAnswered clears what reads found: one was answered.
 func (d *Device) daemonAnswered() {
-	if was, lasted := d.stuck.answered(); was {
-		logTo(d.log).Info("iphone: the accessibility service answers again", "device", d.info.ID,
-			"after", lasted.Round(time.Second))
+	o := d.stuck.answered()
+	attrs := []any{"device", d.info.ID, "after", o.lasted.Round(time.Second)}
+	if !o.endedAt.IsZero() {
+		attrs = append(attrs, "axauditd_ended_ago", time.Since(o.endedAt).Round(time.Second))
+	}
+	switch {
+	case o.mended:
+		logTo(d.log).Info("iphone: the accessibility service answers again: ending axauditd brought it back", attrs...)
+	case o.was || !o.endedAt.IsZero():
+		logTo(d.log).Info("iphone: the accessibility service answers again", attrs...)
 	}
 }
 
 // followStuck follows a read that remoteAXService failed and the inspector
 // stood in for, which ended with err; lockdownOK says lockdown answered,
 // unlocked. It returns err, or while the daemon is stuck the error that
-// tells the agent.
+// tells the agent. The first read that finds it stuck has Pinky end
+// axauditd and waits for that; axEndedError then says that the phone can be
+// asked again (axend.go).
 func (d *Device) followStuck(ctx context.Context, st ObserveStats, err error, lockdownOK bool) error {
 	if ctx.Err() != nil {
 		return err
@@ -234,6 +274,10 @@ func (d *Device) followStuck(ctx context.Context, st ObserveStats, err error, lo
 	if !lockdownOK || !errors.Is(st.RAXError, errRAXTimeout) || !inspectorSilent(st.WalkError) {
 		return err // something else failed: it neither counts nor clears
 	}
+	if e, lasted := d.stuck.endedSince(st.began); e != nil {
+		d.askAfresh(e.at)
+		return &axEndedError{For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
+	}
 	due, silent, lasted := d.stuck.silent(time.Now(), err)
 	if !due && silent >= stuckWarnReads {
 		return &axSilentError{Reads: silent, For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
@@ -241,15 +285,34 @@ func (d *Device) followStuck(ctx context.Context, st ObserveStats, err error, lo
 	if !due || !d.pictureFresh(ctx) {
 		return err
 	}
+	if e, mine := d.stuck.claimEnd(st.began); e != nil {
+		if mine {
+			go d.endStuck(e, lasted, silent)
+		}
+		select {
+		case <-e.done:
+		case <-ctx.Done():
+			return err
+		}
+		if e.ended {
+			// The attempt may have been another connection's of the phone.
+			d.askAfresh(e.at)
+			return &axEndedError{For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
+		}
+		if e.again {
+			return err // the phone is locked by now, say: no reason to have it restarted
+		}
+	}
 	newly, reads, ok := d.stuck.found(time.Now())
 	if !ok {
 		return err
 	}
+	ended := d.stuck.view().ended
 	if newly {
 		logTo(d.log).Warn("iphone: the accessibility service stopped answering; only restarting the phone brings it back",
-			"device", d.info.ID, "for", lasted.Round(time.Second), "reads", reads, "err", err)
+			"device", d.info.ID, "for", lasted.Round(time.Second), "reads", reads, "axauditd_ended", ended, "err", err)
 	}
-	return &axStuckError{For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
+	return &axStuckError{For: lasted, Cause: err, Device: deviceWord(d.info.Model), Ended: ended}
 }
 
 // inspectorSilent reports whether the inspector's error says the daemon
@@ -294,14 +357,19 @@ type axStuckError struct {
 	Cause  error         // what the read failed with
 	Device string        // "iPhone" or "iPad" (deviceWord); empty: iPhone
 	Wait   time.Duration // the read did not ask the phone (paced): until one does
+	Ended  bool          // Pinky ended the daemon, and the new one does not answer either
 }
 
 func (e *axStuckError) Error() string {
 	dev := orIPhone(e.Device)
+	tried := ""
+	if e.Ended {
+		tried = "Pinky already restarted that service, which did not help. "
+	}
 	return fmt.Sprintf("the %[1]s's accessibility service (axauditd) has stopped answering: screen reads have failed for %[2]s, "+
-		"while screenshots and taps still work. Restarting Pinky or reconnecting the %[1]s does not bring it back; "+
+		"while screenshots and taps still work. %[5]sRestarting Pinky or reconnecting the %[1]s does not bring it back; "+
 		"only restarting the %[1]s does. Do not try to restart the %[1]s yourself: call phone_handoff and ask the person "+
-		"to restart it, then read the screen again.%[3]s (last error: %[4]v)", dev, e.For.Round(time.Second), pacedWords(e.Wait), e.Cause)
+		"to restart it, then read the screen again.%[3]s (last error: %[4]v)", dev, e.For.Round(time.Second), pacedWords(e.Wait), e.Cause, tried)
 }
 
 // axSilentError is a read's error once stuckWarnReads reads in a row found
@@ -366,8 +434,9 @@ func pacedWords(wait time.Duration) string {
 }
 
 // checkReading says whether screen reads found the accessibility daemon
-// stuck. It asks the phone nothing: the reads found it, and the checkup
-// can do nothing about it but say to restart the phone.
+// stuck. It asks the phone nothing: the reads found it, Pinky ended the
+// daemon once by then (axend.go), and what is left is to say to restart the
+// phone.
 func (d *Device) checkReading(context.Context) driver.Check {
 	c := driver.Check{ID: driver.CheckReading}
 	v := d.stuck.view()
@@ -377,7 +446,11 @@ func (d *Device) checkReading(context.Context) driver.Check {
 	}
 	c.Status, c.Fix = driver.CheckFail, driver.FixRestartStuck
 	dev := deviceWord(d.info.Model)
+	tried := ""
+	if v.ended {
+		tried = "Pinky already restarted that service, which did not help; "
+	}
 	c.Detail = fmt.Sprintf("the accessibility service (axauditd) answered none of %d screen reads over %s, while the %s gave pictures; "+
-		"only restarting the %s brings it back (last error: %v)", v.reads, v.lasted.Round(time.Second), dev, dev, v.cause)
+		"%sonly restarting the %s brings it back (last error: %v)", v.reads, v.lasted.Round(time.Second), dev, tried, dev, v.cause)
 	return c
 }

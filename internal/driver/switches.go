@@ -132,7 +132,8 @@ type LocaleLauncher interface {
 	// apps read their language when they start. When the language stays
 	// set after the app quits (Android's per-app languages), it returns
 	// how to put the app back in the phone's language; the gateway calls
-	// that when the task ends. It returns nil when nothing stays.
+	// that when the task ends. It returns nil when nothing stays, and
+	// restore along with an error when the app may have opened all the same.
 	LaunchLocale(ctx context.Context, app string, loc Locale) (restore func(context.Context) error, err error)
 }
 

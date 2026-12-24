@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/DIYgod/pinky/internal/screen"
 )
 
 func TestForgetDevice(t *testing.T) {
@@ -334,5 +336,41 @@ func TestOpenAddsDeviceColumns(t *testing.T) {
 	defer s.Close()
 	if got, want := virtual(), []string{"4F2A6C1E-9B3D-4E8A-A1C2-7D5E6F708192", "A1B2C3D4-0000-4000-8000-000000000001", "emulator-5554"}; !slices.Equal(got, want) {
 		t.Fatalf("virtual after an older Pinky: %q, want %q", got, want)
+	}
+}
+
+// A database from before version 11 gets the steps table's screen columns:
+// its steps say no size, and new ones keep theirs.
+func TestOpenAddsStepScreen(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	s, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveStep(ctx, Step{TaskID: "t1", Index: 0, Text: "Tapped “7”", Target: screen.Rect{W: 3, H: 4}}); err != nil {
+		t.Fatal(err)
+	}
+	// As version 10 had it.
+	if _, err := s.db.Exec(`ALTER TABLE steps DROP COLUMN screen_w; ALTER TABLE steps DROP COLUMN screen_h; PRAGMA user_version = 10`); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if s, err = Open(dir); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	size := screen.Size{W: 1080, H: 2400}
+	if err := s.SaveStep(ctx, Step{TaskID: "t1", Index: 1, Text: "Tapped “8”", Target: screen.Rect{W: 3, H: 4}, Screen: size}); err != nil {
+		t.Fatal(err)
+	}
+	steps, err := s.Steps(ctx, "t1")
+	if err != nil || len(steps) != 2 {
+		t.Fatalf("steps: %+v %v", steps, err)
+	}
+	if steps[0].Target.W != 3 || steps[0].Screen != (screen.Size{}) || steps[1].Screen != size {
+		t.Fatalf("steps after the upgrade: %+v", steps)
 	}
 }

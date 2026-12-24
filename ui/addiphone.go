@@ -214,11 +214,14 @@ func (a *app) addIPhoneSteps(c *mg.Context) {
 				// holds is one Apple's device service cannot replace: tapping
 				// Trust again cannot help (internal/driver/ios, askTrust).
 				guideProblem(c, locales.AddPhoneIPhoneTrustRecordTitle(), d.Info.Detail)
-				mg.Row(c).Children(func() {
-					if linkButton(c, locales.AddPhoneIPhoneTrustRecordCopy()).Clicked() {
-						a.copy(c, driver.PairRecordFixCommand(d.Info.ID), locales.AddPhoneIPhoneTrustRecordCopied())
-					}
-				})
+				// A virtual iPhone's Detail has no command to copy.
+				if command := driver.PairRecordFixCommand(d.Info.ID); strings.Contains(d.Info.Detail, command) {
+					mg.Row(c).Children(func() {
+						if linkButton(c, locales.AddPhoneIPhoneTrustRecordCopy()).Clicked() {
+							a.copy(c, command, locales.AddPhoneIPhoneTrustRecordCopied())
+						}
+					})
+				}
 				return
 			}
 			if onWiFi && cur == iphoneTrust {

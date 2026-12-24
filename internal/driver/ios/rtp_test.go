@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/DIYgod/pinky/internal/driver"
+	"github.com/DIYgod/pinky/internal/video"
 )
 
 func rtpPkt(marker bool, pt uint8, seq uint16, ts uint32, payload []byte) []byte {
@@ -214,16 +215,16 @@ func testHEVCSPS(w, h, cropBottom uint32) []byte {
 }
 
 func TestHEVCSPSSize(t *testing.T) {
-	w, h, err := hevcSPSSize(testHEVCSPS(1136, 2464, 0))
+	w, h, err := video.HEVCSPSSize(testHEVCSPS(1136, 2464, 0))
 	if err != nil || w != 1136 || h != 2464 {
 		t.Fatalf("got %dx%d %v", w, h, err)
 	}
 	// A conformance window of 8 luma rows at 4:2:0 is 16 lines.
-	w, h, err = hevcSPSSize(testHEVCSPS(1920, 1088, 4))
+	w, h, err = video.HEVCSPSSize(testHEVCSPS(1920, 1088, 4))
 	if err != nil || w != 1920 || h != 1080 {
 		t.Fatalf("cropped: got %dx%d %v", w, h, err)
 	}
-	if _, _, err := hevcSPSSize([]byte{hevcSPS << 1, 1, 0}); err == nil {
+	if _, _, err := video.HEVCSPSSize([]byte{hevcSPS << 1, 1, 0}); err == nil {
 		t.Fatal("truncated SPS accepted")
 	}
 }
@@ -245,7 +246,7 @@ func TestH264SPSSize(t *testing.T) {
 	bw.u(1, 1) // direct 8x8
 	bw.u(1, 0) // no cropping
 	bw.u(8, 0xFF)
-	w, h, err := h264SPSSize(append([]byte{0x67}, escape(bw.b)...))
+	w, h, err := video.H264SPSSize(append([]byte{0x67}, escape(bw.b)...))
 	if err != nil || w != 1280 || h != 720 {
 		t.Fatalf("got %dx%d %v", w, h, err)
 	}

@@ -12,6 +12,9 @@ import (
 // Point is a position in screen pixels.
 type Point struct{ X, Y int }
 
+// Size is a width and a height in screen pixels.
+type Size struct{ W, H int }
+
 // Rect is an axis-aligned rectangle in screen pixels.
 type Rect struct{ X, Y, W, H int }
 

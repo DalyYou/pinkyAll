@@ -51,6 +51,10 @@ const (
 	keepEnded = 50
 )
 
+// expired reports whether an agent's task ended too long ago to be asked
+// about.
+func expired(s Status) bool { return !s.Running() && time.Since(s.Ended) > keepFor }
+
 // StartFor starts a task an agent hands Pinky (req.Agent). It returns at
 // once with the task's status; Task and Wait follow it.
 func (r *Runner) StartFor(cfg Config, req Request) (Status, error) {
@@ -77,7 +81,7 @@ func (r *Runner) keepLocked(ru *run) {
 		s := x.status()
 		switch {
 		case s.Running():
-		case time.Since(s.Ended) > keepFor:
+		case expired(s):
 			delete(r.byID, id)
 		default:
 			ended = append(ended, x)
@@ -97,7 +101,7 @@ func (r *Runner) find(agent, id string) *run {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	ru := r.byID[strings.TrimSpace(id)]
-	if ru == nil || ru.req.Agent.Name != agent {
+	if ru == nil || ru.req.Agent.Name != agent || expired(ru.status()) {
 		return nil
 	}
 	return ru
@@ -118,8 +122,8 @@ func (r *Runner) Tasks(agent string) []Status {
 	r.mu.Lock()
 	var out []Status
 	for _, ru := range r.byID {
-		if ru.req.Agent.Name == agent {
-			out = append(out, ru.status())
+		if s := ru.status(); ru.req.Agent.Name == agent && !expired(s) {
+			out = append(out, s)
 		}
 	}
 	r.mu.Unlock()
@@ -432,7 +436,7 @@ func (a agentTasks) Steer(agent gateway.AgentInfo, id, text string) (mcp.Task, e
 
 // taskOf is a Status as the MCP server shows it.
 func taskOf(s Status) mcp.Task {
-	t := mcp.Task{ID: s.ID, Device: s.Device, Task: s.Task, Model: s.Config.Model, Started: s.Started, Ended: s.Ended,
+	t := mcp.Task{ID: s.ID, Device: s.Device, Activity: s.TaskID, Task: s.Task, Model: s.Config.Model, Started: s.Started, Ended: s.Ended,
 		End: string(s.End), Summary: s.Summary, Steps: s.Steps, MaxSteps: s.Config.MaxSteps, MaxTime: s.Config.MaxTime,
 		Waited: s.Waited, Elapsed: s.Elapsed(time.Now()), Continues: s.Continues, Cost: s.Cost, MaxCost: s.Config.MaxCost, Tokens: s.Tokens, MaxTok: s.Config.TokenLimit(),
 		Priced: s.Priced, Waiting: s.Waiting, First: max(s.LogFirst, 1), Version: s.Version}

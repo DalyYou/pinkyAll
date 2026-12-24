@@ -4,10 +4,12 @@ package api
 
 import (
 	"errors"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -85,6 +87,81 @@ func TestOneGatewayPerDataFolder(t *testing.T) {
 		t.Fatalf("after the first one stopped: %v", err)
 	}
 	ln2.Close()
+}
+
+// TestReachFromAnotherRuntimeFolder: clients reach the gateway on their data
+// when their runtime folder is not the one it started with (a service started
+// before the person logged in), and after logind removed that folder at
+// logout.
+func TestReachFromAnotherRuntimeFolder(t *testing.T) {
+	service := shortDirs(t)
+	session := service
+	session.Run += "2"
+	_, ln := startServer(t, service, false)
+	reach := func(when string, d Dirs) {
+		t.Helper()
+		ctl, err := DialControl(d)
+		if err != nil {
+			t.Fatalf("%s: %v", when, err)
+		}
+		defer ctl.Close()
+		if err := ctl.Call("version", nil, nil); err != nil {
+			t.Fatalf("%s: %v", when, err)
+		}
+	}
+	reach("in its own runtime folder", service)
+	reach("from another runtime folder", session)
+	if err := os.RemoveAll(service.Run); err != nil {
+		t.Fatal(err)
+	}
+	reach("after its runtime folder went", service)
+	if ln.DataErr != nil {
+		t.Errorf("the second socket: %v", ln.DataErr)
+	}
+	if fi, err := os.Stat(service.dataSocket()); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Fatalf("the socket in the data folder: %v, %v", fi, err)
+	}
+	ln.Close()
+	if _, err := os.Stat(service.dataSocket()); !os.IsNotExist(err) {
+		t.Fatalf("the socket in the data folder stays after the gateway: %v", err)
+	}
+	if _, err := Dial(session); err == nil {
+		t.Fatal("reached a gateway that stopped")
+	}
+}
+
+// TestDataFolderWithoutSocket: a data folder that cannot hold a socket does
+// not keep the gateway from starting, and one left by a gateway that was
+// killed does not keep the next from taking its place.
+func TestDataFolderWithoutSocket(t *testing.T) {
+	d := shortDirs(t)
+	d.Data = filepath.Join(d.Data, strings.Repeat("x", 120))
+	ln, err := Listen(d)
+	if err != nil {
+		t.Fatalf("in a data folder with a long path: %v", err)
+	}
+	if ln.DataErr == nil || ln.data != nil {
+		t.Errorf("the missing second socket goes unsaid: %v", ln.DataErr)
+	}
+	ln.Close()
+
+	d = shortDirs(t)
+	if err := d.Ensure(); err != nil {
+		t.Fatal(err)
+	}
+	killed, err := net.ListenUnix("unix", &net.UnixAddr{Name: d.dataSocket(), Net: "unix"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	killed.SetUnlinkOnClose(false)
+	killed.Close()
+	startServer(t, d, false)
+	d.Run += "2"
+	ctl, err := DialControl(d)
+	if err != nil {
+		t.Fatalf("after a gateway that was killed: %v", err)
+	}
+	ctl.Close()
 }
 
 // TestLiveSocketStays: a gateway on other data that shares the runtime

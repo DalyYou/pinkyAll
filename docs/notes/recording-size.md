@@ -47,6 +47,7 @@ A second, smaller stream for the recorder alone would double the phone's encodin
 - **Replacing the file:** the new file is written next to the original as `<task>.mp4.part`. `history.ReplaceRecording` then renames it over the original and updates the row. It does this under the store's write lock, and only while the task still has that recording, so deleting or pruning a task during the encode never brings its file back.
 - **When the original stays:**
   - the new file is larger, as for a short, still recording;
+  - the decoder fails at a picture, because the picture is damaged or the hardware decoder gave out: the new file would lack every picture up to the next key frame, and phones send few key frames;
   - the rename fails, as on Windows while a replay holds the file open;
   - Pinky quits first. A `.part` left by a quit is removed the next time a recording is made smaller.
 - **Load:** one recording at a time, with two decoding threads. The Mi 10 Pro's 2-minute clip took 9.5 s, so a task's recording is done seconds after the task.

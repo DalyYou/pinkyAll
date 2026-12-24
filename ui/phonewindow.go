@@ -314,6 +314,7 @@ func (a *app) phoneWindowView(c *mg.Context, id string) {
 	if c.Shortcut(mg.Cmd, mg.KeyW) {
 		a.post(func() { a.closePhoneWindow(id) })
 	}
+	a.quitKey(c)
 	if pw.title != d.Info.Name {
 		pw.title = d.Info.Name
 		if pw.win != nil {

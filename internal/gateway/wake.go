@@ -17,10 +17,11 @@ import (
 // reads or acts on the phone's screen, the gateway wakes it (driver.Waker);
 // a locked phone then shows its lock screen, and the agent gets
 // device_locked as before, unless the person opened an unlock window for
-// the phone (unlockwindow.go). Unlocking from the computer (decision 5)
-// enters the saved PIN through driver.Unlocker only when the person asks in
-// the client, or confirmed such a window once, and leaves a step in the
-// task's history, never the PIN.
+// the phone (unlockwindow.go) or its lock asks for nothing (openlock.go).
+// Unlocking from the computer (decision 5) enters the saved PIN through
+// driver.Unlocker only when the person asks in the client, or confirmed
+// such a window once, and leaves a step in the task's history, never the
+// PIN.
 
 // wakeFresh is how long a wake counts: the shortest screen timeouts are 15
 // s (Android) and 30 s (iOS), so a phone woken this recently is still on
@@ -67,14 +68,12 @@ var ErrWrongPIN = errors.New("the phone is still locked after entering the saved
 
 // Unlock implements API: it enters the phone's saved PIN, which
 // Options.PIN hands out after the person confirms on the computer. It
-// never retries.
+// never retries. A lock screen that asks for nothing (openlock.go) is
+// opened without the PIN, and without confirming.
 func (g *Gateway) Unlock(deviceID string) error {
 	d, err := g.device(deviceID)
 	if err != nil {
 		return err
-	}
-	if g.opt.PIN == nil {
-		return ErrNoUnlock
 	}
 	dev := g.driverOf(d)
 	if dev == nil {
@@ -84,11 +83,19 @@ func (g *Gateway) Unlock(deviceID string) error {
 	if !ok {
 		return fmt.Errorf("%w (%s cannot enter a PIN from the computer)", ErrNoUnlock, d.name())
 	}
-	pctx, pcancel := context.WithTimeout(g.ctx, unlockPINTimeout)
-	pin, err := g.opt.PIN(pctx, deviceID)
-	pcancel()
-	if err != nil {
-		return err
+	open := g.noPINNeeded(d, dev)
+	var pin string
+	switch {
+	case open:
+	case g.opt.PIN == nil:
+		return ErrNoUnlock
+	default:
+		pctx, pcancel := context.WithTimeout(g.ctx, unlockPINTimeout)
+		pin, err = g.opt.PIN(pctx, deviceID)
+		pcancel()
+		if err != nil {
+			return err
+		}
 	}
 	ctx, cancel := context.WithTimeout(g.ctx, unlockTimeout)
 	defer cancel()
@@ -122,6 +129,9 @@ func (g *Gateway) Unlock(deviceID string) error {
 		g.log.Info("unlock from the computer", "device", d.id, "ok", true)
 	}
 	g.recordUnlock(l, start, err)
+	if open {
+		g.lockAsked(d, err)
+	}
 	if err != nil {
 		if errors.Is(err, driver.ErrLocked) {
 			// The PIN is wrong: an unlock window would only enter it again.

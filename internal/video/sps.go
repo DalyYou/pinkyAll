@@ -1,6 +1,10 @@
-package ios
+package video
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/DIYgod/pinky/internal/driver"
+)
 
 // bitReader reads an RBSP (emulation prevention bytes already removed).
 type bitReader struct {
@@ -96,9 +100,23 @@ func chromaSub(chroma uint32) (int, int) {
 	}
 }
 
-// hevcSPSSize returns the displayed width and height an HEVC SPS declares,
+// ConfigSize returns the displayed width and height of the pictures that
+// follow a configuration packet, from the sequence parameter set in it.
+func ConfigSize(codec driver.Codec, config []byte) (w, h int, err error) {
+	for _, n := range SplitNALs(config) {
+		switch t := NALType(codec, n); {
+		case codec == driver.HEVC && t == hevcSPS:
+			return HEVCSPSSize(n)
+		case codec == driver.H264 && t == h264SPS:
+			return H264SPSSize(n)
+		}
+	}
+	return 0, 0, errSPS
+}
+
+// HEVCSPSSize returns the displayed width and height an HEVC SPS declares,
 // after the conformance window.
-func hevcSPSSize(nal []byte) (int, int, error) {
+func HEVCSPSSize(nal []byte) (int, int, error) {
 	if len(nal) < 3 {
 		return 0, 0, errSPS
 	}
@@ -189,9 +207,9 @@ func hevcSPSSize(nal []byte) (int, int, error) {
 	return width, height, nil
 }
 
-// h264SPSSize returns the displayed width and height an H.264 SPS declares,
+// H264SPSSize returns the displayed width and height an H.264 SPS declares,
 // after frame cropping.
-func h264SPSSize(nal []byte) (int, int, error) {
+func H264SPSSize(nal []byte) (int, int, error) {
 	if len(nal) < 4 {
 		return 0, 0, errSPS
 	}

@@ -580,6 +580,15 @@ func TestExport(t *testing.T) {
 		t.Errorf("exports %+v", ex)
 	}
 
+	// Years of history, or recordings on a slow disk, take what they take.
+	limited := make(chan bool, 1)
+	ta.app.api = exportLimit{ta.api, limited}
+	ta.exportHistory(nil, "activity")
+	if <-limited {
+		t.Error("the export has a time limit")
+	}
+	ta.waitFor(t, "the third export", func() bool { return len(revealed) == 3 })
+
 	// A gateway without ExportHistory, or with the stub, gets the
 	// client's own report.
 	for _, api := range []gateway.API{struct{ gateway.API }{ta.api}, unsupportedExport{ta.api}} {
@@ -595,6 +604,18 @@ func TestExport(t *testing.T) {
 			t.Error(err)
 		}
 	}
+}
+
+// exportLimit says whether an export it is asked for has a time limit.
+type exportLimit struct {
+	*fakeapi.API
+	limited chan<- bool
+}
+
+func (e exportLimit) ExportHistory(ctx context.Context, ids []string, dir string) (string, error) {
+	_, ok := ctx.Deadline()
+	e.limited <- ok
+	return e.API.ExportHistory(ctx, ids, dir)
 }
 
 type unsupportedExport struct{ gateway.API }

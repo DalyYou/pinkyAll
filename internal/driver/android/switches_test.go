@@ -3,13 +3,16 @@ package android
 import (
 	"bufio"
 	"context"
+	"encoding/binary"
 	"errors"
 	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/DIYgod/pinky/internal/driver"
 )
@@ -193,4 +196,145 @@ func TestEmuCommand(t *testing.T) {
 	if err := emuCommand(ctx, free, "geo fix 1 2"); err == nil || !strings.Contains(err.Error(), strconv.Itoa(free)) && !strings.Contains(err.Error(), "console") {
 		t.Fatalf("no console: %v", err)
 	}
+}
+
+// An app's language reaches the phone before the answer does. A launch
+// cancelled in between still knows how to put it back.
+func TestSetAppLocaleCancelledMidway(t *testing.T) {
+	f := startFakeADB(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var locales atomic.Value
+	locales.Store("")
+	f.props = map[string]string{"pixel": pixelProps}
+	f.run = func(_, service string) (string, bool) {
+		cmd := strings.TrimPrefix(service, "shell,v2,raw:")
+		if _, tag, ok := strings.Cut(cmd, "--locales "); ok {
+			locales.Store(strings.Trim(tag, "'"))
+			cancel()
+			time.Sleep(50 * time.Millisecond) // the answer comes later
+			return shellReply(""), true
+		}
+		return shellReply("Locales for com.android.settings for user 0 are [" + locales.Load().(string) + "]\n"), true
+	}
+	d := &Device{client: f.config().Client}
+	d.info.ID = "pixel"
+	restore, err := d.setAppLocale(ctx, launchTarget{pkg: "com.android.settings"}, driver.Locale{Language: "ja"})
+	if err != nil {
+		t.Fatalf("the app is in %q, and nothing puts it back: %v", locales.Load(), err)
+	}
+	if err := restore(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := locales.Load(); got != "" {
+		t.Fatalf("the app's language %q after putting it back", got)
+	}
+}
+
+// Android keeps Hebrew and Indonesian under their new codes, whichever the
+// launch named: that is not the person's change, and it goes back.
+func TestSetAppLocaleOldCode(t *testing.T) {
+	f := startFakeADB(t)
+	var locales atomic.Value
+	locales.Store("")
+	f.props = map[string]string{"pixel": pixelProps}
+	f.run = func(_, service string) (string, bool) {
+		cmd := strings.TrimPrefix(service, "shell,v2,raw:")
+		if _, tag, ok := strings.Cut(cmd, "--locales "); ok {
+			locales.Store(strings.Replace(strings.Trim(tag, "'"), "iw", "he", 1))
+			return shellReply(""), true
+		}
+		return shellReply("Locales for com.android.settings for user 0 are [" + locales.Load().(string) + "]\n"), true
+	}
+	d := &Device{client: f.config().Client}
+	d.info.ID = "pixel"
+	ctx := context.Background()
+	launch := func() func(context.Context) error {
+		t.Helper()
+		restore, err := d.setAppLocale(ctx, launchTarget{pkg: "com.android.settings"}, driver.Locale{Language: "iw"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return restore
+	}
+	if err := launch()(ctx); err != nil || locales.Load() != "" {
+		t.Fatalf("the app's language %q after putting it back: %v", locales.Load(), err)
+	}
+	restore := launch()
+	locales.Store("fr") // the person's
+	if err := restore(ctx); !errors.Is(err, driver.ErrSwitchChanged) || locales.Load() != "fr" {
+		t.Fatalf("the person's language became %q: %v", locales.Load(), err)
+	}
+}
+
+// When the answer to setting an app's language is lost, the app may have
+// it: it goes back, unless the phone says that nothing changed.
+func TestSetAppLocaleLostAnswer(t *testing.T) {
+	for _, c := range []struct {
+		name            string
+		arrives, unread bool // the app got the language; reading it back fails too
+		person, want    string
+		restore         bool
+	}{
+		{"arrived", true, false, "", "fr", true},
+		{"arrived, unread", true, true, "", "fr", true},
+		{"never arrived", false, false, "", "fr", false},
+		{"never arrived, unread", false, true, "", "fr", true},
+		{"the person's", true, true, "de", "de", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := startFakeADB(t)
+			var locales atomic.Value
+			var lost, unread atomic.Bool
+			locales.Store("fr")
+			lost.Store(true)
+			f.props = map[string]string{"pixel": pixelProps}
+			f.run = func(_, service string) (string, bool) {
+				cmd := strings.TrimPrefix(service, "shell,v2,raw:")
+				if _, tag, ok := strings.Cut(cmd, "--locales "); ok {
+					fail := lost.Swap(false)
+					if !fail || c.arrives {
+						locales.Store(strings.Replace(strings.Trim(tag, "'"), "iw", "he", 1))
+					}
+					if fail {
+						unread.Store(c.unread)
+						return "", true // the connection ends without an exit status
+					}
+					return shellReply(""), true
+				}
+				if unread.Load() {
+					return "", true
+				}
+				return shellReply("Locales for com.android.settings for user 0 are [" + locales.Load().(string) + "]\n"), true
+			}
+			d := &Device{client: f.config().Client}
+			d.info.ID = "pixel"
+			ctx := context.Background()
+			restore, err := d.setAppLocale(ctx, launchTarget{pkg: "com.android.settings"}, driver.Locale{Language: "iw"})
+			if err == nil || (restore != nil) != c.restore {
+				t.Fatalf("err %v, restore %v, want restore %v", err, restore != nil, c.restore)
+			}
+			unread.Store(false)
+			if c.person != "" {
+				locales.Store(c.person)
+			}
+			if restore != nil {
+				if err := restore(ctx); (c.person == "") != (err == nil) || c.person != "" && !errors.Is(err, driver.ErrSwitchChanged) {
+					t.Errorf("restore: %v", err)
+				}
+			}
+			if got := locales.Load(); got != c.want {
+				t.Errorf("the app's language %q after the task, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// shellReply is a shell command's answer over adb's shell protocol: its
+// output, then exit status 0.
+func shellReply(out string) string {
+	frame := func(id byte, data string) string {
+		return string(binary.LittleEndian.AppendUint32([]byte{id}, uint32(len(data)))) + data
+	}
+	return frame(1, out) + frame(3, "\x00")
 }

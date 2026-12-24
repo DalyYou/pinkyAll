@@ -191,6 +191,9 @@ func startGateway(c gatewayConfig) (*runningGateway, error) {
 		}
 		return nil, fmt.Errorf("listen on %s: %w", dirs.Socket(), err)
 	}
+	if ln.DataErr != nil {
+		log.Warn("no second socket in the data folder: agents and commands may not find Pinky after a new login", "data", dirs.Data, "err", ln.DataErr)
+	}
 	pol, err := policy.Load(dirs.Rules(), dirs.Apps())
 	if err != nil {
 		ln.Close()

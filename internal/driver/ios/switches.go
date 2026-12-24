@@ -194,11 +194,7 @@ func (d *WDADevice) LaunchLocale(ctx context.Context, app string, loc driver.Loc
 	if err := d.c.do(ctx, d.c.long, http.MethodPost, "/wda/apps/terminate", map[string]any{"bundleId": id}, nil); err != nil {
 		return nil, fmt.Errorf("quit %s: %w", id, err)
 	}
-	body := map[string]any{"bundleId": id, "arguments": args, "environment": map[string]any{}}
-	if err := d.c.do(ctx, d.c.long, http.MethodPost, "/wda/apps/launch", body, nil); err != nil {
-		return nil, fmt.Errorf("launch %s: %w", id, err)
-	}
-	return func(ctx context.Context) error {
+	restore := func(ctx context.Context) error {
 		// 1 is "not running" (XCUIApplicationState): it opens in the
 		// phone's language again by itself.
 		var state int
@@ -209,7 +205,14 @@ func (d *WDADevice) LaunchLocale(ctx context.Context, app string, loc driver.Loc
 			return nil
 		}
 		return d.c.do(ctx, d.c.long, http.MethodPost, "/wda/apps/terminate", map[string]any{"bundleId": id}, nil)
-	}, nil
+	}
+	body := map[string]any{"bundleId": id, "arguments": args, "environment": map[string]any{}}
+	if err := d.c.do(ctx, d.c.long, http.MethodPost, "/wda/apps/launch", body, nil); err != nil {
+		// The app may have opened all the same: a cancelled call leaves
+		// WebDriverAgent opening it.
+		return restore, fmt.Errorf("launch %s: %w", id, err)
+	}
+	return restore, nil
 }
 
 // localeArguments are the launch arguments that open an app in loc.

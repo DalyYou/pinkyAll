@@ -2,6 +2,89 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1224.17 (2026-12-24)
+
+- On Linux with GNOME, an approval that appears while you type in another app is no longer answered by the Return, Space or Esc you press: click it first, or use Tab. Thanks to @pseudoyu.
+- When one approval takes the place of another in the floating approval window, Return, Space and Esc wait until you click the new one, so you can't answer it before you have read it.
+
+## 2026.1224.16 (2026-12-24)
+
+- On Linux, you can now quit Pinky from its window with Ctrl+Q or File › Quit, also on desktops that show no tray icon. Thanks to @pseudoyu.
+
+## 2026.1224.15 (2026-12-24)
+
+- On Linux, agents now find a Pinky that runs as a service, also when it started before you logged in or you have logged out since. Thanks to @pseudoyu.
+
+## 2026.1224.14 (2026-12-24)
+
+- Activity now shows all the tasks Pinky keeps as you scroll down, not only the newest 200, and so does a search there. Thanks to @pseudoyu.
+
+## 2026.1224.13 (2026-12-24)
+
+- With a long history, Pinky no longer keeps agents waiting for minutes after it starts while it deletes old activity. Thanks to @pseudoyu.
+
+## 2026.1224.12 (2026-12-24)
+
+- Exporting a long history from Activity no longer leaves out screenshots when it takes more than two minutes, and needs far less memory. Thanks to @pseudoyu.
+
+## 2026.1224.11 (2026-12-24)
+
+- If Pinky cannot read its settings file, it no longer deletes activity older than 30 days: everything is kept, and no usage statistics or crash reports are shared. Thanks to @pseudoyu.
+- If your computer's video decoder fails while Pinky makes a recording smaller, the original recording is now kept instead of being replaced by one that freezes partway. Thanks to @pseudoyu.
+
+## 2026.1224.10 (2026-12-24)
+
+- Drags and pinches by agents no longer risk being slow on Android phones that report a screen size of another shape than their picture. Thanks to @pseudoyu.
+
+## 2026.1224.9 (2026-12-24)
+
+- Virtual iPhones that vphone 3 runs on your Mac now show up in Pinky, beside your real iPhones. Thanks to @ljh740.
+- Agents tap in the right place after you fold or unfold an Android phone while it is connected. Thanks to @pseudoyu.
+
+## 2026.1224.8 (2026-12-24)
+
+- When you watch a task's recording, the outline is around what the agent acted on again; at the default recording size it was too far down and to the right. Smaller recordings made before this update show no outline. Thanks to @pseudoyu.
+
+## 2026.1224.7 (2026-12-24)
+
+- Clicks on the mirror now land where you make them on Android phones that send a smaller picture than their screen without saying so, such as the OPPO R15. Thanks to @pseudoyu, and to @rebornto for the measurements.
+
+## 2026.1224.6 (2026-12-24)
+
+- An Android phone whose screen lock is Swipe no longer needs a PIN in Pinky: tasks you or an agent start open its lock screen by themselves, and you can unlock it from the computer with one click. Scheduled tasks still leave a locked phone alone. Thanks to @pseudoyu.
+
+## 2026.1224.5 (2026-12-24)
+
+- Agents can now save the report of a task they handed to Pinky, with its steps and screenshots, for up to a day after it ended. Reports saved by agents leave out what you quoted from Pinky's replies. Thanks to @pseudoyu, and to @yingfei-m for the idea.
+
+## 2026.1224.4 (2026-12-24)
+
+- On Android phones without Pinky on the phone, a rotation set or put back while Pinky reads the screen now stays, and a screen that turns a little late is no longer reported as failed. Thanks to @pseudoyu.
+
+## 2026.1224.3 (2026-12-24)
+
+- Tapping "Sign out" or "Log out" on a page that shows a price no longer asks you to approve a payment. Thanks to @SamuelZ12.
+
+## 2026.1224.2 (2026-12-24)
+
+- When you stop a task while an agent is changing one of the phone's settings, such as rotation, dark mode or an app's language, Pinky now puts that setting back too, also when the connection dropped for a moment during the change. Thanks to @pseudoyu.
+
+## 2026.1224.1 (2026-12-24)
+
+- When an agent reads a phone's network traffic, login codes and tokens inside redirects, links and nested JSON are now hidden too. Thanks to @pseudoyu.
+
+## 2026.1223.9 (2026-12-23)
+
+- When an iPhone sends no picture and taps do nothing, Pinky now says that a VPN or proxy app on the iPhone may be the cause and to turn it off there. Thanks to @guoronz for finding it.
+
+## 2026.1223.8 (2026-12-23)
+
+- When an iPhone's or iPad's accessibility service stops answering for about two minutes, Pinky now restarts that service once by itself, and asks you to restart the phone only if that doesn't help. We haven't been able to try this on a phone in that state yet. Thanks to @rayyyyw for the detailed logs.
+
+## 2026.1223.7 (2026-12-23)
+
+- On Android, text typed into a field that does not take the focus when tapped, such as a disabled one or a date field that opens a picker, can no longer press a pay button without asking. Thanks to @pseudoyu.
+
 ## 2026.1223.6 (2026-12-23)
 
 - On Android, Pinky now asks before typed text can press a pay button while nothing on the screen has the focus, such as in a payment dialog that just opened. Thanks to @pseudoyu.

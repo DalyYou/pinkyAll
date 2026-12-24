@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -428,6 +429,54 @@ func TestEndAllowedSteps(t *testing.T) {
 	for i, want := range []string{"settled", "approval_pending", "approval_pending", "uncertain"} {
 		if steps[i].Status != want {
 			t.Errorf("step %d: %q, want %q", i, steps[i].Status, want)
+		}
+	}
+}
+
+// Deleting old tasks asks for each of their screenshots whether another
+// step shows it. That must not read all steps each time: with months of
+// history it took minutes, in which no agent could connect. A history from
+// before gets what it takes as it opens.
+func TestFindingAScreenshotsStepsReadsNoOthers(t *testing.T) {
+	dir := t.TempDir()
+	plan := func(s *Store) string {
+		rows, err := s.db.Query("EXPLAIN QUERY PLAN "+countShows, "m", "m")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var lines []string
+		for rows.Next() {
+			var id, parent, unused int
+			var detail string
+			if err := rows.Scan(&id, &parent, &unused, &detail); err != nil {
+				t.Fatal(err)
+			}
+			lines = append(lines, detail)
+		}
+		if err := rows.Err(); err != nil || len(lines) == 0 {
+			t.Fatalf("no plan: %v", err)
+		}
+		return strings.Join(lines, "; ")
+	}
+	for _, when := range []string{"new", "from before"} {
+		s, err := Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p := plan(s); strings.Contains(p, "SCAN") {
+			t.Errorf("%s history: every step is read: %s", when, p)
+		}
+		for _, i := range []string{"steps_before", "steps_after"} {
+			if _, err := s.db.Exec("DROP INDEX IF EXISTS " + i); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if p := plan(s); !strings.Contains(p, "SCAN") {
+			t.Fatalf("without the indexes: %s: this test shows nothing", p)
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
 		}
 	}
 }

@@ -64,6 +64,11 @@ func (e *RunningError) Error() string {
 // Listener is the gateway's socket, held together with its lock.
 type Listener struct {
 	net.Listener
+	data net.Listener // the socket in the data folder, or nil
+	// DataErr is why the data folder holds no second socket, nil when it
+	// does or needs none: clients with another runtime folder then do not
+	// reach the gateway, which runs all the same.
+	DataErr error
 	lock    *os.File
 	cleanup func()
 	once    sync.Once
@@ -91,7 +96,8 @@ func Listen(d Dirs) (*Listener, error) {
 		lk.Close()
 		return nil, err
 	}
-	return &Listener{Listener: ln, lock: lk, cleanup: cleanup}, nil
+	data, err := listenDataSocket(d)
+	return &Listener{Listener: ln, data: data, DataErr: err, lock: lk, cleanup: cleanup}, nil
 }
 
 // Close stops listening, removes the socket and releases the lock.
@@ -99,6 +105,9 @@ func (l *Listener) Close() error {
 	var err error
 	l.once.Do(func() {
 		err = l.Listener.Close()
+		if l.data != nil {
+			l.data.Close()
+		}
 		l.cleanup()
 		l.lock.Close()
 	})
@@ -163,13 +172,30 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 		<-ctx.Done()
 		ln.Close()
 	}()
-	var err error
+	if l, ok := ln.(*Listener); ok && l.data != nil {
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			s.accept(ctx, l.data)
+		}()
+	}
+	s.accept(ctx, ln)
+	cancel()
+	// Accept fails as soon as the listener starts closing, before Close has
+	// removed the socket and released the lock.
+	<-closed
+	s.wg.Wait()
+	return nil
+}
+
+// accept answers the connections on ln until it closes or ctx ends.
+func (s *Server) accept(ctx context.Context, ln net.Listener) {
 	backoff := 5 * time.Millisecond
 	for {
 		c, aerr := ln.Accept()
 		if aerr != nil {
 			if ctx.Err() != nil || errors.Is(aerr, net.ErrClosed) {
-				break
+				return
 			}
 			// Out of file descriptors and the like: wait and keep serving.
 			s.Log.Warn("accept failed", "err", aerr)
@@ -189,12 +215,6 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 			s.handle(ctx, c)
 		}()
 	}
-	cancel()
-	// Accept fails as soon as the listener starts closing, before Close has
-	// removed the socket and released the lock.
-	<-closed
-	s.wg.Wait()
-	return err
 }
 
 func (s *Server) handle(ctx context.Context, c net.Conn) {

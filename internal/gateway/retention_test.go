@@ -3,6 +3,8 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -165,4 +167,64 @@ func TestExportHistory(t *testing.T) {
 	if _, err := g.ExportHistory(ctx, []string{"t_nope"}, dir); err == nil {
 		t.Fatal("exported an unknown task")
 	}
+}
+
+// An export whose time ends, or that is called off, says so: it does not
+// write a report that lacks the screenshots it had not come to yet.
+func TestExportHistoryCutShort(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	v := newVideoDev("pixel")
+	// The first task's recording cannot be copied, which is logged: that is
+	// when the export's time ends here, with the second task still to come.
+	g := newVideoGateway(t, v, func(o *Options) {
+		o.NoScreenshots = false
+		o.Logger = slog.New(onLog{slog.DiscardHandler, "export: recording", cancel})
+	})
+	for _, title := range []string{"First", "Second"} {
+		s, _ := connect(t, g, title)
+		id := taskID(t, g, s)
+		mustStatus(t, s.Act(ctx, Call{}, Action{Tool: "launch", App: "Dinely"}), StatusSettled)
+		mustStatus(t, s.Act(ctx, Call{}, Action{Tool: "key", Key: "home"}), StatusSettled)
+		mustStatus(t, s.Release(ctx, ReleaseRequest{Summary: "Done."}), StatusSettled)
+		g.shots.wait()
+		g.Flush()
+		if title == "First" {
+			// A folder in the recording's place opens and cannot be read.
+			path, err := g.store.RecordingPath(id, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(path, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := g.store.SaveRecording(ctx, history.Recording{TaskID: id, Path: path, Started: time.Now()}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	path, err := g.ExportHistory(ctx, nil, t.TempDir())
+	if ctx.Err() == nil {
+		t.Fatal("the export was not cut short: this test shows nothing")
+	}
+	if !errors.Is(err, context.Canceled) {
+		b, _ := os.ReadFile(path)
+		t.Fatalf("exported with error %v and %d screenshots; want context.Canceled", err, strings.Count(string(b), "<img src="))
+	}
+}
+
+// onLog is a log handler that calls then when message is logged.
+type onLog struct {
+	slog.Handler
+	message string
+	then    func()
+}
+
+func (h onLog) Enabled(context.Context, slog.Level) bool { return true }
+
+func (h onLog) Handle(_ context.Context, r slog.Record) error {
+	if r.Message == h.message {
+		h.then()
+	}
+	return nil
 }

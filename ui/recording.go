@@ -19,6 +19,7 @@ import (
 	"github.com/DIYgod/pinky/internal/driver"
 	"github.com/DIYgod/pinky/internal/gateway"
 	"github.com/DIYgod/pinky/internal/recording"
+	"github.com/DIYgod/pinky/internal/screen"
 	"github.com/DIYgod/pinky/internal/video"
 )
 
@@ -515,12 +516,15 @@ func (a *app) recordingView(c *mg.Context, t gateway.TaskView, pl *recPlayer) {
 						pt.Clip(r, inner, func() { drawTurned(pt, bm, src, r, pl.turn) })
 					}
 					// What the step at this moment acted on, for a moment after
-					// its mark: in the picture's own pixels, as a picture
-					// halved fills the same box.
+					// its mark. A step from before its screen's size was kept
+					// has none on a recording made smaller, where its place
+					// is unknown.
 					if i := pl.markAt(pl.pos); i >= 0 && pl.picW > 0 {
 						mk := pl.rec.Marks[i]
 						if pl.pos-mk.At < 2*time.Second && mk.Step >= 0 && mk.Step < len(t.Steps) {
-							if s := t.Steps[mk.Step]; !s.Target.Empty() {
+							s := t.Steps[mk.Step]
+							known := s.Screen != (screen.Size{}) || max(pl.picW, pl.picH) > recording.Smaller.LongSide
+							if !s.Target.Empty() && known {
 								pt.Clip(r, inner, func() {
 									drawOverlay(pt, r, p, s, stepDone, shotMarks{}, float32(pl.picW), float32(pl.picH), false)
 								})
@@ -693,8 +697,9 @@ func (a *app) exportHistory(ids []string, name string) {
 		}
 	}
 	go func() {
-		ctx, cancel := context.WithTimeout(a.ctx, 2*time.Minute)
-		defer cancel()
+		// No time limit: all of a long history, with its recordings on a
+		// slow disk, can take many minutes.
+		ctx := a.ctx
 		base, err := a.exportTo()
 		var dir, path string
 		if err == nil {

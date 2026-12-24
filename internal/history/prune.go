@@ -200,6 +200,10 @@ func (s *Store) dropTasks(ctx context.Context, tx *sql.Tx, ids []string, out *Pr
 	return candidates, files, nil
 }
 
+// countShows counts the steps that show a screenshot. dropMedia asks it for
+// each one it may delete.
+const countShows = `SELECT COUNT(*) FROM steps WHERE before_media = ? OR after_media = ?`
+
 // dropMedia deletes the screenshots among candidates that no step shows
 // any more in tx, counting them in out, and returns their files, to remove
 // once tx commits.
@@ -207,7 +211,7 @@ func (s *Store) dropMedia(ctx context.Context, tx *sql.Tx, candidates map[string
 	var files []string
 	for id := range candidates {
 		var used int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM steps WHERE before_media = ? OR after_media = ?`, id, id).Scan(&used); err != nil {
+		if err := tx.QueryRowContext(ctx, countShows, id, id).Scan(&used); err != nil {
 			return nil, err
 		}
 		if used > 0 {

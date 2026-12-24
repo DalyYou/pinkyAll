@@ -18,7 +18,8 @@ import (
 // Unlock, the gateway asks the keychain for it, which asks for Touch ID,
 // and enters it on the phone. The PIN being typed lives in pinState.value
 // until Save, and its input is rebuilt afresh after each save so no editor
-// state keeps it.
+// state keeps it. A phone whose lock screen asks for nothing
+// (DeviceView.LockOpen) unlocks without a PIN and without confirming.
 
 // pinState is the PINs' part of the client.
 type pinState struct {
@@ -97,22 +98,33 @@ func (a *app) loadPINs() {
 }
 
 // unlockReady reports whether this computer could unlock the phone: its
-// driver can, a PIN is saved and the setting is on.
+// driver can, a PIN is saved or the lock asks for none, and the setting is
+// on.
 func (a *app) unlockReady(id string) bool {
 	d := a.device(id)
 	st := &a.pin
-	return d != nil && d.Features.Unlock && a.settings.UnlockFromComputer && st.ready && st.supported && st.saved[id]
+	return d != nil && d.Features.Unlock && a.settings.UnlockFromComputer && (d.LockOpen || st.ready && st.supported && st.saved[id])
 }
+
+// lockOpen reports whether the phone's lock screen asks for nothing.
+func (a *app) lockOpen(id string) bool {
+	d := a.device(id)
+	return d != nil && d.LockOpen
+}
+
+// refusedPIN reports whether the phone refused its saved PIN, which says
+// nothing about a lock screen that asks for none.
+func (a *app) refusedPIN(id string) bool { return a.pin.wrong[id] && !a.lockOpen(id) }
 
 // canUnlockHere reports whether to offer Unlock: this computer could
 // unlock the phone and the phone has not refused its saved PIN.
-func (a *app) canUnlockHere(id string) bool { return a.unlockReady(id) && !a.pin.wrong[id] }
+func (a *app) canUnlockHere(id string) bool { return a.unlockReady(id) && !a.refusedPIN(id) }
 
 // canRetryUnlock reports whether to offer Try again: the phone refused its
 // saved PIN, which Pinky enters again only when the person asks. A PIN
 // that was entered right can still be refused, say when the phone asked
 // for a fingerprint first.
-func (a *app) canRetryUnlock(id string) bool { return a.pin.wrong[id] && a.unlockReady(id) }
+func (a *app) canRetryUnlock(id string) bool { return a.refusedPIN(id) && a.unlockReady(id) }
 
 // unlock enters the phone's saved PIN, after Touch ID, and says in plain
 // words what went wrong.
@@ -169,15 +181,19 @@ func unlockError(err error, name string) string {
 	return locales.UnlockErrOther(name, err.Error())
 }
 
-// unlockButton is the Unlock with Touch ID button, which says when it is
-// at work.
+// unlockButton is the Unlock with Touch ID button, or Unlock for a lock
+// that asks for no PIN, which says when it is at work.
 func (a *app) unlockButton(c *mg.Context, id string) mg.Element {
 	label, _ := unlockWords()
+	icon := unlockIcon()
+	if a.lockOpen(id) {
+		label, icon = locales.UnlockOpen(), icUnlock
+	}
 	busy := a.pin.unlocking[id]
 	if busy {
 		label = locales.UnlockBusy()
 	}
-	b := button(c, label, btnOpt{kind: btnPrimary, icon: unlockIcon()}).Disabled(busy)
+	b := button(c, label, btnOpt{kind: btnPrimary, icon: icon}).Disabled(busy)
 	if b.Clicked() {
 		a.unlock(id)
 	}
@@ -212,7 +228,9 @@ func (a *app) unlockControls(c *mg.Context, n gateway.NeedView) {
 		a.unlockButton(c, n.DeviceID).Margin(12, 0, 0, 0).FillWidth()
 		_, keep := unlockWords()
 		mg.Text(c, locales.UnlockOrOnPhone()).FontSize(fsSmall).TextColor(p.ink2).TextAlign(mg.Center).Margin(8, 0, 0, 0)
-		mg.Text(c, keep).FontSize(fsCaption).TextColor(p.ink3).TextAlign(mg.Center).Margin(6, 0, 0, 0)
+		if !a.lockOpen(n.DeviceID) {
+			mg.Text(c, keep).FontSize(fsCaption).TextColor(p.ink3).TextAlign(mg.Center).Margin(6, 0, 0, 0)
+		}
 		return
 	}
 	mg.Text(c, a.unlockElsewhere(n.DeviceID, "")).FontSize(fsSmall).TextColor(p.ink2).Margin(10, 0, 0, 0)
@@ -228,7 +246,7 @@ func (a *app) unlockControls(c *mg.Context, n gateway.NeedView) {
 // from being unlocked from here.
 func (a *app) pinMissing(d gateway.DeviceView) bool {
 	st := &a.pin
-	return d.Features.Unlock && a.settings.UnlockFromComputer && st.ready && st.supported && !st.saved[d.Info.ID]
+	return d.Features.Unlock && !d.LockOpen && a.settings.UnlockFromComputer && st.ready && st.supported && !st.saved[d.Info.ID]
 }
 
 // unlockElsewhere says how to unlock a phone that this computer cannot
@@ -248,7 +266,7 @@ func (a *app) unlockElsewhere(id, then string) string {
 		return locales.UnlockOnPhoneOff(end)
 	case st.ready && !st.supported:
 		return locales.UnlockOnPhoneNotAvailable(end)
-	case st.wrong[id]:
+	case a.refusedPIN(id):
 		return locales.UnlockOnPhoneWrongPIN(end)
 	case st.ready && !st.saved[id]:
 		return locales.UnlockOnPhoneSavePIN(end)
@@ -380,12 +398,12 @@ func (a *app) removePIN(id, name string) {
 
 // lockCard is shown on a locked phone's page while nothing needs the
 // person: it tells them the phone can be unlocked from this computer, and
-// offers to save its PIN when none is saved, or to unlock it when one is.
-// Without it nobody would know the feature exists until an agent hits the
-// lock screen.
+// offers to save its PIN when none is saved, or to unlock it when one is
+// or it needs none. Without the card nobody would know the feature exists
+// until an agent hits the lock screen.
 func (a *app) lockCard(c *mg.Context, d gateway.DeviceView) {
 	id := d.Info.ID
-	canUnlock, missing, wrong := a.canUnlockHere(id), a.pinMissing(d), a.pin.wrong[id]
+	canUnlock, missing, wrong := a.canUnlockHere(id), a.pinMissing(d), a.refusedPIN(id)
 	if !canUnlock && !missing && !wrong {
 		return // this computer cannot unlock it: the mirror's lock says enough
 	}
@@ -410,7 +428,9 @@ func (a *app) lockCard(c *mg.Context, d gateway.DeviceView) {
 		if canUnlock {
 			mg.Text(c, locales.UnlockFromHere()).FontSize(fsSmall).TextColor(p.ink2).LineHeight(1.4)
 			a.unlockButton(c, id).Margin(4, 0, 0, 0).FillWidth()
-			mg.Text(c, keep).FontSize(fsCaption).TextColor(p.ink3)
+			if !d.LockOpen {
+				mg.Text(c, keep).FontSize(fsCaption).TextColor(p.ink3)
+			}
 			return
 		}
 		mg.Text(c, unlockPitch()).

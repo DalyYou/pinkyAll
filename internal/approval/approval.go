@@ -90,6 +90,8 @@ type Request struct {
 	Point, To   screen.Point
 	Point2, To2 screen.Point
 	Path        []screen.Point
+	// Screen is the size of the screen they are on.
+	Screen screen.Size
 	// Timeout overrides the center's timeout; handoffs wait longer.
 	Timeout time.Duration
 	// Data is the gateway's own state, such as what to re-check on approval.

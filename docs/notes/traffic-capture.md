@@ -183,6 +183,7 @@ Traffic is among the most sensitive things on a phone: tokens, cookies, messages
   - headers: `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie`, and every header whose name looks like a secret (token, secret, password, session, signature, api key, auth, csrf, otp, …);
   - URLs: the user-info password and query parameters with such names, also in any header whose value is an absolute URL (`Location`, `Referer`, …);
   - JSON and form bodies: values of such keys, at any depth; an object or a list under such a key is replaced whole. Any body starting with `{` or `[` is tried as JSON whatever its type. JSON that does not parse (a body cut at 16 KB) is redacted by a text scan that replaces the value after each such key, up to its end or the end of the text;
+  - inside other text, that is a string in JSON, a form or query parameter, a header or a text body (HTML, an event stream, JSONP): the fields of JSON with such names, and the parameters of links with such names, also of a link that is not a whole URL (`/cb?access_token=…`, an app's `com.example.app:/oauth2redirect?code=…`);
   - anywhere: `Bearer …`, `Basic …` and `token …` credentials and JWTs;
   - binary bodies are left out, not shown.
   The `path` filter matches the redacted path and query, so an agent cannot guess a redacted value a letter at a time. Bodies are stored cut and redacted when read, not redacted before they are cut; the text scan covers the cut end.

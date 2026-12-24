@@ -84,6 +84,13 @@ type device struct {
 	// has not been unlocked since it started: that unlock is the person's,
 	// so the unlock card shows although a window is open (unlockwindow.go).
 	firstUnlock bool
+	// lockOpen is set for a phone whose lock screen asks for nothing, as
+	// it last told, and lockAsks once such a phone asked for a PIN after
+	// all, until it is unlocked (openlock.go).
+	lockOpen, lockAsks bool
+	// openFailed is set once opening such a lock screen failed, until the
+	// phone is unlocked: the unlock card shows, and steps still try.
+	openFailed bool
 	// screenOff is set while an idle phone that someone watches has its
 	// own screen off without a lock screen (wake.go).
 	screenOff bool

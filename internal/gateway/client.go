@@ -68,6 +68,7 @@ func (g *Gateway) Devices() []DeviceView {
 			v.UnlockUntil = w.until
 		}
 		v.UnlockRefused = g.pinRefused[d.id]
+		v.LockOpen = d.online && d.opensLocked()
 		if !d.online {
 			v.LastSeen = d.lastSeen
 		}
@@ -274,9 +275,12 @@ func (g *Gateway) Needs() []NeedView {
 		}
 	}
 	for _, d := range g.sortedDevicesLocked() {
-		// None while an unlock window unlocks the phone at the next step,
-		// which it does not for the first unlock after a restart.
-		if l := d.lease; l != nil && d.locked && d.online && l.bg == nil && (g.windowForLocked(l, "") == nil || d.firstUnlock) {
+		// None while the next step unlocks the phone: an unlock window
+		// does, except for the first unlock after a restart, and a lock
+		// that asks for nothing is opened, unless that just failed
+		// (openlock.go).
+		opens := d.opensLocked() && !d.openFailed && g.mayUnlockLocked(d.lease, "")
+		if l := d.lease; l != nil && d.locked && d.online && l.bg == nil && !opens && (g.windowForLocked(l, "") == nil || d.firstUnlock) {
 			out = append(out, NeedView{ID: unlockNeedPrefix + d.id, Kind: NeedUnlock, DeviceID: d.id, DeviceName: d.name(),
 				Agent: l.session.agent.Name, TaskID: l.task.id, Title: "Unlock " + d.name(),
 				Detail:  fmt.Sprintf("%s is waiting for the phone to unlock · %s", l.session.agent.Name, l.task.title),
@@ -340,7 +344,7 @@ func (g *Gateway) History(ctx context.Context, q HistoryQuery) ([]TaskView, erro
 			State: TaskState(t.State), Started: t.Started, Ended: t.Ended}
 		for _, st := range steps {
 			v.Steps = append(v.Steps, StepView{Index: st.Index, Text: st.Text, Tool: st.Tool, Args: st.Args, Status: st.Status,
-				At: st.Started, Elapsed: st.Elapsed, Before: st.Before, After: st.After, Target: st.Target, Point: st.Point,
+				At: st.Started, Elapsed: st.Elapsed, Before: st.Before, After: st.After, Target: st.Target, Point: st.Point, Screen: st.Screen,
 				Quotes: quotesOf(st.Tool, st.Args)})
 		}
 		out = append(out, v)

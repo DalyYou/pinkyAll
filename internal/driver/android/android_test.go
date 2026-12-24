@@ -2,6 +2,7 @@ package android
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -36,6 +37,32 @@ func TestParseKeyguard(t *testing.T) {
 		if showing != c.showing || ok != c.have {
 			t.Errorf("%s: showing=%v ok=%v", name, showing, ok)
 		}
+	}
+}
+
+// The lock screen Swipe asks for nothing: `dumpsys window policy` says
+// secure=false. Without that line a lock may need a PIN.
+func TestParseKeyguardOpen(t *testing.T) {
+	const swipe = "    KeyguardServiceDelegate\n      showing=true\n      inputRestricted=false\n      occluded=false\n      secure=false\n      dreaming=false\n" +
+		"      KeyguardStateMonitor\n        mIsShowing=true\n        mSimSecure=false\n"
+	for name, c := range map[string]struct {
+		out  string
+		open bool
+	}{
+		"swipe":             {swipe, true},
+		"swipe, unlocked":   {strings.ReplaceAll(swipe, "howing=true", "howing=false"), true},
+		"PIN":               {strings.Replace(swipe, " secure=false", " secure=true", 1), false},
+		"no secure line":    {strings.Replace(swipe, "      secure=false\n", "", 1), false},
+		"only the SIM's":    {"      showing=true\n      simSecure=false\n", false},
+		"two that disagree": {swipe + "      secure=true\n", false},
+		"nothing":           {"", false},
+	} {
+		if open := parseKeyguardOpen(c.out); open != c.open {
+			t.Errorf("%s: open=%v", name, open)
+		}
+	}
+	if showing, ok := parseKeyguard(swipe); !showing || !ok {
+		t.Errorf("a Swipe lock screen: showing=%v ok=%v", showing, ok)
 	}
 }
 
@@ -267,21 +294,27 @@ func TestWaitQuiet(t *testing.T) {
 	}
 }
 
-func testLive(vw, vh int, screenSize func(int, int) (int, int)) *live {
+func testLive(vw, vh int, screenSize func(context.Context, int, int) (int, int, error)) *live {
 	l := &live{cfg: &Config{}, video: true, sized: make(chan struct{}), done: make(chan struct{}), screenSize: screenSize, vw: vw, vh: vh}
 	close(l.sized)
 	return l
 }
 
+// phoneScreen is live.screenSize for a 1080x2340 phone.
+func phoneScreen(_ context.Context, vw, vh int) (int, int, error) {
+	w, h := orient(1080, 2340, vw, vh)
+	return w, h, nil
+}
+
 func TestPosition(t *testing.T) {
 	ctx := context.Background()
-	native := testLive(1080, 2340, func(vw, vh int) (int, int) { return orient(1080, 2340, vw, vh) })
+	native := testLive(1080, 2340, phoneScreen)
 	p, err := native.position(ctx, screen.Point{X: 540, Y: 1170})
 	if err != nil || p != (scrcpy.Position{X: 540, Y: 1170, Width: 1080, Height: 2340}) {
 		t.Errorf("native = %+v, %v", p, err)
 	}
 	// A scaled stream maps screen pixels onto the video frame.
-	scaled := testLive(512, 1104, func(vw, vh int) (int, int) { return orient(1080, 2340, vw, vh) })
+	scaled := testLive(512, 1104, phoneScreen)
 	p, _ = scaled.position(ctx, screen.Point{X: 1080, Y: 2340})
 	if p != (scrcpy.Position{X: 511, Y: 1103, Width: 512, Height: 1104}) {
 		t.Errorf("scaled corner = %+v", p)
@@ -305,7 +338,7 @@ func TestPosition(t *testing.T) {
 		t.Errorf("without video = %+v", p)
 	}
 	// Landscape: the video is wide, so the screen is too.
-	land := testLive(2340, 1080, func(vw, vh int) (int, int) { return orient(1080, 2340, vw, vh) })
+	land := testLive(2340, 1080, phoneScreen)
 	p, _ = land.position(ctx, screen.Point{X: 2000, Y: 100})
 	if p.X != 2000 || p.Y != 100 || p.Width != 2340 {
 		t.Errorf("landscape = %+v", p)
@@ -319,7 +352,7 @@ func TestPosition(t *testing.T) {
 // shrink them again and every touch would land toward the top left.
 func TestPicturePosition(t *testing.T) {
 	ctx := context.Background()
-	small := testLive(720, 1560, func(vw, vh int) (int, int) { return orient(1080, 2340, vw, vh) })
+	small := testLive(720, 1560, phoneScreen)
 	p, err := small.picturePosition(ctx, screen.Point{X: 600, Y: 1500})
 	if err != nil || p != (scrcpy.Position{X: 600, Y: 1500, Width: 720, Height: 1560}) {
 		t.Errorf("small video = %+v, %v", p, err)
@@ -332,6 +365,46 @@ func TestPicturePosition(t *testing.T) {
 	scaled := testLive(230, 512, bg.screenSize)
 	if p, _ = scaled.picturePosition(ctx, screen.Point{X: 115, Y: 256}); p.X != 115 || p.Y != 256 {
 		t.Errorf("scaled background display = %+v", p)
+	}
+}
+
+// TestShrunkPicture: some phones' encoders make a smaller picture than the
+// session header says and the server expects touches in. The mirror's
+// touches are in the picture's pixels and must reach the same place.
+func TestShrunkPicture(t *testing.T) {
+	ctx := context.Background()
+	// x264's and x265's parameter sets of a 910x1920 picture.
+	configs := map[driver.Codec]string{
+		driver.H264: "00000001674d4028eca072078f5e022000000300200000030041e30632c00000000168ebe3cb20",
+		driver.HEVC: "0000000140010c01ffff0160000003009000000300000300789598090000000142010101600000030090000003" +
+			"0000030078a0072200781d796566924caf0168080000030008000003000840000000014401c172b46240",
+	}
+	for codec, c := range configs {
+		config, err := hex.DecodeString(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tt := range []struct {
+			what   string
+			vw, vh int
+			p      screen.Point
+			x, y   int32
+		}{
+			{"an OPPO R15's screen", 1080, 2280, screen.Point{X: 455, Y: 960}, 540, 1140},
+			{"its last pixel", 1080, 2280, screen.Point{X: 909, Y: 1919}, 1079, 2279},
+			{"a header that is right", 910, 1920, screen.Point{X: 455, Y: 960}, 455, 960},
+			{"a frame cut off at the right", 1200, 1920, screen.Point{X: 455, Y: 960}, 455, 960},
+			{"a frame cut off at the bottom", 912, 2280, screen.Point{X: 455, Y: 960}, 455, 960},
+			{"a frame padded to 16 pixels", 904, 1912, screen.Point{X: 455, Y: 960}, 455, 960},
+		} {
+			l := testLive(tt.vw, tt.vh, nil)
+			l.codec = codec
+			l.notePicture(config)
+			p, err := l.picturePosition(ctx, tt.p)
+			if want := (scrcpy.Position{X: tt.x, Y: tt.y, Width: uint16(tt.vw), Height: uint16(tt.vh)}); err != nil || p != want {
+				t.Errorf("%s, %s: %+v at %+v, %v; want %+v", codec, tt.what, tt.p, p, err, want)
+			}
+		}
 	}
 }
 

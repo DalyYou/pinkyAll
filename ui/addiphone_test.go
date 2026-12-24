@@ -71,7 +71,8 @@ func TestAddIPhoneTrustRecord(t *testing.T) {
 		t.Fatal("the steps do not follow the phone")
 	}
 	detail := "The iPhone trusts this computer, but Apple's device service could not replace its pairing record here."
-	ta.api.SetIPhone(d.Info.ID, driver.Info{State: driver.StateUnauthorized, Setup: driver.SetupTrustRecord, Detail: detail})
+	stuck := driver.Info{State: driver.StateUnauthorized, Setup: driver.SetupTrustRecord, Detail: detail}
+	ta.api.SetIPhone(d.Info.ID, stuck)
 	ta.waitFor(t, "the pairing record problem", func() bool {
 		tt.Frame()
 		return hasText(tt, locales.AddPhoneIPhoneTrustRecordTitle())
@@ -80,6 +81,15 @@ func TestAddIPhoneTrustRecord(t *testing.T) {
 	if hasText(tt, "tap Trust and enter its passcode") {
 		t.Errorf("the trust step still asks for a Trust that cannot help: %q", tt.Texts())
 	}
+	if hasText(tt, locales.AddPhoneIPhoneTrustRecordCopy()) {
+		t.Error("a command to copy where the detail names none, as for a virtual iPhone")
+	}
+	stuck.Detail += "\n" + driver.PairRecordFixCommand(d.Info.ID)
+	ta.api.SetIPhone(d.Info.ID, stuck)
+	ta.waitFor(t, "the link that copies the command", func() bool {
+		tt.Frame()
+		return hasText(tt, locales.AddPhoneIPhoneTrustRecordCopy())
+	})
 	if err := tt.Click(locales.AddPhoneIPhoneTrustRecordCopy()); err != nil {
 		t.Fatal(err)
 	}

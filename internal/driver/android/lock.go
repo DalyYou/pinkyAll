@@ -131,12 +131,17 @@ const (
 // on its confirm key if it shows one (see tapPIN). It returns nil once the
 // lock screen is gone and wraps driver.ErrLocked when it is still there,
 // or driver.ErrPINNotEntered when it entered nothing. It enters the PIN at
-// most once and never logs it.
+// most once and never logs it. An empty pin only opens a lock screen that
+// asks for nothing (LockState): when it asks for a PIN, a password or a
+// pattern after all, that is driver.ErrPINNotEntered.
 func (d *Device) Unlock(ctx context.Context, pin string) error {
 	d.used()
-	digits, err := checkPIN(pin)
-	if err != nil {
-		return err
+	var digits bool
+	if pin != "" {
+		var err error
+		if digits, err = checkPIN(pin); err != nil {
+			return err
+		}
 	}
 	l, err := d.session(ctx)
 	if err != nil {
@@ -149,6 +154,12 @@ func (d *Device) Unlock(ctx context.Context, pin string) error {
 	if err != nil || !locked {
 		return err
 	}
+	if pin == "" {
+		// It goes within a second, less than one read of the screen takes.
+		if gone, err := d.dismissOpenLock(ctx); err != nil || gone {
+			return err
+		}
+	}
 	b, err := d.showBouncer(ctx, l)
 	if err != nil {
 		return err
@@ -158,6 +169,8 @@ func (d *Device) Unlock(ctx context.Context, pin string) error {
 		return nil
 	}
 	switch {
+	case pin == "":
+		return fmt.Errorf("android: the lock screen asks for a %s; nothing was entered: %w", b.kind, driver.ErrPINNotEntered)
 	case b.kind == bouncerPattern:
 		return fmt.Errorf("android: the phone is locked with a pattern; Pinky enters only a PIN or a password: %w", driver.ErrUnsupported)
 	case b.kind == bouncerPIN && !digits:
@@ -213,6 +226,15 @@ func checkPIN(pin string) (digits bool, err error) {
 		return false, errors.New("android: a PIN has 4 to 16 digits")
 	}
 	return digits, nil
+}
+
+// dismissOpenLock opens a lock screen that asks for nothing and reports
+// whether it went away.
+func (d *Device) dismissOpenLock(ctx context.Context) (bool, error) {
+	if _, err := d.client.Shell(ctx, d.info.ID, "wm dismiss-keyguard"); err != nil {
+		return false, wrapErr(err)
+	}
+	return d.waitUnlocked(ctx, bouncerWait)
 }
 
 // enterPIN types the PIN: digits as their key codes, a password as text.
@@ -363,6 +385,11 @@ func (d *Device) waitBouncer(ctx context.Context, max time.Duration) (bouncer, e
 			// The fingerprint screen will not turn into the PIN pad by itself.
 			return b, nil
 		case b.pad == nil && now.After(deadline):
+			// The read may have taken seconds: a swipe up on a phone that
+			// unlocked meanwhile would land in the app in front.
+			if locked, err := d.Locked(ctx); err == nil && !locked {
+				return bouncer{kind: bouncerGone}, nil
+			}
 			return b, nil
 		case b.pad != nil && last.pad == nil:
 			settleBy = later(deadline, now.Add(max))

@@ -119,6 +119,11 @@ func (d Dirs) Socket() string {
 // they reach an older gateway that is running.
 func (d Dirs) unixSocket() string { return filepath.Join(d.Run, "pinky.sock") }
 
+// dataSocket is the gateway's second socket, next to its lock. Clients try
+// it when none answers in their runtime folder, which may not be the one the
+// gateway started with (see LockFile).
+func (d Dirs) dataSocket() string { return filepath.Join(d.Data, "pinky.sock") }
+
 // pipeName is the named pipe for a runtime folder: one per folder, as with
 // the socket, so that gateways with their own PINKY_HOME stay apart. Windows
 // paths ignore case.

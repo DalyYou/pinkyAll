@@ -142,7 +142,8 @@ type ObserveStats struct {
 	RAXError    error    // why the remoteax path was not used
 	Trace       []string // what the remoteax path waited for, with times
 
-	heard bool // the inspector answered during the read (axstuck.go)
+	heard bool      // the inspector answered during the read (axstuck.go)
+	began time.Time // when a read the inspector stood in for began (axend.go)
 }
 
 // Observe implements driver.Device. It reads the screen through the
@@ -228,6 +229,11 @@ func (d *Device) noteRead(ctx context.Context, total time.Duration, st ObserveSt
 		}
 		err = silent.Cause
 	}
+	var ended *axEndedError
+	if errors.As(err, &ended) {
+		args = append(args, "stuck_for", ended.For.Round(time.Second), "axauditd_ended", true)
+		err = ended.Cause
+	}
 	logged := map[string]bool{}
 	for _, e := range []struct {
 		key string
@@ -287,8 +293,27 @@ func (d *Device) sampleNow(total time.Duration) bool {
 	return true
 }
 
+// observeWithStats reads the screen, and once more when Pinky ended a stuck
+// axauditd during the read (axend.go) and the read has time for it.
 func (d *Device) observeWithStats(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, ObserveStats, error) {
+	start := time.Now()
+	s, st, err := d.observeOnce(ctx, opt)
+	var ended *axEndedError
+	if !errors.As(err, &ended) || ctx.Err() != nil {
+		return s, st, err
+	}
+	if by, ok := ctx.Deadline(); ok && time.Until(by) < stuckAgainWait {
+		return s, st, err
+	}
+	first := time.Since(start)
+	s, st, err = d.observeOnce(ctx, opt)
+	st.Trace = append(st.Trace, fmt.Sprintf("read again after Pinky ended axauditd, %v into the read", first.Round(time.Millisecond)))
+	return s, st, err
+}
+
+func (d *Device) observeOnce(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, ObserveStats, error) {
 	var st ObserveStats
+	began := time.Now()
 	s, err := d.observeRAX(ctx, opt, &st)
 	if err == nil {
 		d.daemonAnswered()
@@ -298,7 +323,7 @@ func (d *Device) observeWithStats(ctx context.Context, opt driver.ObserveOptions
 		return nil, st, ctx.Err()
 	}
 	start := time.Now()
-	st = ObserveStats{RAXError: err}
+	st = ObserveStats{RAXError: err, began: began}
 	// A locked phone can stop answering accessibility requests (seen with
 	// its screen off after a long session), and the inspector walk then
 	// times out too. What matters on it is that it is locked: say so
@@ -323,8 +348,8 @@ func (d *Device) observeWithStats(ctx context.Context, opt driver.ObserveOptions
 		return nil, st, d.pacedError(p)
 	}
 	s, st, err = d.observeInspector(ctx, opt, st)
-	// The daemon may be stuck, which only restarting the iPhone mends
-	// (axstuck.go).
+	// The daemon may be stuck: Pinky then ends it once, and what else
+	// mends it is restarting the iPhone (axstuck.go).
 	return s, st, d.followStuck(ctx, st, err, lerr == nil)
 }
 

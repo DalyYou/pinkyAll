@@ -1015,6 +1015,9 @@ func (t *task) addStep(now time.Time, s gateway.StepView) {
 	if s.At.IsZero() {
 		s.At = now
 	}
+	if !s.Target.Empty() {
+		s.Screen = screen.Size{W: t.dev.width, H: t.dev.height}
+	}
 	t.view.Steps = append(t.view.Steps, s)
 }
 
