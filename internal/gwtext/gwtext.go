@@ -854,6 +854,7 @@ var (
 	reTapTitle    = re(`^(Tap|Long-press|Double-tap|Triple-tap|Right-click|Type into|Swipe|Drag) “(.*)”\?$`)
 	rePressTitle  = re(`^Press (\S+) in “(.*)”\?$`)
 	reAgentTitle  = re(`^Let (.+) use your phones\?$`)
+	reAgainTitle  = re(`^Let (.+) use (.+) again\?$`)
 	reAskedTitle  = re(`^((?:Copy|Install|Update|Uninstall|Stop) .+|Read the logs of .+|Read the network traffic of .+|Read the request and response bodies in the network traffic of .+)\?$`)
 	reQuestion    = re(`^(.+)\?$`)
 )
@@ -899,6 +900,9 @@ func approvalText(s string) string {
 	}
 	if m := reAgentTitle.FindStringSubmatch(s); m != nil {
 		return locales.GwAskAgent(m[1])
+	}
+	if m := reAgainTitle.FindStringSubmatch(s); m != nil {
+		return locales.GwAskAgentAgain(m[1], m[2])
 	}
 	if m := reAskedTitle.FindStringSubmatch(s); m != nil {
 		if a, ok := parseAsked(m[1]); ok {
@@ -1014,6 +1018,10 @@ var (
 	reAgentWants   = re(`^(.+) wants to connect for “(.*)”\.(?: If allowed, it (.+)\.| Allowing gives it (\S+) access\.)?$`)
 	reFilesDetail  = re(`^(.+) · into the phone's Pinky folder(: .*)?$`)
 	reSettingsBack = re(`^(.+) · Pinky puts it back when the task ends$`)
+	reStopOther    = re(`^You stopped “(.*)” at ([^.“”]+)\. (.+?) now wants to connect for “(.*)”\.$`)
+	reStopSame     = re(`^You stopped “(.*)” at ([^.“”]+)\. (.+?) wants to continue it\.$`)
+	reStopAll      = re(`^You pressed Stop all at ([^.]+)\. (.+?) now wants to connect for “(.*)”\.$`)
+	reStopAccess   = re(`\nAllowing restores .+’s access to this phone, including in other conversations\. If you deny, (.+) cannot ask again until ([^.]+)\.$`)
 )
 
 // needDetail is a Needs you card's second line.
@@ -1036,6 +1044,21 @@ func needDetail(n gateway.NeedView) string {
 			d += locales.GwAgentGives(scopeLine(gateway.Scope{Mode: mode}))
 		}
 		return d
+	}
+	if n.Rule == "After Stop" {
+		what, access := n.Detail, ""
+		if m := reStopAccess.FindStringSubmatch(what); m != nil {
+			what, access = strings.TrimSuffix(what, m[0]), "\n"+locales.GwAfterStopAccess(m[1], m[2])
+		}
+		if m := reStopOther.FindStringSubmatch(what); m != nil {
+			return locales.GwAfterStopOther(m[1], m[2], m[3], m[4]) + access
+		}
+		if m := reStopSame.FindStringSubmatch(what); m != nil {
+			return locales.GwAfterStopSame(m[1], m[2], m[3]) + access
+		}
+		if m := reStopAll.FindStringSubmatch(what); m != nil {
+			return locales.GwAfterStopAll(m[1], m[2], m[3]) + access
+		}
 	}
 	if m := reFilesDetail.FindStringSubmatch(n.Detail); m != nil {
 		return locales.GwFilesDetail(m[1], fileNames(m[2]))

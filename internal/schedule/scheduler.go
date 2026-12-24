@@ -2,9 +2,13 @@ package schedule
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 )
+
+// ErrClosed is returned when a task is started on a closed Scheduler.
+var ErrClosed = errors.New("schedule: scheduler is closed")
 
 // Host runs scheduled tasks: desktop Pinky or Pinky on the phone.
 type Host interface {
@@ -46,6 +50,7 @@ type Scheduler struct {
 	wg     sync.WaitGroup
 
 	mu      sync.Mutex
+	closed  bool
 	running string          // the schedule whose task runs
 	waits   map[string]wait // by schedule, the due times that wait for the phone or the running task
 	ended   []func()
@@ -82,6 +87,10 @@ func (sc *Scheduler) Running() (string, bool) {
 // due, or soon while a time waits; zero when nothing is due again.
 func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 	sc.mu.Lock()
+	if sc.closed {
+		sc.mu.Unlock()
+		return time.Time{}
+	}
 	before := sc.waits
 	sc.mu.Unlock()
 	waits := map[string]wait{}
@@ -120,7 +129,7 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 		why := h.Check(s)
 		switch {
 		case why == "":
-			sc.start(h, s, Run{Due: d.at, Missed: d.missed}, now)
+			_ = sc.start(h, s, Run{Due: d.at, Missed: d.missed}, now)
 		case (why == SkipBusy || why == SkipInUse) && now.Sub(w.since) < sc.Wait:
 			waits[s.ID] = w
 		default:
@@ -160,28 +169,25 @@ func (sc *Scheduler) RunNow(id string, now time.Time, h Host) error {
 	if !ok {
 		return ErrNotFound
 	}
-	sc.mu.Lock()
-	busy := sc.running != ""
-	sc.mu.Unlock()
-	if busy {
-		return ErrRunning
-	}
-	sc.start(h, s, Run{Due: now, Manual: true}, now)
-	return nil
+	return sc.start(h, s, Run{Due: now, Manual: true}, now)
 }
 
 // start runs a schedule's task in the background.
-func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) {
+func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) error {
 	sc.mu.Lock()
+	if sc.closed {
+		sc.mu.Unlock()
+		return ErrClosed
+	}
 	if sc.running != "" {
 		sc.mu.Unlock()
-		return
+		return ErrRunning
 	}
 	sc.running = s.ID
+	sc.wg.Add(1)
 	sc.mu.Unlock()
 	r.Started, r.End = now, Running
 	_ = sc.Store.begin(s.ID, r)
-	sc.wg.Add(1)
 	go func() {
 		defer sc.wg.Done()
 		out := h.Run(sc.ctx, s, r)
@@ -208,6 +214,7 @@ func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) {
 			f()
 		}
 	}()
+	return nil
 }
 
 // skip records a time that did not run, and why.
@@ -220,6 +227,9 @@ func (sc *Scheduler) skip(h Host, s Schedule, r Run, why string, now time.Time) 
 
 // Close stops the running task and waits for it to end.
 func (sc *Scheduler) Close() {
+	sc.mu.Lock()
+	sc.closed = true
+	sc.mu.Unlock()
 	sc.cancel()
 	sc.wg.Wait()
 }
@@ -229,6 +239,13 @@ func (sc *Scheduler) Close() {
 // schedules or end of a task. Desktop Pinky runs it; Pinky on Android
 // ticks when the app's alarm wakes it instead.
 func (sc *Scheduler) Loop(h Host) {
+	sc.mu.Lock()
+	if sc.closed {
+		sc.mu.Unlock()
+		return
+	}
+	sc.wg.Add(1)
+	sc.mu.Unlock()
 	wake := make(chan struct{}, 1)
 	poke := func() {
 		select {
@@ -238,7 +255,6 @@ func (sc *Scheduler) Loop(h Host) {
 	}
 	sc.Store.OnChange(poke)
 	sc.OnEnded(poke)
-	sc.wg.Add(1)
 	go func() {
 		defer sc.wg.Done()
 		for {

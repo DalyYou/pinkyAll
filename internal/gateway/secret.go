@@ -11,14 +11,14 @@ import (
 )
 
 // What an agent types into a password or one-time-code field, and the keys
-// it taps on an app's hidden passcode keypad, are never kept or shown in
+// it touches on an app's hidden passcode keypad, are never kept or shown in
 // plain text, wherever the person allowed the typing (Settings › Safety,
 // on virtual phones and on phones) and when Pinky refused it. prep.secret
 // marks such an action, and then:
 //
 //   - its step in Activity, live and in history, its approval card and the
 //     step an approval holds say "Typed “••••••” into “Password”", and a
-//     keypad tap "Tapped “•”" without where it went;
+//     keypad tap, swipe or drag "Tapped “•”" without where it went;
 //   - its arguments in history (and so in exports) carry the mask for the
 //     text, and its intent has the text taken out;
 //   - the screen text history keeps after a step shows a password or code
@@ -37,14 +37,21 @@ const secretMask = history.SecretMask
 // secretKey stands for the key tapped on an app's hidden passcode keypad.
 const secretKey = "•"
 
+// pressesKey reports whether a may press a key of the keypad: a tap, or a
+// swipe or drag, which starts by touching one.
+func pressesKey(a Action) bool {
+	return a.Tool == "tap" || a.Tool == "swipe" || a.Tool == "drag"
+}
+
 // hideSecret returns a with the text it types masked.
 func hideSecret(a Action) Action {
 	if a.Tool == "type" && a.Text != "" {
 		a.Text = secretMask
 	}
-	if a.Tool == "tap" {
+	if pressesKey(a) {
 		// Which key of the passcode keypad, by place or by its text.
 		a.Ref, a.Point = 0, nil
+		a.From, a.To, a.Via = nil, nil, nil
 		a.Find, a.Role = "", ""
 	}
 	return a

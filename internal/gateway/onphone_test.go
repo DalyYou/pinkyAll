@@ -140,7 +140,7 @@ func TestBusyAtConnect(t *testing.T) {
 
 // Stop on the phone's pill ends the agent's task as stopped by the
 // person, as Stop in Pinky does: the call says so, the task reads
-// stopped, and the session may not take the phone again.
+// stopped, and the session's next phone_connect asks the person.
 func TestStoppedOnPhone(t *testing.T) {
 	ctx := context.Background()
 	g, dev := claimGateway(t)
@@ -165,7 +165,8 @@ func TestStoppedOnPhone(t *testing.T) {
 	}
 	dev.set(nil, false)
 	mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusStopped)
-	if res := s.Connect(ctx, ConnectRequest{Task: "Order lunch"}); res.Status != StatusStopped {
+	go denyAfterStop(t, g)
+	if res := s.Connect(ctx, ConnectRequest{Task: "Order lunch"}); res.Status != StatusDenied || res.Rule != afterStopRule {
 		t.Fatalf("connect after a stop on the phone: %q %q %q", res.Status, res.Error, res.Message)
 	}
 }

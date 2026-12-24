@@ -169,6 +169,45 @@ func TestBlockedApps(t *testing.T) {
 	}
 }
 
+// Android presses the focused button when Enter or the space bar is pressed,
+// so a key and typed text that press it are judged as a tap on it.
+func TestKeysThatPressAButton(t *testing.T) {
+	e := commitsEngine(t)
+	shop := screen.App{Name: "Example Shop", ID: "com.example.shop"}
+	button := func(label string) *screen.Element {
+		return &screen.Element{Role: screen.RoleButton, Label: label, States: []string{screen.StateFocused}}
+	}
+	field := &screen.Element{Role: screen.RoleInput, Label: "Pay to", States: []string{screen.StateFocused}}
+	for _, c := range []struct {
+		name string
+		in   Input
+		rule string // "" for no question
+	}{
+		{"enter on Pay", Input{Op: OpKey, Key: "enter", App: shop, Target: button("Pay $12.80")}, "Payments"},
+		{"submit on Pay", Input{Op: OpType, Submit: true, App: shop, Target: button("Pay $12.80")}, "Payments"},
+		{"a space on Pay", Input{Op: OpType, Text: "a b", App: shop, Target: button("Pay $12.80")}, "Payments"},
+		{"a line break on Pay", Input{Op: OpType, Text: "a\n", App: shop, Target: button("Pay $12.80")}, "Payments"},
+		{"enter on Call", Input{Op: OpKey, Key: "enter", App: shop, Target: button("Call")}, "Calls"},
+		{"enter on Install", Input{Op: OpKey, Key: "enter", App: play, Target: button("Install")}, "Installs and links"},
+		{"tab on Pay", Input{Op: OpKey, Key: "tab", App: shop, Target: button("Pay $12.80")}, ""},
+		{"letters on Pay", Input{Op: OpType, Text: "abc", App: shop, Target: button("Pay $12.80")}, ""},
+		{"enter on Next", Input{Op: OpKey, Key: "enter", App: shop, Target: button("Next")}, ""},
+		{"enter in a field", Input{Op: OpKey, Key: "enter", App: shop, Target: field}, ""},
+		{"a space in a field", Input{Op: OpType, Text: "Sam Lee", App: shop, Target: field}, ""},
+	} {
+		if v := e.Evaluate(c.in); v.Rule != c.rule || (c.rule == "") != (v.Decision == Allow) {
+			t.Errorf("%s: %v %q (kinds %v), want rule %q", c.name, v.Decision, v.Rule, v.Kinds, c.rule)
+		}
+	}
+	// A rule of the person's about taps holds for them too.
+	if err := e.SetFileRules(e.FileRules(), []Rule{{Name: "No likes", Match: Match{Action: StringList{"tap"}, Label: StringList{"Like"}}, Decision: Deny}}); err != nil {
+		t.Fatal(err)
+	}
+	if v := e.Evaluate(Input{Op: OpKey, Key: "enter", App: shop, Target: button("Like")}); v.Decision != Deny {
+		t.Errorf("enter on Like: %+v", v)
+	}
+}
+
 func TestReadOnly(t *testing.T) {
 	e := Default()
 	e.SetReadOnly("dev1", true)

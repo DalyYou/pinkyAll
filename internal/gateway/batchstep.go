@@ -231,10 +231,10 @@ func (g *Gateway) prepareStep(ctx context.Context, l *lease, a Action, cur *scre
 	if res != nil {
 		// The field is not known, so the text typed may be a password, as
 		// for a type refused before the screen is read; and with a passcode
-		// keypad on the screen that the person cannot see, the text a tap
+		// keypad on the screen that the person cannot see, the text a touch
 		// looked for may be a digit of their passcode.
 		p := &prep{secret: a.Tool == "type"}
-		if a.Tool == "tap" {
+		if pressesKey(a) {
 			_, p.secret = policy.HiddenKeypad(cur)
 		}
 		return found, p, res

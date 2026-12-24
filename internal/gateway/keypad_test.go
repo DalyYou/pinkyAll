@@ -34,13 +34,16 @@ func TestHiddenKeypadTaps(t *testing.T) {
 	blocked("FaceID by ref", tap(s, ref(t, obs, "FaceID")))
 	blocked("digit by ref", tap(s, ref(t, obs, "5")))
 	blocked("digit by point", s.Act(context.Background(), Call{}, Action{Tool: "tap", Point: &screen.Point{X: 220, Y: 1380}}))
+	key, still := &screen.Point{X: 220, Y: 1380}, &screen.Point{X: 220, Y: 1381}
+	blocked("digit by a swipe", s.Act(context.Background(), Call{}, Action{Tool: "swipe", From: key, To: still}))
+	blocked("digit by a drag", s.Act(context.Background(), Call{}, Action{Tool: "drag", Ref: ref(t, obs, "5"), To: still}))
 	res := s.Batch(context.Background(), BatchRequest{Steps: []Action{{Tool: "tap", Ref: ref(t, obs, "0")}}})
 	if len(res.Steps) != 1 || res.Steps[0].Status != StatusBlocked || res.Steps[0].Rule != policy.RuleCredentials {
 		t.Fatalf("batch: %+v", res)
 	}
 	for _, in := range dev.Inputs() {
-		if in.Kind == "tap" {
-			t.Fatalf("a key was tapped: %+v", in)
+		if in.Kind == "tap" || in.Kind == "swipe" || in.Kind == "drag" {
+			t.Fatalf("a key was touched: %+v", in)
 		}
 	}
 

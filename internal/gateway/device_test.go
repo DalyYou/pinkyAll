@@ -694,7 +694,8 @@ func (r *deviceRun) takeOverAndStop(t *testing.T) {
 	if n := len(r.guard().Inputs()); n != before {
 		t.Errorf("input reached the phone after Stop: %v", r.guard().Inputs()[before:])
 	}
-	if res := r.s.Connect(context.Background(), ConnectRequest{Call: Call{Device: r.id}, Task: "again"}); res.Status != StatusStopped {
+	go denyAfterStop(t, r.g)
+	if res := r.s.Connect(context.Background(), ConnectRequest{Call: Call{Device: r.id}, Task: "again"}); res.Status != StatusDenied {
 		t.Errorf("the stopped session reconnected: %+v", res)
 	}
 }

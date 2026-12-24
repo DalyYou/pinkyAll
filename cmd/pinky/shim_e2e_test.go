@@ -74,6 +74,20 @@ func TestShimReconnectsAfterAnUpdate(t *testing.T) {
 	if isErr {
 		t.Fatalf("connect: %s", text)
 	}
+	// A batch whose first step is done when Pinky restarts.
+	type answer struct {
+		res *sdk.CallToolResult
+		err error
+	}
+	waiting := make(chan answer, 1)
+	go func() {
+		res, err := agent.cs.CallTool(ctx, &sdk.CallToolParams{Name: "phone_batch", Arguments: map[string]any{"steps": []any{
+			map[string]any{"tool": "launch", "app": "Settings"},
+			map[string]any{"tool": "wait_for", "text": "Never shown", "timeout_ms": 30000},
+		}}})
+		waiting <- answer{res, err}
+	}()
+	time.Sleep(2 * time.Second)
 
 	// The app marks its restart before it quits for an update.
 	(&update.Updater{StatePath: filepath.Join(d.Config, "update.json")}).MarkRestart()
@@ -91,6 +105,18 @@ func TestShimReconnectsAfterAnUpdate(t *testing.T) {
 		t.Fatal("no tools after the restart")
 	}
 	stop2 := <-restarted
+	// The agent must not hear to call it again: that would repeat the step.
+	select {
+	case a := <-waiting:
+		if a.err != nil {
+			t.Fatalf("a batch cut off by the restart: %v", a.err)
+		}
+		if tc, ok := a.res.Content[0].(*sdk.TextContent); !a.res.IsError || !ok || tc.Text != restartDuring {
+			t.Fatalf("a batch cut off by the restart: %v %+v", a.res.IsError, a.res.Content[0])
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("a batch cut off by the restart got no answer")
+	}
 	text, isErr = agent.call(t, "phone_connect", map[string]any{"device": "Pixel 9 (fake)", "task": "After the update"})
 	if isErr || !strings.Contains(text, "Pixel 9 (fake)") {
 		t.Fatalf("connect after the restart: %s", text)

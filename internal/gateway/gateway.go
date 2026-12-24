@@ -149,14 +149,14 @@ type Gateway struct {
 	approvals *approval.Center
 	rec       *recorder
 
-	mu          sync.Mutex
-	devices     map[string]*device
-	sessions    map[string]*Session
-	sessionSeq  uint64       // the last Session.seq
-	resumeStops []resumeStop // recent Stops of resuming agents (resume.go)
-	ended       []*task      // recently ended tasks, newest last
-	agents      map[string]*agentState
-	apSteps     map[string]stepRef // approval id -> the step it holds
+	mu         sync.Mutex
+	devices    map[string]*device
+	sessions   map[string]*Session
+	sessionSeq uint64      // the last Session.seq
+	stops      []*stopNote // the person's Stops (afterstop.go)
+	ended      []*task     // recently ended tasks, newest last
+	agents     map[string]*agentState
+	apSteps    map[string]stepRef // approval id -> the step it holds
 
 	// listMu makes discovery passes take turns at listing the phones and
 	// applying what they listed (discover). It is taken before mu.
@@ -300,9 +300,10 @@ func New(o Options) (*Gateway, error) {
 		g.loadSeen()
 	}
 	g.approvals = approval.New(approval.Options{
-		Timeout:  o.ApprovalTimeout,
-		OnChange: func() { g.emit(Event{Kind: EventNeeds}); g.emit(Event{Kind: EventDevices}) },
-		OnExpire: g.approvalExpired,
+		Timeout:   o.ApprovalTimeout,
+		OnChange:  func() { g.emit(Event{Kind: EventNeeds}); g.emit(Event{Kind: EventDevices}) },
+		OnTimeout: g.approvalTimedOut,
+		OnExpire:  g.approvalExpired,
 	})
 	g.rec = newRecorder(g.log)
 	g.initCapture()

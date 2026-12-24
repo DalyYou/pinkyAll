@@ -72,8 +72,8 @@ func (c *closingTasks) Task(agent, id string) (Task, bool) {
 	return c.fresh(id), true
 }
 
-func (c *closingTasks) Steer(agent, id, text string) (Task, error) {
-	c.seen(agent)
+func (c *closingTasks) Steer(agent gateway.AgentInfo, id, text string) (Task, error) {
+	c.seen(agent.Name)
 	c.mu.Lock()
 	c.message = text
 	c.mu.Unlock()

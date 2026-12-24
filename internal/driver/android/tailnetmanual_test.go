@@ -77,17 +77,21 @@ func TestAddrOnPhone(t *testing.T) {
 		carrier = "20: rmnet_data0    inet 100.101.2.2/30 scope global rmnet_data0\n"
 	)
 	for _, c := range []struct {
-		what, out string
-		ok        bool
+		what, out  string
+		listed, ok bool
 	}{
-		{"on Tailscale's interface", lo + wlan + ts, true},
-		{"another device's, with Tailscale's interface up", lo + wlan + strings.ReplaceAll(ts, "100.101.2.2", "100.101.4.4"), false},
-		{"on no interface, Tailscale in userspace", lo + wlan + singBox, true},
-		{"on no interface, no VPN up", lo + wlan, false},
-		{"a carrier's", lo + wlan + carrier, false},
-		{"a carrier's, with a VPN up", lo + carrier + singBox, false},
+		{"on Tailscale's interface", lo + wlan + ts, false, true},
+		{"another device's, with Tailscale's interface up", lo + wlan + strings.ReplaceAll(ts, "100.101.2.2", "100.101.4.4"), false, false},
+		{"another device's, listed, with Tailscale's interface up", lo + wlan + strings.ReplaceAll(ts, "100.101.2.2", "100.101.4.4"), true, false},
+		{"on no interface, Tailscale in userspace", lo + wlan + singBox, false, true},
+		{"on no interface, no VPN up", lo + wlan, false, false},
+		{"on no interface, no VPN up, listed", lo + wlan, true, true},
+		{"a carrier's", lo + wlan + carrier, false, false},
+		{"a carrier's, listed", lo + wlan + carrier, true, false},
+		{"a carrier's, with a VPN up", lo + carrier + singBox, false, false},
+		{"a carrier's, listed, with a VPN up", lo + carrier + singBox, true, false},
 	} {
-		err := addrOnPhone(netip.MustParseAddr("100.101.2.2"), c.out)
+		err := addrOnPhone(netip.MustParseAddr("100.101.2.2"), c.out, func() bool { return c.listed })
 		if (err == nil) != c.ok || (err != nil && !errors.Is(err, driver.ErrAddrNotOnPhone)) {
 			t.Errorf("%s: %v", c.what, err)
 		}
@@ -304,6 +308,152 @@ func TestSetAwayAtUserspace(t *testing.T) {
 	}
 	if !f.connectedTo(tailSerial) {
 		t.Fatalf("connects %q", f.connected())
+	}
+}
+
+// Interfaces of a phone that runs Tailscale in userspace: next to a proxy
+// app that holds the VPN, and with that app off.
+const (
+	proxyAddrs = "30: wlan0    inet " + wifiAddr + "/24 scope global wlan0\n" +
+		"31: tun0    inet 172.19.0.1/30 scope global tun0\n"
+	noVPNAddrs = "30: wlan0    inet " + wifiAddr + "/24 scope global wlan0\n"
+)
+
+func (ph *fakePhone) setAddrs(addrs string) {
+	ph.mu.Lock()
+	ph.addrs = addrs
+	ph.mu.Unlock()
+}
+
+func (m *markFake) setImpostor(on bool) {
+	m.mu.Lock()
+	m.impostor = on
+	m.mu.Unlock()
+}
+
+// TestSetAwayAtTailscaleHere: Tailscale runs on the computer, and on the
+// phone in userspace next to a proxy app that holds the VPN. Nothing on the
+// phone shows its tailnet address, so it is entered by hand, and stays that
+// way through a restart, the reconnector and Connect in Add phone.
+func TestSetAwayAtTailscaleHere(t *testing.T) {
+	f, ph, m, p := newByHandFake(t)
+	ts := runningTailnet()
+	p.cfg.Tailnet = ts.read
+	ph.setAddrs(proxyAddrs)
+	ctx := context.Background()
+	if a, err := p.Away(ctx, piHW); err != nil || a.Missing != driver.AwayNoTailscaleThere || a.Addr != "" {
+		t.Fatalf("before: %+v, %v", a, err)
+	}
+	m.setImpostor(true)
+	if _, err := p.SetAwayAt(ctx, piHW, tailAddr); !errors.Is(err, driver.ErrNotThePhone) {
+		t.Fatalf("another device there: %v", err)
+	}
+	m.setImpostor(false)
+	a, err := p.SetAwayAt(ctx, piHW, tailAddr)
+	if err != nil || !a.On || !a.Manual || !a.Listening || a.Addr != tailAddr || a.Missing != "" {
+		t.Fatalf("on: %+v, %v", a, err)
+	}
+
+	// Connect in Add phone keeps it by hand: the phone does not show the
+	// address, so Turn on again would not find it.
+	if _, err := p.ConnectTailnet(ctx, tailAddr); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := p.net.get(piHW); !n.Manual || n.Tailnet != tailAddr || n.Node != "" {
+		t.Fatalf("after Connect: %+v", n)
+	}
+
+	// The phone restarted: its adb no longer listens. On again by the kept
+	// address.
+	ph.mu.Lock()
+	ph.port = 0
+	ph.mu.Unlock()
+	f.set(func(f *fakeADB) { f.devices, f.connectOK = []string{usbLine}, map[string]bool{} })
+	if a, err := p.Away(ctx, piHW); err != nil || !a.On || a.Listening || a.Missing != "" || a.Addr != tailAddr {
+		t.Fatalf("restarted: %+v, %v", a, err)
+	}
+	if a, err := p.SetAway(ctx, piHW, true); err != nil || !a.Manual || !a.Listening || a.Addr != tailAddr {
+		t.Fatalf("on again: %+v, %v", a, err)
+	}
+
+	// Away, the reconnector goes by its probe, not by Tailscale's view.
+	ts.set(func(st *tailnet.Status) { st.Peers[0].Online = false })
+	f.set(func(f *fakeADB) { f.devices = nil })
+	if missing := p.link.reconnect(ctx, p.net.list(), entries(t, p)); missing {
+		t.Fatalf("not reconnected: tried %q", f.tried())
+	}
+
+	// Off: the phone needs an address again.
+	f.set(func(f *fakeADB) { f.devices = append(f.devices, usbLine) })
+	if a, err := p.SetAway(ctx, piHW, false); err != nil || a.On || a.Manual || a.Missing != driver.AwayNoTailscaleThere {
+		t.Fatalf("off: %+v, %v", a, err)
+	}
+	if _, kept := p.net.get(piHW); kept {
+		t.Fatal("still kept")
+	}
+}
+
+// TestConnectTailnetFromByHand: a phone set up by hand whose VPN shows the
+// address now, as with Tailscale's own app, is followed through Tailscale
+// once connected in Add phone.
+func TestConnectTailnetFromByHand(t *testing.T) {
+	_, _, _, p := newByHandFake(t)
+	p.cfg.Tailnet = runningTailnet().read
+	ctx := context.Background()
+	if _, err := p.SetAwayAt(ctx, piHW, tailAddr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.ConnectTailnet(ctx, tailAddr); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := p.net.get(piHW); n.Manual || n.Node != "nPixel" {
+		t.Fatalf("kept %+v", n)
+	}
+}
+
+// TestSetAwayAtNoVPN: with no VPN up on the phone, only Tailscale on this
+// computer listing the address as an Android device that is online lets it
+// be tried, and Pinky's mark still decides.
+func TestSetAwayAtNoVPN(t *testing.T) {
+	f, ph, m, p := newByHandFake(t)
+	ph.setAddrs(noVPNAddrs)
+	ctx := context.Background()
+	refused := func(what string) {
+		t.Helper()
+		if _, err := p.SetAwayAt(ctx, piHW, tailAddr); !errors.Is(err, driver.ErrAddrNotOnPhone) {
+			t.Fatalf("%s: %v, want ErrAddrNotOnPhone", what, err)
+		}
+		if r := ph.restarted(); len(r) != 0 || len(f.tried()) != 0 {
+			t.Fatalf("%s: restarts %q, probes %q", what, r, f.tried())
+		}
+	}
+	refused("no Tailscale here")
+	for what, change := range map[string]func(st *tailnet.Status){
+		"Tailscale stopped here": func(st *tailnet.Status) { st.State = tailnet.Stopped },
+		"not listed":             func(st *tailnet.Status) { st.Peers = st.Peers[1:] },
+		"offline":                func(st *tailnet.Status) { st.Peers[0].Online = false },
+		"not Android":            func(st *tailnet.Status) { st.Peers[0].OS = "linux" },
+	} {
+		ts := runningTailnet()
+		ts.set(change)
+		p.cfg.Tailnet = ts.read
+		refused(what)
+	}
+	p.cfg.Tailnet = runningTailnet().read
+	ph.setAddrs(noVPNAddrs + "20: rmnet_data0    inet " + tailAddr + "/30 scope global rmnet_data0\n")
+	refused("a carrier's, listed")
+
+	ph.setAddrs(noVPNAddrs)
+	m.setImpostor(true)
+	if _, err := p.SetAwayAt(ctx, piHW, tailAddr); !errors.Is(err, driver.ErrNotThePhone) {
+		t.Fatalf("another Android device there: %v", err)
+	}
+	if _, kept := p.net.get(piHW); kept {
+		t.Fatal("kept another device's address")
+	}
+	m.setImpostor(false)
+	if a, err := p.SetAwayAt(ctx, piHW, tailAddr); err != nil || !a.On || !a.Manual || a.Addr != tailAddr {
+		t.Fatalf("listed: %+v, %v", a, err)
 	}
 }
 

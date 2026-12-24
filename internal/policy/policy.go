@@ -87,6 +87,9 @@ const (
 	RuleAgentScope  = "Agent scope"
 )
 
+// Stroke is where one finger presses and where it lets go.
+type Stroke struct{ From, To screen.Point }
+
 // Input is one action in context.
 type Input struct {
 	Op     Op
@@ -109,6 +112,9 @@ type Input struct {
 	// Move is where a phone_swipe moves the finger, its end minus its
 	// start; zero when unknown (a pinch, a drag, a check without one).
 	Move screen.Point // OpSwipe
+	// Stroke is where a phone_swipe or phone_drag presses and lets go; nil
+	// for a pinch. One that lets go on what it pressed may be a tap (mayTap).
+	Stroke *Stroke // OpSwipe
 	// TaskApps is the task's app allow-list (ids or names); empty means none.
 	TaskApps []string
 	// ScopeApps limits the agent to these apps (ids or names). An empty

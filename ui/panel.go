@@ -293,7 +293,13 @@ func (a *app) panelView(c *mg.Context) {
 				detail = agentRequestDetail(n, picker)
 			}
 			if detail != "" {
-				mg.Text(c, detail).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
+				// Long task names must leave room for the scope and deadline.
+				if i := strings.LastIndexByte(detail, '\n'); n.Rule == "After Stop" && i >= 0 {
+					mg.Text(c, detail[:i]).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
+					mg.Text(c, detail[i+1:]).FontSize(fsSmall).TextColor(p.ink2)
+				} else {
+					mg.Text(c, detail).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
+				}
 			}
 			switch {
 			case n.Kind == gateway.NeedHandoff:
@@ -353,7 +359,8 @@ func (a *app) panelView(c *mg.Context) {
 				if n.AlwaysAllow && m.Item(alwaysAllowLabel(n)).Chosen() {
 					a.decide(n, gateway.AllowAlways, "")
 				}
-				if m.Item(locales.PhoneTakeOver()).Chosen() {
+				// Not where nothing on the phone waits on the answer.
+				if n.Rule != "After Stop" && m.Item(locales.PhoneTakeOver()).Chosen() {
 					a.decide(n, gateway.TakeOver, "")
 				}
 				if m.Item(locales.NeedsDenyWithNote()).Chosen() {
@@ -375,6 +382,9 @@ func (a *app) panelAnswered(c *mg.Context, x answer) {
 		if newAgentNeed(x.need) {
 			_, picker := a.api.(agentScoper)
 			detail = agentRequestDetail(x.need, picker)
+		}
+		if i := strings.LastIndexByte(detail, '\n'); i >= 0 && x.need.Rule == "After Stop" {
+			detail = detail[:i] // The answer appears below.
 		}
 		mg.Text(c, detail).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
 		if x.need.Screenshot != nil && x.need.Kind == gateway.NeedApproval && !newAgentNeed(x.need) {
@@ -403,6 +413,13 @@ func (a *app) panelAnswered(c *mg.Context, x answer) {
 				title, detail = locales.PanelDenied(), locales.PanelAgentDenied(agent)
 			case newAgentNeed(x.need):
 				title, detail = locales.PanelAllowed(), locales.PanelAgentAllowed(agent)
+			case x.need.Rule == "After Stop" && x.d == gateway.Deny:
+				ic, col = icX, p.ink2
+				title = locales.PanelDenied()
+				detail = withNote(locales.PanelAfterStopDenied(agent, nonEmpty(x.need.DeviceName, x.need.DeviceID), stopUntil(x.need)))
+			case x.need.Rule == "After Stop":
+				title = locales.PanelAllowed()
+				detail = locales.PanelAfterStopAllowed(agent, nonEmpty(x.need.DeviceName, x.need.DeviceID))
 			case x.need.Unblock && x.d != gateway.Deny:
 				title, detail = locales.PanelAllowedTask(), locales.PanelUnblockedDetail(agent, nonEmpty(app, locales.PanelThisApp()))
 			}

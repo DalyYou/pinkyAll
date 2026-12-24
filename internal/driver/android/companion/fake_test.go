@@ -60,6 +60,8 @@ type fakePhone struct {
 	// overlay answers overlay_display and launch; nil answers ok with
 	// nothing.
 	overlay func(req map[string]any) (any, *Error)
+	// tree answers tree; nil answers sampleTree.
+	tree *Tree
 }
 
 // fakeHangUp, as the code of an answer's error, makes the fake phone close
@@ -178,6 +180,9 @@ func (p *fakePhone) answer(req map[string]any) (any, *Error) {
 		p.mu.Unlock()
 		return map[string]any{"protocol": 1, "version": "0.1.0", "sdk": 29, "time": time.Now().Add(skew).UnixMilli(), "displays": []int{0}}, nil
 	case "tree":
+		if p.tree != nil {
+			return p.tree, nil
+		}
 		return json.RawMessage(sampleTree), nil
 	case "set_text":
 		if p.setText != nil {

@@ -54,6 +54,9 @@ const (
 	KindAgent   Kind = "agent"   // an agent's first connection
 	KindRequest Kind = "request" // phone_request_approval
 	KindHandoff Kind = "handoff" // phone_handoff: the agent waits for the person
+	// KindAfterStop is a phone_connect to a phone after the person stopped
+	// the agent's task there: it holds no phone.
+	KindAfterStop Kind = "after_stop"
 )
 
 // Binding ties an approval to the call that opened it.
@@ -156,6 +159,8 @@ type Options struct {
 	Remember time.Duration
 	// OnChange runs after the set of approvals changed, without locks held.
 	OnChange func()
+	// OnTimeout runs, without locks held, when an open approval times out.
+	OnTimeout func(Info)
 	// OnExpire runs, without locks held, when a decision expires because no
 	// call picked it up.
 	OnExpire func(Info)
@@ -209,7 +214,12 @@ func newID() string {
 }
 
 // Open starts an approval and returns its snapshot.
-func (c *Center) Open(r Request) Info {
+func (c *Center) Open(r Request) Info { return c.open(r, false) }
+
+// OpenOnce reuses a matching card while it waits for an answer or a caller to collect it.
+func (c *Center) OpenOnce(r Request) Info { return c.open(r, true) }
+
+func (c *Center) open(r Request, once bool) Info {
 	now := time.Now()
 	timeout := r.Timeout
 	if timeout <= 0 {
@@ -226,6 +236,15 @@ func (c *Center) Open(r Request) Info {
 		info := e.Info
 		c.mu.Unlock()
 		return info
+	}
+	if once {
+		for _, x := range c.all {
+			if x.Binding == r.Binding && (x.State == Open || x.State == Decided) {
+				info := x.Info
+				c.mu.Unlock()
+				return info
+			}
+		}
 	}
 	c.all[e.ID] = e
 	id := e.ID
@@ -246,9 +265,13 @@ func (c *Center) expire(id string) {
 	}
 	e.State, e.Decision, e.TimedOut, e.DecidedAt = Decided, Deny, true, time.Now()
 	e.Note = "No answer in " + Human(e.Deadline.Sub(e.Created)) + "."
+	info := e.Info
 	close(e.done)
 	c.keepLocked(e)
 	c.mu.Unlock()
+	if c.opt.OnTimeout != nil {
+		c.opt.OnTimeout(info)
+	}
 	c.changed()
 }
 
@@ -508,7 +531,7 @@ func (c *Center) Busy(device string) (Info, bool) {
 		return Info{}, false
 	}
 	for _, info := range c.List(true) {
-		if info.Binding.Device == device && info.Kind != KindAgent {
+		if info.Binding.Device == device && info.Kind != KindAgent && info.Kind != KindAfterStop {
 			return info, true
 		}
 	}

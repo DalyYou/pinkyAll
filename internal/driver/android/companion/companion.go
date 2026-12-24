@@ -23,6 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/DIYgod/pinky/internal/driver/android/webview"
 	"github.com/DIYgod/pinky/internal/screen"
 )
 
@@ -191,7 +192,8 @@ type DumpOptions struct {
 	MaxNodes  int  // 0 means the app's default (20000)
 }
 
-// Dump returns the raw tree of every window on a display.
+// Dump returns the tree of every window on a display as the app sent it,
+// without the focus a web page kept after it moved on (package webview).
 func (c *Client) Dump(ctx context.Context, opt DumpOptions) (*Tree, error) {
 	params := map[string]any{}
 	if opt.Display != 0 {
@@ -212,6 +214,11 @@ func (c *Client) Dump(ctx context.Context, opt DumpOptions) (*Tree, error) {
 	var t Tree
 	if err := c.call(ctx, "tree", params, &t, true); err != nil {
 		return nil, err
+	}
+	for _, w := range t.Windows {
+		if w.Root != nil {
+			webview.DropOldFocus(w.Root, func(n *Node) (string, *bool, []*Node) { return n.Class, &n.Focused, n.Children })
+		}
 	}
 	return &t, nil
 }

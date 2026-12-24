@@ -59,6 +59,15 @@ type AgentInfo struct {
 	// own agent that ran by itself. An unlock window never unlocks the
 	// phone for it (unlockwindow.go). Only Pinky's MCP server sets it.
 	Unattended bool
+	// Owner is, for a session of Pinky's own agent (Pilot) doing a task
+	// another agent handed it, the MCP session that handed it over, or that
+	// carried it on last: a Stop and the person's answer to it hold for
+	// both (afterstop.go). nil for every other session.
+	Owner *Session
+	// PersonContinued marks a session with an Owner that the person started
+	// themself, by continuing the task in Pinky: the Stops before it do not
+	// hold it, though they still hold its Owner.
+	PersonContinued bool
 }
 
 // Status is the outcome of a call, from DESIGN.md's Results table.
@@ -354,17 +363,15 @@ type Session struct {
 	id      string
 	agent   AgentInfo
 	started time.Time
-	seq     uint64 // the order sessions opened in
+	seq     uint64 // the order MCP sessions opened in
 
 	// Guarded by Gateway.mu.
 	leases    map[string]*lease // by device id
-	barred    map[string]bool   // devices the person stopped this session on
 	pausedOn  map[string]bool   // devices whose lease ended as the person paused them (pause.go)
 	used      []string          // every device it leased
 	closed    bool
-	stopped   bool     // the person pressed Stop all
-	successor *Session // the newer session that continued its last lease (resume.go)
-	// shared is set once the session showed two tasks at once: several
+	successor *Session // the newer MCP session that continued its last lease (resume.go)
+	// shared is set once the MCP session showed two tasks at once: several
 	// conversations of its client may use it, so its calls must name their
 	// phone (shared.go).
 	shared bool
@@ -375,8 +382,8 @@ func (g *Gateway) OpenSession(a AgentInfo) *Session {
 	if strings.TrimSpace(a.Name) == "" {
 		a.Name = "Agent"
 	}
-	s := &Session{g: g, id: history.NewID("s_"), agent: a, started: time.Now(),
-		leases: map[string]*lease{}, barred: map[string]bool{}}
+	s := &Session{g: g, id: history.NewID("s_"), agent: a, started: stamp(), // ordered against Stops (clock.go)
+		leases: map[string]*lease{}}
 	g.mu.Lock()
 	g.sessionSeq++
 	s.seq = g.sessionSeq
@@ -422,8 +429,17 @@ func (s *Session) end(outcome string, keep bool) {
 	if len(kept) > 0 {
 		g.noteNewerSharedLocked(s)
 	}
+	owner := s.owner()
+	inUse := g.ownerInUseLocked(owner)
 	g.mu.Unlock()
-	gone := g.approvals.WithdrawWhere(func(i approval.Info) bool { return i.Binding.Session == s.id && !kept[i.Binding.Lease] }, "the agent disconnected")
+	gone := g.approvals.WithdrawWhere(func(i approval.Info) bool {
+		if i.Kind == approval.KindAfterStop {
+			// It asks for the session and the tasks it handed over alike:
+			// it goes with the last of them.
+			return i.Binding.Session == owner.id && !inUse
+		}
+		return i.Binding.Session == s.id && !kept[i.Binding.Lease]
+	}, "the agent disconnected")
 	g.closePendingSteps(gone, "withdrawn")
 	g.recordSession(s)
 }
@@ -454,8 +470,8 @@ func (s *Session) acquireFor(ref string, input bool) (*lease, *Result) {
 		if d == nil {
 			return nil, errResult(ErrInvalidArgument, "No phone matches %q. Connected phones:%s", ref, g.deviceListLocked())
 		}
-		if g.barredLocked(s, d) {
-			return nil, statusResult(StatusStopped, "The person stopped the task on %s and its lease is gone. End the task.", d.name())
+		if st, stop := g.stopStateLocked(s, d.id); st != stopNone || g.removedLocked(s) {
+			return nil, g.stoppedResultLocked(s, d, st, stop)
 		}
 		if g.paused[d.id] {
 			return nil, pausedResult(d.name())
@@ -474,6 +490,9 @@ func (s *Session) acquireFor(ref string, input bool) (*lease, *Result) {
 			return nil, g.sharedResultLocked(s)
 		}
 		ds := g.adoptableLocked(s, "")
+		if res := g.ambiguousStopLocked(s, ds); res != nil {
+			return nil, res
+		}
 		if len(s.leases) == 0 && len(ds) == 1 {
 			// A newer session of an agent that resumes: the one phone its
 			// older sessions left.
@@ -481,8 +500,11 @@ func (s *Session) acquireFor(ref string, input bool) (*lease, *Result) {
 		}
 		switch len(s.leases) {
 		case 0:
-			if g.stoppedLocked(s) {
-				return nil, statusResult(StatusStopped, "The person pressed Stop and the lease is gone. End the task.")
+			if msg := g.strayStopNoticesLocked(s); msg != "" && !g.removedLocked(s) {
+				return nil, statusResult(StatusStopped, "%s", msg)
+			}
+			if g.removedLocked(s) || g.stopLeftLocked(s) {
+				return nil, statusResult(StatusStopped, "The user pressed Stop and the lease is gone. End the task.")
 			}
 			if d := g.pausedLeaseLocked(s); d != nil {
 				return nil, pausedResult(d.name())
@@ -550,7 +572,7 @@ func (g *Gateway) finish(l *lease, r *Result) *Result {
 	}
 	if ended && by == OutcomeStopped && r.Status != StatusStopped {
 		ran := r.Status == StatusSettled || r.Status == StatusUncertain
-		r = statusResult(StatusStopped, "The person pressed Stop; the lease is gone. End the task.")
+		r = statusResult(StatusStopped, stoppedNow)
 		if ran {
 			r.Message += " The last action may have happened before the stop."
 		}
@@ -775,14 +797,25 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 		g.mu.Unlock()
 		return pausedResult(d.name())
 	}
-	if s.barred[d.id] || s.stopped {
+	if st, stop := g.stopStateLocked(s, d.id); st == stopRefused || g.removedLocked(s) {
+		card := ""
+		if stop != nil {
+			card = stop.on(d.id).card
+		}
+		res := g.stoppedResultLocked(s, d, st, stop)
 		g.mu.Unlock()
-		return statusResult(StatusStopped, "The person stopped this agent's task on %s; this session may not use it again. End the task.", d.name())
-	}
-	if g.barredLocked(s, d) {
+		return s.refusedAfterStop(req.ApprovalID, d, card, res)
+	} else if st == stopAsk {
 		g.mu.Unlock()
-		return statusResult(StatusStopped, "The person stopped %s's task on %s, so it may not use the phone until %s after the Stop. End the task.",
-			s.agent.Name, d.name(), approval.Human(stopHold))
+		if s.agent.Unattended {
+			return statusResult(StatusStopped, "The user stopped this agent's task on %s. End the task.", d.name())
+		}
+		if res := s.approveAfterStop(ctx, req.Call, d, title); res != nil {
+			return res
+		}
+		// Re-run Connect from the start: phone state may have changed while waiting.
+		req.ApprovalID = ""
+		return s.Connect(ctx, req)
 	}
 	if !d.online && !waitsForStep(d.info.State) {
 		msg := g.offlineMessageLocked(d)
@@ -1548,10 +1581,16 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 			g.mu.Unlock()
 			return res
 		}
+		var candidates []*device
 		if len(s.leases) == 0 {
-			for _, d := range g.adoptableLocked(s, "") {
-				g.adoptLocked(s, d, "")
-			}
+			candidates = g.adoptableLocked(s, "")
+		}
+		if res := g.ambiguousStopLocked(s, candidates); res != nil {
+			g.mu.Unlock()
+			return res
+		}
+		for _, d := range candidates {
+			g.adoptLocked(s, d, "")
 		}
 		for _, l := range s.leases {
 			ls = append(ls, l)

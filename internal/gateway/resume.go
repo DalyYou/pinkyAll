@@ -22,9 +22,10 @@ import (
 // of other agents, and agents on this computer, never take a lease this
 // way.
 //
-// The person's Stop holds for the agent's newer sessions too, for
-// stopHold: a client that opens a session for every call cannot simply
-// connect again.
+// The person's Stop holds for the agent's newer sessions too: a client
+// that opens a session for every call cannot simply connect again without
+// the person's yes (afterstop.go). So does a Stop of a local agent's task
+// that waits for its next session.
 //
 // Agents on this computer (AgentInfo.Reconnect) resume more narrowly. Their
 // MCP session lasts as long as the agent's: the stdio shim keeps it across
@@ -42,19 +43,6 @@ import (
 // one client may run several conversations, so the newer session may be
 // another conversation's, and the task it would end may be running
 // (shared.go).
-
-// stopHold is how long a Stop keeps a resuming agent's newer sessions off
-// the phone.
-const stopHold = 10 * time.Minute
-
-// resumeStop is a Stop of a resuming agent's task, which its newer
-// sessions inherit.
-type resumeStop struct {
-	agent  string
-	device string // "" for Stop all
-	seq    uint64 // the stopped session's
-	at     time.Time
-}
 
 // continues reports whether s may continue the work of o on lease l: a
 // newer session of the same agent, both resuming; or, for agents on this
@@ -137,55 +125,6 @@ func (g *Gateway) busyElsewhereLocked(s *Session, d *device, task string) *Resul
 	res := errResult(ErrLeaseHeld, "%s is still busy with a call %s made from an earlier connection. Try again when it has ended.", d.name(), s.agent.Name)
 	res.Holder = holder
 	return res
-}
-
-// barredLocked reports whether the person stopped s on d, or with Stop
-// all; or stopped an older session of the same resuming agent so within
-// stopHold; or removed s's agent (removeagent.go).
-func (g *Gateway) barredLocked(s *Session, d *device) bool {
-	if s.barred[d.id] || s.stopped || g.removedLocked(s) {
-		return true
-	}
-	return g.inheritedStopLocked(s, d.id)
-}
-
-// stoppedLocked reports whether the person stopped any task of s, or of an
-// older session of the same resuming agent within stopHold, or removed s's
-// agent.
-func (g *Gateway) stoppedLocked(s *Session) bool {
-	return len(s.barred) > 0 || s.stopped || g.removedLocked(s) || g.inheritedStopLocked(s, "*")
-}
-
-// inheritedStopLocked reports whether a Stop of an older session of s's
-// agent holds for device, or for any device with "*".
-func (g *Gateway) inheritedStopLocked(s *Session, device string) bool {
-	if !s.agent.Resume {
-		return false
-	}
-	now := time.Now()
-	for _, st := range g.resumeStops {
-		if st.agent == s.agent.Name && st.seq < s.seq && now.Sub(st.at) < stopHold &&
-			(device == "*" || st.device == "" || st.device == device) {
-			return true
-		}
-	}
-	return false
-}
-
-// noteStopLocked keeps a Stop of a resuming agent's session on device ("":
-// Stop all) for its newer sessions.
-func (g *Gateway) noteStopLocked(s *Session, device string) {
-	if !s.agent.Resume {
-		return
-	}
-	now := time.Now()
-	kept := g.resumeStops[:0]
-	for _, st := range g.resumeStops {
-		if now.Sub(st.at) < stopHold {
-			kept = append(kept, st)
-		}
-	}
-	g.resumeStops = append(kept, resumeStop{agent: s.agent.Name, device: device, seq: s.seq, at: now})
 }
 
 // keepLocked keeps the lease of a resuming agent's session that closed for

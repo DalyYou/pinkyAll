@@ -212,6 +212,37 @@ func TestFeedFallsBackWhenNoConnection(t *testing.T) {
 	}
 }
 
+// TestFeedFallsBackWhenTheLinkHangs: a link that takes the request and never
+// answers, or stops in the middle of the feed, leaves time for the API.
+func TestFeedFallsBackWhenTheLinkHangs(t *testing.T) {
+	old := FeedTimeout
+	FeedTimeout = 200 * time.Millisecond
+	t.Cleanup(func() { FeedTimeout = old })
+	for name, start := range map[string]string{"no answer": "", "half the feed": `{"version": `} {
+		t.Run(name, func(t *testing.T) {
+			g := newGitHub(t, "2026.1107.2", []byte("a zip of Pinky.app"))
+			hung := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if start != "" {
+					io.WriteString(w, start)
+					w.(http.Flusher).Flush()
+				}
+				<-r.Context().Done()
+			}))
+			t.Cleanup(hung.Close)
+			u := g.updater(t)
+			u.Feed = hung.URL + "/latest.json"
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if r, err := u.Check(ctx); err != nil || r == nil {
+				t.Fatalf("Check = %v, %v", r, err)
+			}
+			if c := g.calls(); len(c) != 2 {
+				t.Errorf("the API was asked for %v", c)
+			}
+		})
+	}
+}
+
 func TestNotFoundDoesNotFallBack(t *testing.T) {
 	g := newGitHub(t, "2026.1107.2", []byte("a zip of Pinky.app"))
 	u := g.updater(t)

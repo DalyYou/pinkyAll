@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/DIYgod/pinky/internal/driver/android/companion"
+	"github.com/DIYgod/pinky/internal/driver/android/webview"
 	"github.com/DIYgod/pinky/internal/screen"
 )
 
@@ -130,7 +131,7 @@ func scanWindow(win textWindow, clip screen.Rect, screenArea float64, above []sc
 		case vis.Empty():
 			// Off screen; its children may still show (a scrolled list's
 			// container can report odd bounds), so go on.
-		case isWebClass(n.class):
+		case webview.IsClass(n.class):
 			if rectArea(vis) >= webMinArea*screenArea && sparse(n, vis, labelled) {
 				out = append(out, textArea{rect: vis, above: above, kind: "web", path: self, id: n.id})
 			}
@@ -229,20 +230,6 @@ func visibleKids(n *textNode, clip screen.Rect) []*textNode {
 		}
 	}
 	return out
-}
-
-// isWebClass reports whether a class is a web view: Android's, Chromium's,
-// or a super-app's own engine (Tencent's X5 and XWeb, UC's U4 in Alipay).
-func isWebClass(cls string) bool {
-	if strings.Contains(shortName(cls), "WebView") {
-		return true
-	}
-	for _, p := range []string{"org.chromium.", "com.uc.webview.", "com.uc.webkit.", "com.tencent.smtt.", "com.tencent.xweb."} {
-		if strings.HasPrefix(cls, p) {
-			return true
-		}
-	}
-	return false
 }
 
 // isImageClass reports whether a class draws an image: pixels, but no text

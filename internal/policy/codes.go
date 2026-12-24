@@ -19,10 +19,10 @@ import (
 // holds a number shaped like one: four to eight digits, or two groups of
 // three or four ("482 913", "4829-1357"). Every such number in the text is
 // masked. A number that is part of something else never is: a phone
-// number or a date (three groups or more, a "+" or "(" before it), an
-// amount (a currency before it, a decimal part, a unit such as 元 or %
-// after it), a year after a month or a day ("November 1, 2026"), or digits
-// inside a word ("A1234").
+// number or a date (three groups or more, a "+" before it, an area code in
+// parentheses before it), an amount (a currency before it, a decimal part,
+// a unit such as 元 or % after it), a year after a month or a day
+// ("November 1, 2026"), or digits inside a word ("A1234").
 //
 // On the screen, words and code may sit in different elements. Lines that
 // OCR read from one wrapped text count as one text, and a number shown on
@@ -352,8 +352,10 @@ func pairShaped(g []span) bool {
 }
 
 // clearBefore reports whether what comes before the number at s leaves it
-// a code: not a letter of a word, a phone number's "+" or "(", a currency,
-// the whole part of a decimal, or a month or day before a year.
+// a code: not a letter of a word, a phone number's "+" or area code, a
+// currency, the whole part of a decimal, or a month or day before a year.
+// In parentheses it may be a code ("验证码（482913）"), but not a year or an
+// area code.
 func clearBefore(rs []rune, s span) bool {
 	i := s.start
 	if i == 0 {
@@ -361,7 +363,9 @@ func clearBefore(rs []rune, s span) bool {
 	}
 	b := rs[i-1]
 	switch {
-	case isWordLetter(b), strings.ContainsRune("+(＋（)）", b), strings.ContainsRune(currencySigns, b):
+	case strings.ContainsRune("(（", b):
+		return !yearLike(rs, s) && !areaCode(rs, s)
+	case isWordLetter(b), strings.ContainsRune("+＋)）", b), strings.ContainsRune(currencySigns, b):
 		return false
 	case strings.ContainsRune(".,:/", b) && i >= 2 && isDigit(rs[i-2]):
 		return false // 12.3456, 1,2345, 10:2345, 11/2026
@@ -378,6 +382,25 @@ func clearBefore(rs []rune, s span) bool {
 		}
 	}
 	return true
+}
+
+// areaCode reports whether the number at s, after an opening parenthesis,
+// is a phone number's area code: at most five digits, closed, with three
+// digits or more after it ("(0755) 2612 3456").
+func areaCode(rs []rune, s span) bool {
+	j := s.end
+	if j-s.start > 5 || j >= len(rs) || !strings.ContainsRune(")）", rs[j]) {
+		return false
+	}
+	j++
+	if j < len(rs) && isJoiner(rs[j]) {
+		j++
+	}
+	k := j
+	for k < len(rs) && isDigit(rs[k]) {
+		k++
+	}
+	return k-j >= 3
 }
 
 // clearAfter reports whether what comes after the number at s leaves it a

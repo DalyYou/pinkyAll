@@ -5486,15 +5486,15 @@ func (msgs Messages) AwayBusy() string {
 // AwayByHandButton says "Enter address…"
 // in the language the app shows.
 //
-// Button by awayNoTailscaleHere: opens the dialog to enter the phone's
-// tailnet address by hand.
+// Button by awayNoTailscaleHere and awayNoTailscalePhone: opens the dialog
+// to enter the phone's tailnet address by hand.
 func AwayByHandButton() string { return In(i18n.Locale()).AwayByHandButton() }
 
 // AwayByHandButton says "Enter address…"
 // in the language of msgs.
 //
-// Button by awayNoTailscaleHere: opens the dialog to enter the phone's
-// tailnet address by hand.
+// Button by awayNoTailscaleHere and awayNoTailscalePhone: opens the dialog
+// to enter the phone's tailnet address by hand.
 func (msgs Messages) AwayByHandButton() string {
 	return Catalog.Format(msgs.locale, "awayByHandButton", nil)
 }
@@ -5515,6 +5515,28 @@ func AwayByHandOffer(name string) string { return In(i18n.Locale()).AwayByHandOf
 // way to join a tailnet.
 func (msgs Messages) AwayByHandOffer(name string) string {
 	return Catalog.Format(msgs.locale, "awayByHandOffer", map[string]any{"name": name})
+}
+
+// AwayByHandPhoneOffer says "If {name} runs Tailscale another way, such as in an app that doesn't use the VPN or in the proxy app itself, you can …"
+// in the language the app shows.
+//
+// Under awayNoTailscalePhone and awayOneVPN for a connected phone, while
+// Tailscale runs on this computer: the alternative to Tailscale's own app
+// on the phone, which needs Android's only VPN. Some apps run Tailscale
+// next to a proxy app without using the VPN, and some proxy apps (sing-box)
+// run it themselves. Don't promise that it works.
+func AwayByHandPhoneOffer(name string) string { return In(i18n.Locale()).AwayByHandPhoneOffer(name) }
+
+// AwayByHandPhoneOffer says "If {name} runs Tailscale another way, such as in an app that doesn't use the VPN or in the proxy app itself, you can …"
+// in the language of msgs.
+//
+// Under awayNoTailscalePhone and awayOneVPN for a connected phone, while
+// Tailscale runs on this computer: the alternative to Tailscale's own app
+// on the phone, which needs Android's only VPN. Some apps run Tailscale
+// next to a proxy app without using the VPN, and some proxy apps (sing-box)
+// run it themselves. Don't promise that it works.
+func (msgs Messages) AwayByHandPhoneOffer(name string) string {
+	return Catalog.Format(msgs.locale, "awayByHandPhoneOffer", map[string]any{"name": name})
 }
 
 // AwayByHandTitle says "Reach {name} at its tailnet address?"
@@ -5565,29 +5587,33 @@ func (msgs Messages) AwayByHandField() string {
 	return Catalog.Format(msgs.locale, "awayByHandField", nil)
 }
 
-// AwayByHandPrivacy says "Pinky can't see how this computer routes traffic to that address, and adb's own connection isn't encrypted. The conne…"
+// AwayByHandPrivacy says "Pinky doesn't check how this computer routes traffic to that address, and adb's own connection isn't encrypted. The c…"
 // in the language the app shows.
 //
 // The address dialog, and under awayOnByHandDesc while it is on: what Pinky
-// cannot vouch for. Say it plainly.
+// cannot vouch for. It also shows while Tailscale runs on this computer, so
+// it says that Pinky doesn't check the route, not that it can't. Say it
+// plainly.
 func AwayByHandPrivacy() string { return In(i18n.Locale()).AwayByHandPrivacy() }
 
-// AwayByHandPrivacy says "Pinky can't see how this computer routes traffic to that address, and adb's own connection isn't encrypted. The conne…"
+// AwayByHandPrivacy says "Pinky doesn't check how this computer routes traffic to that address, and adb's own connection isn't encrypted. The c…"
 // in the language of msgs.
 //
 // The address dialog, and under awayOnByHandDesc while it is on: what Pinky
-// cannot vouch for. Say it plainly.
+// cannot vouch for. It also shows while Tailscale runs on this computer, so
+// it says that Pinky doesn't check the route, not that it can't. Say it
+// plainly.
 func (msgs Messages) AwayByHandPrivacy() string {
 	return Catalog.Format(msgs.locale, "awayByHandPrivacy", nil)
 }
 
-// AwayByHandChecks says "Before it turns on, Pinky checks over the cable or Wi-Fi that the address is on {name}'s own VPN, then that this comp…"
+// AwayByHandChecks says "Before it turns on, Pinky checks over the cable or Wi-Fi that the address can be {name}'s own, then that this compute…"
 // in the language the app shows.
 //
 // The address dialog: what Pinky checks before it turns on.
 func AwayByHandChecks(name string) string { return In(i18n.Locale()).AwayByHandChecks(name) }
 
-// AwayByHandChecks says "Before it turns on, Pinky checks over the cable or Wi-Fi that the address is on {name}'s own VPN, then that this comp…"
+// AwayByHandChecks says "Before it turns on, Pinky checks over the cable or Wi-Fi that the address can be {name}'s own, then that this compute…"
 // in the language of msgs.
 //
 // The address dialog: what Pinky checks before it turns on.
@@ -5641,25 +5667,31 @@ func (msgs Messages) AwayByHandRange(addr string) string {
 	return Catalog.Format(msgs.locale, "awayByHandRange", map[string]any{"addr": addr})
 }
 
-// AwayByHandNotOnPhone says "{addr} isn't on {name}'s VPN. Check the address in Tailscale on the phone, and that Tailscale is connected there."
+// AwayByHandNotOnPhone says "{addr} doesn't look like {name}'s own tailnet address. Check it in the app that runs Tailscale on the phone, and that…"
 // in the language the app shows.
 //
-// The address dialog: the phone does not have the address on its VPN
-// interface.
+// The address dialog: the address is not the phone's own as far as the
+// phone shows: its VPN has another tailnet address, the address is its
+// carrier's, or no VPN is on and Tailscale on this computer does not list
+// it as an Android device. The app that runs Tailscale may be another than
+// Tailscale's own.
 func AwayByHandNotOnPhone(name string, addr string) string {
 	return In(i18n.Locale()).AwayByHandNotOnPhone(name, addr)
 }
 
-// AwayByHandNotOnPhone says "{addr} isn't on {name}'s VPN. Check the address in Tailscale on the phone, and that Tailscale is connected there."
+// AwayByHandNotOnPhone says "{addr} doesn't look like {name}'s own tailnet address. Check it in the app that runs Tailscale on the phone, and that…"
 // in the language of msgs.
 //
-// The address dialog: the phone does not have the address on its VPN
-// interface.
+// The address dialog: the address is not the phone's own as far as the
+// phone shows: its VPN has another tailnet address, the address is its
+// carrier's, or no VPN is on and Tailscale on this computer does not list
+// it as an Android device. The app that runs Tailscale may be another than
+// Tailscale's own.
 func (msgs Messages) AwayByHandNotOnPhone(name string, addr string) string {
 	return Catalog.Format(msgs.locale, "awayByHandNotOnPhone", map[string]any{"name": name, "addr": addr})
 }
 
-// AwayByHandUnreachable says "This computer can't reach {name} at {addr}. Check that your route to the tailnet is on, then try again."
+// AwayByHandUnreachable says "This computer can't reach {name} at {addr}. Check that Tailscale is connected on the phone and that this computer's r…"
 // in the language the app shows.
 //
 // The address dialog: nothing answered at the address from this computer.
@@ -5667,7 +5699,7 @@ func AwayByHandUnreachable(name string, addr string) string {
 	return In(i18n.Locale()).AwayByHandUnreachable(name, addr)
 }
 
-// AwayByHandUnreachable says "This computer can't reach {name} at {addr}. Check that your route to the tailnet is on, then try again."
+// AwayByHandUnreachable says "This computer can't reach {name} at {addr}. Check that Tailscale is connected on the phone and that this computer's r…"
 // in the language of msgs.
 //
 // The address dialog: nothing answered at the address from this computer.
@@ -5910,7 +5942,8 @@ func (msgs Messages) AwayNoTailscaleHere() string {
 //
 // Under awayTitle when the phone has no Tailscale connection: Tailscale is
 // not installed, signed out or off on it, or another VPN is on instead.
-// awayOneVPN follows.
+// awayOneVPN follows, then awayByHandPhoneOffer for a phone connected by
+// cable or on this computer's network.
 func AwayNoTailscalePhone(name string) string { return In(i18n.Locale()).AwayNoTailscalePhone(name) }
 
 // AwayNoTailscalePhone says "Tailscale isn't connected on {name}. Install it there, open it and sign in to the same account as on this computer."
@@ -5918,7 +5951,8 @@ func AwayNoTailscalePhone(name string) string { return In(i18n.Locale()).AwayNoT
 //
 // Under awayTitle when the phone has no Tailscale connection: Tailscale is
 // not installed, signed out or off on it, or another VPN is on instead.
-// awayOneVPN follows.
+// awayOneVPN follows, then awayByHandPhoneOffer for a phone connected by
+// cable or on this computer's network.
 func (msgs Messages) AwayNoTailscalePhone(name string) string {
 	return Catalog.Format(msgs.locale, "awayNoTailscalePhone", map[string]any{"name": name})
 }
@@ -5928,10 +5962,9 @@ func (msgs Messages) AwayNoTailscalePhone(name string) string {
 //
 // Under awayTitle when the phone is not connected; also when turning it on
 // at an address entered by hand fails because the phone is not connected by
-// cable or Wi-Fi, while Tailscale does not run on this computer. Add phone
-// › Android is addPhoneLabel › Android, where addAndroidTailnet leads
-// to the steps through Tailscale (tailnetTitle). Wireless debugging is
-// Android's own name: use that of Android's settings.
+// cable or Wi-Fi. Add phone › Android is addPhoneLabel › Android, where
+// addAndroidTailnet leads to the steps through Tailscale (tailnetTitle).
+// Wireless debugging is Android's own name: use that of Android's settings.
 func AwayNotConnected(name string) string { return In(i18n.Locale()).AwayNotConnected(name) }
 
 // AwayNotConnected says "Connect {name} by cable or on this computer's Wi-Fi to set it up. While Tailscale runs on this computer, you can also…"
@@ -5939,10 +5972,9 @@ func AwayNotConnected(name string) string { return In(i18n.Locale()).AwayNotConn
 //
 // Under awayTitle when the phone is not connected; also when turning it on
 // at an address entered by hand fails because the phone is not connected by
-// cable or Wi-Fi, while Tailscale does not run on this computer. Add phone
-// › Android is addPhoneLabel › Android, where addAndroidTailnet leads
-// to the steps through Tailscale (tailnetTitle). Wireless debugging is
-// Android's own name: use that of Android's settings.
+// cable or Wi-Fi. Add phone › Android is addPhoneLabel › Android, where
+// addAndroidTailnet leads to the steps through Tailscale (tailnetTitle).
+// Wireless debugging is Android's own name: use that of Android's settings.
 func (msgs Messages) AwayNotConnected(name string) string {
 	return Catalog.Format(msgs.locale, "awayNotConnected", map[string]any{"name": name})
 }
@@ -14647,6 +14679,102 @@ func (msgs Messages) GwAskAgent(agent string) string {
 	return Catalog.Format(msgs.locale, "gwAskAgent", map[string]any{"agent": agent})
 }
 
+// GwAskAgentAgain says "Let {agent} use {phone} again?"
+// in the language the app shows.
+//
+// The title of the approval an agent needs to connect to a phone again
+// after the person stopped its task there. Shown only in other languages;
+// in English the gateway's own words show.
+func GwAskAgentAgain(agent string, phone string) string {
+	return In(i18n.Locale()).GwAskAgentAgain(agent, phone)
+}
+
+// GwAskAgentAgain says "Let {agent} use {phone} again?"
+// in the language of msgs.
+//
+// The title of the approval an agent needs to connect to a phone again
+// after the person stopped its task there. Shown only in other languages;
+// in English the gateway's own words show.
+func (msgs Messages) GwAskAgentAgain(agent string, phone string) string {
+	return Catalog.Format(msgs.locale, "gwAskAgentAgain", map[string]any{"agent": agent, "phone": phone})
+}
+
+// GwAfterStopOther says "You stopped “{stopped}” at {when}. {agent} now wants to connect for “{task}”."
+// in the language the app shows.
+//
+// After Stop card showing the stopped task, when the person stopped it (a
+// time of day such as 14:02, with the date before it when that was another
+// day) and the new request.
+func GwAfterStopOther(stopped string, when string, agent string, task string) string {
+	return In(i18n.Locale()).GwAfterStopOther(stopped, when, agent, task)
+}
+
+// GwAfterStopOther says "You stopped “{stopped}” at {when}. {agent} now wants to connect for “{task}”."
+// in the language of msgs.
+//
+// After Stop card showing the stopped task, when the person stopped it (a
+// time of day such as 14:02, with the date before it when that was another
+// day) and the new request.
+func (msgs Messages) GwAfterStopOther(stopped string, when string, agent string, task string) string {
+	return Catalog.Format(msgs.locale, "gwAfterStopOther", map[string]any{"stopped": stopped, "when": when, "agent": agent, "task": task})
+}
+
+// GwAfterStopSame says "You stopped “{task}” at {when}. {agent} wants to continue it."
+// in the language the app shows.
+//
+// After Stop card when the requested task has the same name; when is the
+// time the person stopped it.
+func GwAfterStopSame(task string, when string, agent string) string {
+	return In(i18n.Locale()).GwAfterStopSame(task, when, agent)
+}
+
+// GwAfterStopSame says "You stopped “{task}” at {when}. {agent} wants to continue it."
+// in the language of msgs.
+//
+// After Stop card when the requested task has the same name; when is the
+// time the person stopped it.
+func (msgs Messages) GwAfterStopSame(task string, when string, agent string) string {
+	return Catalog.Format(msgs.locale, "gwAfterStopSame", map[string]any{"task": task, "when": when, "agent": agent})
+}
+
+// GwAfterStopAll says "You pressed Stop all at {when}. {agent} now wants to connect for “{task}”."
+// in the language the app shows.
+//
+// After Stop all, when this phone had no task to name; when is the time the
+// person pressed it.
+func GwAfterStopAll(when string, agent string, task string) string {
+	return In(i18n.Locale()).GwAfterStopAll(when, agent, task)
+}
+
+// GwAfterStopAll says "You pressed Stop all at {when}. {agent} now wants to connect for “{task}”."
+// in the language of msgs.
+//
+// After Stop all, when this phone had no task to name; when is the time the
+// person pressed it.
+func (msgs Messages) GwAfterStopAll(when string, agent string, task string) string {
+	return Catalog.Format(msgs.locale, "gwAfterStopAll", map[string]any{"when": when, "agent": agent, "task": task})
+}
+
+// GwAfterStopAccess says "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask…"
+// in the language the app shows.
+//
+// After Stop card explaining which conversations regain access, and until
+// when a no keeps the agent from asking again: after that time it may ask
+// once more, and is never let in without a yes.
+func GwAfterStopAccess(agent string, time_ string) string {
+	return In(i18n.Locale()).GwAfterStopAccess(agent, time_)
+}
+
+// GwAfterStopAccess says "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask…"
+// in the language of msgs.
+//
+// After Stop card explaining which conversations regain access, and until
+// when a no keeps the agent from asking again: after that time it may ask
+// once more, and is never let in without a yes.
+func (msgs Messages) GwAfterStopAccess(agent string, time_ string) string {
+	return Catalog.Format(msgs.locale, "gwAfterStopAccess", map[string]any{"agent": agent, "time": time_})
+}
+
 // GwAskChange says "Change “{label}”?"
 // in the language the app shows.
 //
@@ -22125,6 +22253,46 @@ func (msgs Messages) PanelAgentDenied(agent string) string {
 	return Catalog.Format(msgs.locale, "panelAgentDenied", map[string]any{"agent": agent})
 }
 
+// PanelAfterStopAllowed says "{agent} can use {phone} again."
+// in the language the app shows.
+//
+// The floating approval panel's confirmation under Allowed, after the
+// person allowed an agent to use a phone again following a Stop.
+func PanelAfterStopAllowed(agent string, phone string) string {
+	return In(i18n.Locale()).PanelAfterStopAllowed(agent, phone)
+}
+
+// PanelAfterStopAllowed says "{agent} can use {phone} again."
+// in the language of msgs.
+//
+// The floating approval panel's confirmation under Allowed, after the
+// person allowed an agent to use a phone again following a Stop.
+func (msgs Messages) PanelAfterStopAllowed(agent string, phone string) string {
+	return Catalog.Format(msgs.locale, "panelAfterStopAllowed", map[string]any{"agent": agent, "phone": phone})
+}
+
+// PanelAfterStopDenied says "{agent} can't ask to use {phone} again until {time}."
+// in the language the app shows.
+//
+// The floating approval panel's confirmation under Denied, after the person
+// denied an agent's reconnection following a Stop: until the time given, a
+// time of day such as 14:42, the agent is refused without another card;
+// after it, it may ask again.
+func PanelAfterStopDenied(agent string, phone string, time_ string) string {
+	return In(i18n.Locale()).PanelAfterStopDenied(agent, phone, time_)
+}
+
+// PanelAfterStopDenied says "{agent} can't ask to use {phone} again until {time}."
+// in the language of msgs.
+//
+// The floating approval panel's confirmation under Denied, after the person
+// denied an agent's reconnection following a Stop: until the time given, a
+// time of day such as 14:42, the agent is refused without another card;
+// after it, it may ask again.
+func (msgs Messages) PanelAfterStopDenied(agent string, phone string, time_ string) string {
+	return Catalog.Format(msgs.locale, "panelAfterStopDenied", map[string]any{"agent": agent, "phone": phone, "time": time_})
+}
+
 // PanelAllowed says "Allowed"
 // in the language the app shows.
 //
@@ -24195,7 +24363,7 @@ func (msgs Messages) PhoneTailnetAway(name string) string {
 	return Catalog.Format(msgs.locale, "phoneTailnetAway", map[string]any{"name": name})
 }
 
-// PhoneByHandAway says "Pinky can't reach {name} at {addr} now. It tries again by itself; check that this computer's route to your tailnet is…"
+// PhoneByHandAway says "Pinky can't reach {name} at {addr} now. It tries again by itself; check that Tailscale is connected on the phone and …"
 // in the language the app shows.
 //
 // An offline phone's page, for a phone used away from home at a tailnet
@@ -24205,7 +24373,7 @@ func PhoneByHandAway(name string, addr string) string {
 	return In(i18n.Locale()).PhoneByHandAway(name, addr)
 }
 
-// PhoneByHandAway says "Pinky can't reach {name} at {addr} now. It tries again by itself; check that this computer's route to your tailnet is…"
+// PhoneByHandAway says "Pinky can't reach {name} at {addr} now. It tries again by itself; check that Tailscale is connected on the phone and …"
 // in the language of msgs.
 //
 // An offline phone's page, for a phone used away from home at a tailnet
@@ -26547,6 +26715,22 @@ func RuleAgentRequest() string { return In(i18n.Locale()).RuleAgentRequest() }
 // (phone_request_approval).
 func (msgs Messages) RuleAgentRequest() string {
 	return Catalog.Format(msgs.locale, "ruleAgentRequest", nil)
+}
+
+// RuleAfterStop says "After Stop"
+// in the language the app shows.
+//
+// The name of the rule of the approval an agent needs to connect to a phone
+// again after the person stopped its task there.
+func RuleAfterStop() string { return In(i18n.Locale()).RuleAfterStop() }
+
+// RuleAfterStop says "After Stop"
+// in the language of msgs.
+//
+// The name of the rule of the approval an agent needs to connect to a phone
+// again after the person stopped its task there.
+func (msgs Messages) RuleAfterStop() string {
+	return Catalog.Format(msgs.locale, "ruleAfterStop", nil)
 }
 
 // RuleAgentScope says "Agent scope"

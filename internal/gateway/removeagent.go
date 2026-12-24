@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/DIYgod/pinky/internal/approval"
@@ -27,9 +28,10 @@ import (
 // deleted, the gateway keeps the name in memory, marked removed
 // (agentState.removed), rather than dropping it. Allowing the agent again
 // (allowAgent, SetAgentScope) lifts the mark. The removal also takes back
-// the Stops that kept the agent's sessions off phones (Session.barred,
-// Session.stopped, resumeStops): once the person allows it again, it may
-// use every phone, as a new agent may.
+// the Stops that kept the agent's sessions off phones, and the person's
+// answers to them (Gateway.stops;
+// afterstop.go): once the person allows it again, it may use every phone,
+// as a new agent may.
 
 // ErrUnknownAgent is returned by RemoveAgent for an agent the gateway does
 // not know, or one the person removed and has not allowed again.
@@ -78,19 +80,7 @@ func (g *Gateway) RemoveAgent(ctx context.Context, name string) error {
 	}
 	// The removal holds its sessions off the phones until the person
 	// allows the agent again (removedLocked); the Stops go with it.
-	for _, s := range g.sessions {
-		if s.agent.Name == name {
-			clear(s.barred)
-			s.stopped = false
-		}
-	}
-	kept := g.resumeStops[:0]
-	for _, x := range g.resumeStops {
-		if x.agent != name {
-			kept = append(kept, x)
-		}
-	}
-	g.resumeStops = kept
+	g.stops = slices.DeleteFunc(g.stops, func(n *stopNote) bool { return n.session.agent.Name == name })
 	if g.store != nil {
 		// Queued under the lock, after any SaveAgent before it.
 		g.rec.do(func(ctx context.Context) error { return g.store.DeleteAgent(ctx, name) })

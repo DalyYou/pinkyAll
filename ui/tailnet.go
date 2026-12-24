@@ -69,7 +69,8 @@ type tailnetState struct {
 	askOpen bool
 
 	// The dialog that turns it on at a tailnet address entered by hand,
-	// for a computer that reaches the tailnet without Tailscale's app.
+	// for a computer that reaches the tailnet without Tailscale's app, or
+	// a phone that runs Tailscale without Android's VPN.
 	hand       string // the phone
 	handName   string
 	handOpen   bool
@@ -413,7 +414,7 @@ func (a *app) awayRow(c *mg.Context, d gateway.DeviceView) {
 	if !have {
 		return
 	}
-	var desc, note string
+	var desc, note, offer string
 	var action func()
 	// setUp opens Add phone › Android › Use Tailscale, the steps for
 	// Tailscale on both sides.
@@ -423,9 +424,22 @@ func (a *app) awayRow(c *mg.Context, d gateway.DeviceView) {
 			a.add.snapshot(a)
 		}
 	}
+	// orByHand is setUp with Enter address… next to it, which starts from
+	// addr.
+	orByHand := func(addr string) func() {
+		return func() {
+			mg.Row(c).Gap(sp2).AlignItems(mg.Center).Children(func() {
+				setUp()
+				if button(c, locales.AwayByHandButton(), btnOpt{small: true}).Clicked() {
+					s.hand, s.handName, s.handOpen = id, name, true
+					s.handAddr, s.handErr, s.handErrFor = addr, "", ""
+				}
+			})
+		}
+	}
 	onDesc := locales.AwayOnDesc(name, aw.Addr)
 	if aw.Manual {
-		// Pinky cannot see the route, nor encrypt adb: say so for as
+		// Pinky does not check the route, nor encrypt adb: say so for as
 		// long as it is on.
 		onDesc, note = locales.AwayOnByHandDesc(name, aw.Addr), locales.AwayByHandPrivacy()
 	}
@@ -464,21 +478,19 @@ func (a *app) awayRow(c *mg.Context, d gateway.DeviceView) {
 		// Or this computer reaches the tailnet another way: the
 		// phone's address, entered by hand.
 		desc, note = locales.AwayNoTailscaleHere(), locales.AwayByHandOffer(name)
-		action = func() {
-			mg.Row(c).Gap(sp2).AlignItems(mg.Center).Children(func() {
-				setUp()
-				if button(c, locales.AwayByHandButton(), btnOpt{small: true}).Clicked() {
-					s.hand, s.handName, s.handOpen = id, name, true
-					s.handAddr, s.handErr, s.handErrFor = aw.Addr, "", ""
-				}
-			})
-		}
+		action = orByHand(aw.Addr)
 	case aw.Missing == driver.AwayNoTailscaleHere:
 		desc, action = locales.AwayNoTailscaleHere(), setUp
 	case aw.Missing == driver.AwayNoTailscaleThere:
 		// Tailscale may be installed and signed in, and off because
 		// another VPN took its place.
 		desc, note, action = locales.AwayNoTailscalePhone(name), locales.AwayOneVPN(), setUp
+		if d.Status != gateway.DeviceOffline && d.Info.Via != driver.ViaTailscale {
+			// Or it runs Tailscale without the VPN, which nothing on the
+			// phone shows: its address, entered by hand over the cable or
+			// this network. aw.Addr is another VPN's here: start empty.
+			offer, action = locales.AwayByHandPhoneOffer(name), orByHand("")
+		}
 	case aw.Missing == driver.AwayOtherTailnet:
 		desc, action = locales.AwayOtherTailnet(name), setUp
 	case aw.Missing == driver.AwayNotConnected:
@@ -496,8 +508,10 @@ func (a *app) awayRow(c *mg.Context, d gateway.DeviceView) {
 			mg.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 				mg.Text(c, locales.AwayTitle()).FontWeight(fwMedium)
 				mg.Text(c, desc).FontSize(fsSmall).LineHeight(1.4).TextColor(p.ink2)
-				if note != "" {
-					mg.Text(c, note).FontSize(fsCaption).LineHeight(1.4).TextColor(p.ink3)
+				for _, n := range []string{note, offer} {
+					if n != "" {
+						mg.Text(c, n).FontSize(fsCaption).LineHeight(1.4).TextColor(p.ink3)
+					}
 				}
 			})
 			if s.awayBusy[id] {
@@ -581,8 +595,9 @@ func (a *app) awayDialog(c *mg.Context) {
 
 // awayByHandDialog turns Use away from home on at a tailnet address the
 // person enters, for a computer that reaches the tailnet without
-// Tailscale's app (a proxy with a Tailscale outbound, say). It says
-// plainly what Pinky cannot vouch for: the route, and adb's own
+// Tailscale's app (a proxy with a Tailscale outbound, say), or a phone
+// that runs Tailscale without Android's VPN. It says plainly what Pinky
+// cannot vouch for: the route, and adb's own
 // connection, which is not encrypted.
 func (a *app) awayByHandDialog(c *mg.Context) {
 	s := &a.tn

@@ -71,7 +71,9 @@ func TestRemoveAgent(t *testing.T) {
 
 	// It waits for the person on a payment when it is removed.
 	cart := toCart(t, s)
+	removed := make(chan struct{})
 	go func() {
+		defer close(removed)
 		n := waitNeed(t, g)
 		if n.Rule != "Payments" {
 			t.Errorf("need %+v", n)
@@ -81,6 +83,7 @@ func TestRemoveAgent(t *testing.T) {
 		}
 	}()
 	mustStatus(t, tap(s, ref(t, cart, "Place order · $12.80")), StatusStopped)
+	<-removed // the call may return before the removal is done
 	if dev.Current() != "cart" || len(g.Needs()) != 0 {
 		t.Fatalf("the removal acted or left a card: screen %s, needs %+v", dev.Current(), g.Needs())
 	}

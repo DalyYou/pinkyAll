@@ -25,6 +25,14 @@ func NeedTitle(n gateway.NeedView) string { return needTitle(n) }
 // NeedDetail is such a card's second line.
 func NeedDetail(n gateway.NeedView) string { return needDetail(n) }
 
+// AfterStopUntil returns the refusal deadline shown on an After Stop card.
+func AfterStopUntil(n gateway.NeedView) string {
+	if m := reStopAccess.FindStringSubmatch(n.Detail); m != nil && n.Rule == "After Stop" {
+		return m[2]
+	}
+	return ""
+}
+
 // StatusLine is a phone's status line.
 func StatusLine(d gateway.DeviceView) string { return statusLine(d) }
 

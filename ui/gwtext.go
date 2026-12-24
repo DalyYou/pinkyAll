@@ -11,6 +11,7 @@ var (
 	actionAsked  = gwtext.ActionAsked
 	needTitle    = gwtext.NeedTitle
 	needDetail   = gwtext.NeedDetail
+	stopUntil    = gwtext.AfterStopUntil
 	statusLine   = gwtext.StatusLine
 	whereProblem = gwtext.WhereProblem
 	imperative   = gwtext.Imperative

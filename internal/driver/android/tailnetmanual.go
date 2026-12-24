@@ -17,25 +17,28 @@ import (
 )
 
 // Use away from home at a tailnet address the person enters
-// (driver.TailnetByHand), for a computer that reaches the tailnet without
-// Tailscale's own app, such as a proxy with a Tailscale outbound. Pinky
-// then cannot read `tailscale status`, so it cannot tell from Tailscale
-// that an address is the phone's or that traffic to it goes through the
-// tailnet. Instead:
+// (driver.TailnetByHand): for a computer that reaches the tailnet without
+// Tailscale's own app, such as a proxy with a Tailscale outbound, where
+// Pinky cannot read `tailscale status`; and for a phone that runs
+// Tailscale in userspace, next to or inside a proxy app that holds
+// Android's one VPN, where nothing on the phone shows its tailnet address,
+// whether or not Tailscale runs on this computer. Pinky then cannot tell
+// from Tailscale that an address is this phone's. Instead:
 //
 //   - the address must be in Tailscale's ranges (tailnet.Contains);
 //   - it must be the phone's own on its VPN, read over the cable or Wi-Fi
 //     connection while the phone is still near (addrOnPhone): on the VPN
 //     interface, or, when a VPN app runs Tailscale in userspace (sing-box)
 //     and so shows no tailnet address there, on none of the phone's
-//     interfaces while a VPN is up;
+//     interfaces while a VPN is up, or while Tailscale on this computer
+//     lists it as an Android device that is online;
 //   - what answers there must carry Pinky's mark for this phone
 //     (identity.go), as any connection over the network must;
 //   - a TCP probe to the phone's adb port, rather than Tailscale's view
 //     of the phone, says whether the phone is reachable.
 //
 // adb's own connection is not encrypted: it is as private as this
-// computer's route to the tailnet, which Pinky cannot see.
+// computer's route to the tailnet, which Pinky does not check.
 
 // SetAwayAt implements driver.TailnetByHand.
 func (p *Provider) SetAwayAt(ctx context.Context, id, addr string) (driver.Away, error) {
@@ -61,12 +64,12 @@ func (p *Provider) SetAwayAt(ctx context.Context, id, addr string) (driver.Away,
 	}
 	e := entryOf(entries, local)
 
-	// The address is the phone's own, on its VPN.
+	// The address can be the phone's own.
 	out, err := p.cfg.Client.Shell(ctx, local, "ip -o addr show 2>/dev/null")
 	if err != nil {
 		return driver.Away{}, wrapErr(err)
 	}
-	if err := addrOnPhone(a, string(out)); err != nil {
+	if err := addrOnPhone(a, string(out), func() bool { return p.listsAndroid(ctx, a) }); err != nil {
 		return driver.Away{}, fmt.Errorf("android: %s: %w", id, err)
 	}
 	// The phone carries Pinky's mark, to check what answers there.
@@ -133,7 +136,9 @@ func parseByHand(s string) (netip.Addr, error) {
 }
 
 // addrOnPhone says whether a, an address in Tailscale's ranges, is the
-// phone's own on its VPN, from the phone's `ip -o addr show`:
+// phone's own, from the phone's `ip -o addr show`. listed says whether
+// Tailscale on this computer lists it as an Android device that is online;
+// it is asked only when it matters:
 //
 //   - on a VPN interface (tun<n>: Android names every VPN app's interface
 //     so), it is, as with Tailscale's own app;
@@ -142,11 +147,16 @@ func parseByHand(s string) (netip.Addr, error) {
 //   - on any other interface, it is not: a carrier's address in
 //     100.64.0.0/10 is on the mobile data interface (rmnet, ccmni), and
 //     traffic to it would not go through the tailnet;
-//   - on none, it is, as long as a VPN is up: a VPN app that runs
+//   - on none, it can be, as long as a VPN is up: a VPN app that runs
 //     Tailscale in userspace (sing-box's Tailscale endpoint) gives its
 //     interface an address of its own and answers at the tailnet address
-//     itself. Pinky's mark then tells this phone from another device.
-func addrOnPhone(a netip.Addr, out string) error {
+//     itself, and an app that runs Tailscale without a VPN leaves the VPN
+//     to a proxy app;
+//   - on none, with no VPN up, it can be when it is listed: such an app
+//     runs with the proxy app off too. Unlisted, nothing speaks for it.
+//
+// On none, Pinky's mark (sameAs) then tells this phone from another device.
+func addrOnPhone(a netip.Addr, out string, listed func() bool) error {
 	vpn, other := parseIfAddrs(out)
 	var tail []netip.Addr
 	for _, v := range vpn {
@@ -161,10 +171,21 @@ func addrOnPhone(a netip.Addr, out string) error {
 		return fmt.Errorf("%s is not on the phone's VPN interface (it has %s): %w", a, addrList(tail), driver.ErrAddrNotOnPhone)
 	case slices.Contains(other, a):
 		return fmt.Errorf("%s is on the phone's own network interface, not its VPN: %w", a, driver.ErrAddrNotOnPhone)
-	case len(vpn) == 0:
-		return fmt.Errorf("%s: the phone has no VPN up: %w", a, driver.ErrAddrNotOnPhone)
+	case len(vpn) == 0 && !listed():
+		return fmt.Errorf("%s: the phone has no VPN up, and Tailscale on this computer lists no Android device online there: %w", a, driver.ErrAddrNotOnPhone)
 	}
 	return nil
+}
+
+// listsAndroid reports whether Tailscale runs on this computer and lists
+// an Android device at a that is online.
+func (p *Provider) listsAndroid(ctx context.Context, a netip.Addr) bool {
+	st, err := p.tailnetStatus(ctx)
+	if err != nil || !st.Running() {
+		return false
+	}
+	d, ok := st.Device(a.String())
+	return ok && d.Android() && d.Online
 }
 
 // parseVPNAddrs is the addresses on the phone's VPN interfaces, from

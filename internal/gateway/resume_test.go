@@ -181,10 +181,12 @@ func TestResumeGraceStartsAgain(t *testing.T) {
 	}
 }
 
-// The person's Stop holds for the agent's newer sessions.
+// The person's Stop holds for the agent's newer sessions: their
+// phone_connect asks the person (afterstop.go), their other calls on the
+// phone are stopped.
 func TestResumeStopHolds(t *testing.T) {
 	ctx := context.Background()
-	g, _ := newTestGateway(t)
+	g, _ := newTestGateway(t, func(o *Options) { o.MaxBlock = 50 * time.Millisecond })
 	earlier := call(t, g, grok) // a session that started before the stopped one
 	first := call(t, g, grok)
 	mustStatus(t, first.Connect(ctx, ConnectRequest{Task: "Lunch"}), StatusSettled)
@@ -193,7 +195,7 @@ func TestResumeStopHolds(t *testing.T) {
 	}
 	first.Close()
 	next := call(t, g, grok)
-	if res := next.Connect(ctx, ConnectRequest{Task: "Lunch, again"}); res.Status != StatusStopped || !strings.Contains(res.Message, "10 min") {
+	if res := next.Connect(ctx, ConnectRequest{Task: "Lunch, again"}); res.Status != StatusPending || res.Rule != afterStopRule {
 		t.Fatalf("connect after Stop: %+v", res)
 	}
 	if res := next.Act(ctx, Call{Device: "pixel"}, Action{Tool: "key", Key: "home"}); res.Status != StatusStopped {
@@ -209,13 +211,13 @@ func TestResumeStopHolds(t *testing.T) {
 	}
 
 	// Stop all too.
-	g2, _ := newTestGateway(t)
+	g2, _ := newTestGateway(t, func(o *Options) { o.MaxBlock = 50 * time.Millisecond })
 	s := call(t, g2, grok)
 	mustStatus(t, s.Connect(ctx, ConnectRequest{Task: "Lunch"}), StatusSettled)
 	if err := g2.StopAll(); err != nil {
 		t.Fatal(err)
 	}
-	if res := call(t, g2, grok).Connect(ctx, ConnectRequest{Task: "Lunch"}); res.Status != StatusStopped {
+	if res := call(t, g2, grok).Connect(ctx, ConnectRequest{Task: "Lunch"}); res.Status != StatusPending || res.Rule != afterStopRule {
 		t.Fatalf("connect after Stop all: %+v", res)
 	}
 }

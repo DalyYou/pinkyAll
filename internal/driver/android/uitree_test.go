@@ -312,3 +312,25 @@ func TestRefsStayStable(t *testing.T) {
 		}
 	}
 }
+
+// uiautomator reports the focus a web page keeps too, next to the focus of
+// the app's own Pay button, which is the one that takes keys.
+func TestParseUIDumpDropsAWebPagesOldFocus(t *testing.T) {
+	tree, err := parseUIDump([]byte(`<hierarchy rotation="0">
+<node class="android.widget.LinearLayout" package="com.example.shop" bounds="[0,0][1080,2400]">
+ <node class="android.webkit.WebView" bounds="[0,820][1080,1320]">
+  <node class="android.webkit.WebView" focusable="true" scrollable="true" bounds="[0,820][1080,1320]">
+   <node text="Read more" class="android.widget.Button" clickable="true" focusable="true" focused="true" bounds="[21,946][341,1037]" />
+  </node>
+ </node>
+ <node text="Pay $7.50" class="android.widget.Button" clickable="true" focusable="true" focused="true" bounds="[0,1320][1080,1580]" />
+</node>
+</hierarchy>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &screen.Screen{Elements: convertTree(tree, 1080, 2400)}
+	if f, _ := s.Focused(); f.Label != "Pay $7.50" {
+		t.Errorf("focused = %q, want Pay\n%s", f.Label, strings.Join(lines(s.Elements), "\n"))
+	}
+}

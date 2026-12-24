@@ -372,6 +372,9 @@ func TestStop(t *testing.T) {
 		t.Fatal("stop acted or left the panel open")
 	}
 	mustStatus(t, s.Observe(context.Background(), ObserveRequest{}), StatusStopped)
+	// Connecting again asks the person; their no keeps it off.
+	go denyAfterStop(t, g)
+	mustStatus(t, s.Connect(context.Background(), ConnectRequest{Task: "again"}), StatusDenied)
 	mustStatus(t, s.Connect(context.Background(), ConnectRequest{Task: "again"}), StatusStopped)
 	if tasks := g.Tasks(); len(tasks) == 0 || tasks[0].State != TaskStopped {
 		t.Fatalf("tasks after stop: %+v", tasks)

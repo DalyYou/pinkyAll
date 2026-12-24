@@ -1561,15 +1561,18 @@ type Away struct {
 // tailnet address the person enters, for a computer that reaches the
 // tailnet some other way than Tailscale's own app (a proxy with a
 // Tailscale outbound, say), so that the provider cannot read Tailscale's
-// status here. The provider cannot see how this computer routes the
-// traffic either: the connection is only as private as that route.
+// status here, or for a phone that runs Tailscale in userspace, so that
+// the phone does not show its tailnet address. The provider does not check
+// how this computer routes the traffic: the connection is only as private
+// as that route.
 type TailnetByHand interface {
 	// SetAwayAt sets a phone up as SetAway does, at addr, the phone's
 	// tailnet address. The phone must be connected by cable or Wi-Fi.
 	// The address must be in Tailscale's ranges (else ErrNotTailnetAddr)
 	// and the phone's own on its VPN (else ErrAddrNotOnPhone): on its VPN
-	// interface, or on none of its interfaces while a VPN that runs
-	// Tailscale in userspace is up; this
+	// interface, or on none of its interfaces while a VPN is up or
+	// Tailscale on this computer lists it as an Android device online
+	// (Tailscale in userspace on the phone); this
 	// computer must reach the phone there (else ErrAddrUnreachable, or
 	// ErrNotListening when something answers but not the phone's adb);
 	// and what answers there must be this phone (else ErrNotThePhone).

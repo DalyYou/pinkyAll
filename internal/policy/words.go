@@ -7,7 +7,8 @@ package policy
 // Latin and Cyrillic labels are split into lower-case words; a label is a
 // commit when its first word is a commit verb or it starts with a commit
 // phrase. Labels in scripts without spaces (Chinese, Japanese, Korean) are
-// matched by prefix after punctuation, digits and prices are removed.
+// matched by prefix after punctuation, digits and prices are removed, with or
+// without a lead-in such as "立即" (now).
 // A false positive costs one extra approval; a false negative lets a commit
 // through, so the tables lean towards matching.
 
@@ -69,19 +70,29 @@ var cjkCommitPrefixes = []string{
 	"确认", "删除", "转账", "发布", "发表", "预订", "预约", "订购", "充值", "提现", "捐赠", "订阅", "买单",
 	"抢购", "马上抢", "去支付", "去付款", "立即付款", "确认收货", "退出登录", "注销", "登出", "授权", "批准",
 	"还款", "立即还款", "分期", "去分期", "立即分期", "借钱", "借款", "买入", "卖出", "赎回", "申购",
-	"兑换", "闪兑", "质押", "提币", "充币", "划转", "移除", "发红包", "塞钱进红包",
+	"兑换", "闪兑", "质押", "提币", "充币", "划转", "移除", "发红包", "塞钱进红包", "全部卖出", "全部赎回",
 	// Traditional Chinese
 	"傳送", "發送", "下單", "購買", "立即購買", "結帳", "結賬", "確認", "刪除", "轉帳", "轉賬", "發布",
 	"發佈", "發表", "預訂", "預約", "訂購", "儲值", "提領", "訂閱", "登出", "授權",
 	"還款", "立即還款", "借錢", "借款", "買入", "賣出", "贖回", "申購", "兌換", "閃兌", "質押", "提幣",
-	"充幣", "劃轉", "發紅包", "塞錢進紅包",
+	"充幣", "劃轉", "發紅包", "塞錢進紅包", "全部賣出", "全部贖回",
 	// Japanese
 	"送信", "支払", "お支払", "注文", "ご注文", "購入", "確定", "削除", "送金", "投稿", "予約", "申し込",
 	"申込", "決済", "振込", "振り込", "チェックアウト", "レジに進", "ログアウト", "退会", "寄付",
-	"売却", "売る", "両替", "返済", "借入",
+	"売却", "売る", "買う", "両替", "返済", "借入",
 	// Korean
 	"보내기", "전송", "결제", "주문", "구매", "삭제", "송금", "이체", "게시", "등록", "예약", "제출",
 	"구독", "탈퇴", "로그아웃", "기부", "출금", "매도", "매수", "상환", "대출", "환전", "교환", "스왑",
+}
+
+// cjkLeadIns come before the verb of a CJK label and say when or how: now,
+// at once, go on, anyway, one tap, without a password, by fingerprint or
+// face.
+var cjkLeadIns = []string{
+	"立即", "马上", "现在", "直接", "继续", "仍要", "仍然", "一键", "快速", "极速", "免密", "指纹", "刷脸", "面容",
+	"馬上", "現在", "繼續", "一鍵", "極速", "指紋", "刷臉",
+	"今すぐ",
+	"바로", "지금", "계속",
 }
 
 // moneyWords make a commit a payment by themselves, with or without an
@@ -110,11 +121,11 @@ var moneyPhrases = phrases(
 // cjkMoneyKeywords make a CJK commit a payment wherever they are in it:
 // "预约还款" (schedule a repayment) as well as "还款".
 var cjkMoneyKeywords = []string{
-	"支付", "付款", "购买", "买入", "卖出", "买单", "结算", "下单", "充值", "提现", "转账", "还款", "分期", "借钱",
+	"支付", "付款", "购买", "抢购", "买入", "卖出", "买单", "结算", "下单", "充值", "提现", "转账", "还款", "分期", "借钱",
 	"借款", "赎回", "申购", "闪兑", "质押", "提币", "充币", "划转", "捐赠", "红包",
 	"購買", "買入", "賣出", "結帳", "結賬", "儲值", "提領", "轉帳", "轉賬", "還款", "借錢", "贖回", "申購",
 	"閃兌", "質押", "提幣", "充幣", "劃轉", "紅包",
-	"支払", "購入", "決済", "送金", "振込", "振り込", "売却", "返済", "借入", "チャージ",
+	"支払", "購入", "買う", "決済", "送金", "振込", "振り込", "売却", "返済", "借入", "チャージ",
 	"결제", "구매", "송금", "이체", "출금", "매도", "매수", "상환", "대출", "충전",
 }
 
@@ -144,6 +155,10 @@ var affirmativeWords = words(
 	"sí", "si", "aceptar", "continuar", "oui", "d'accord", "continuer", "ja", "weiter",
 	"fortfahren", "sim", "sì", "continua", "да", "ок", "продолжить",
 )
+
+// jointWords join an affirmative word to the commit it leads to, as in
+// "Agree and pay" and "Proceed to checkout".
+var jointWords = words("and", "to", "y", "e", "et", "und", "и")
 
 var cjkAffirmatives = []string{
 	"确定", "好", "好的", "是", "继续", "同意", "確定", "繼續", "はい", "続ける", "続行", "同意する",
@@ -255,6 +270,8 @@ var codeNouns = words(
 // cjkCodeKeywords are matched anywhere in CJK text.
 var cjkCodeKeywords = []string{
 	"验证码", "校验码", "动态码", "驗證碼", "認證碼", "確認碼", "确认码", "认证码", "コード", "認証", "인증",
+	"动态密码", "動態密碼", "动态口令", "動態口令", "一次性密码", "一次性密碼", "短信码", "校驗碼", "動態碼",
+	"ワンタイム", "보안코드", "보안 코드",
 }
 
 // notCodePhrases name codes that are not one-time codes; their code words

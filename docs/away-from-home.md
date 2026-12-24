@@ -7,7 +7,7 @@ iPhones need a cable for now. An Android 10 phone, which has no Wireless debuggi
 ## What you need
 
 - Tailscale on the computer that runs Pinky and on the phone, signed in to the same account (the same *tailnet*). Personal use is free.
-- No other VPN on the phone while you use it this way. Android runs one VPN at a time: turning on another VPN or a proxy app that works as one turns Tailscale off.
+- No other VPN on the phone while you use it this way. Android runs one VPN at a time: turning on another VPN or a proxy app that works as one turns Tailscale off. If you need the proxy app on, see [Next to a proxy app on the phone](#next-to-a-proxy-app-on-the-phone).
 - An Android phone (Android 10 or later) that Pinky already uses: you set it up once while it is near the computer, by cable or on the same Wi-Fi. A computer that is never on the phone's network, such as a server or a VM, can set it up through Tailscale instead, over Wireless debugging ([below](#from-a-server-or-a-vm)).
 - The computer awake while you are out ([below](#keeping-the-computer-awake)).
 
@@ -36,6 +36,16 @@ If Pinky then can't reach the phone at port 5555, it stops the listening again o
 If the computer reaches your tailnet another way, such as a proxy with a Tailscale outbound, it needs no Tailscale app of its own. The phone still runs Tailscale. Under the phone in **Settings › Phones**, **Use away from home** says it needs Tailscale on this computer; click **Enter address…** and type the phone's tailnet address, which Tailscale on the phone shows (such as 100.101.2.2).
 
 Before it turns on, Pinky checks over the cable or Wi-Fi that the address is in Tailscale's ranges (100.64.0.0/10 or fd7a:115c:a1e0::/48) and on the phone's own VPN, then that this computer reaches the phone there and that what answers is that phone (it carries the mark Pinky leaves on it). Pinky can't see how this computer routes traffic to the address, and adb's own connection is not encrypted: the connection is only as private as your own route to the tailnet.
+
+### Next to a proxy app on the phone
+
+Tailscale's own app needs Android's one VPN, so it can't run while a proxy app such as Clash or FlClash holds it. Some apps run Tailscale without the VPN (in *userspace*), such as [TailSocks](https://github.com/bropines/tailsocks) in its Proxy mode, and some proxy apps run Tailscale themselves, such as sing-box. They should pass connections to the phone's tailnet address on to the phone, which is all Pinky needs. **We have not tried a userspace app next to a proxy app on a phone**, so take this as a way to try, not one we know to work. These apps are other people's: decide for yourself whether to sign one in to your tailnet.
+
+1. On the phone, sign that app in to the tailnet the computer is on and leave it connected, with the proxy app on. Let both run in the background.
+2. Connect the phone to the computer by cable or on the same Wi-Fi. In **Settings › Phones**, **Use away from home** says Tailscale isn't connected on the phone, as nothing on the phone shows Pinky the address. Click **Enter address…**.
+3. Type the phone's tailnet address, which that app shows, or Tailscale on the computer in its list of devices, and click **Turn on**.
+
+Pinky then checks what it can: that the address is not one the phone has from its carrier, that the phone's VPN has no other tailnet address, that this computer reaches the address, and that what answers there carries the mark Pinky left on this phone. With no VPN on on the phone, Tailscale on the computer must also list the address as an Android device that is online. From then on it is as [without Tailscale on the computer](#without-tailscale-on-the-computer): Pinky tries the address itself and does not follow a new one, so when the app gets another address, turn **Use away from home** off and enter the new one near the computer.
 
 ## What it opens, and how to turn it off
 
@@ -88,7 +98,8 @@ At 1 Mbit/s, steady change takes about 450 MB an hour. The away-from-home tests 
 
 ## When it does not work
 
-- **"Tailscale isn't connected on the phone"** (Settings › Phones, under **Use away from home**): the phone has no Tailscale address. Open Tailscale on the phone and sign in to the same account as on the computer. If it was on, another VPN or proxy app has most likely taken its place: Android runs one VPN at a time, and turning another one on turns Tailscale off. Turn that one off, then turn Tailscale on again. **Set up Tailscale** next to it opens the steps.
+- **"Tailscale isn't connected on the phone"** (Settings › Phones, under **Use away from home**): the phone has no Tailscale address. Open Tailscale on the phone and sign in to the same account as on the computer. If it was on, another VPN or proxy app has most likely taken its place: Android runs one VPN at a time, and turning another one on turns Tailscale off. Turn that one off, then turn Tailscale on again. **Set up Tailscale** next to it opens the steps. If the phone runs Tailscale in an app that doesn't use the VPN, Pinky can't see it: click **Enter address…** ([above](#next-to-a-proxy-app-on-the-phone)).
+- **"Doesn't look like the phone's own tailnet address"** (after **Enter address…**): the phone's VPN has another tailnet address, the address is its carrier's, or no VPN is on on the phone and Tailscale on this computer doesn't list an Android device online there. Check the address in the app that runs Tailscale on the phone; if a proxy app runs next to it, turn that on too.
 - **"Signed in to another tailnet than this computer's"**: Tailscale is on on the phone, but on another account than the computer's. Sign in to the same account on both; **Set up Tailscale** shows the tailnet the computer is on.
 - **"Doesn't take connections from Pinky yet"**: the phone's adb does not listen on the network. It stops when the phone restarts. Bring the phone near the computer (cable or Wi-Fi) and turn **Use away from home** on again; from a server or a VM, connect it at its Wireless debugging port first ([above](#from-a-server-or-a-vm)).
 - **"Couldn't reach the phone through Tailscale"**: Tailscale on the phone is off or has no internet. Open Tailscale on the phone, and turn off any other VPN or proxy app there. Android may stop it to save power: in Android's settings, let Tailscale run in the background, or make it the always-on VPN (Settings › Network › VPN).
@@ -122,5 +133,5 @@ For developers; the code is in `internal/tailnet` and `internal/driver/android/n
 - A phone with several connections is listed once, by the best (USB, then the local network, then Tailscale), so it moves to the next when one goes; `driver.Info.Via` is `tailscale` when Tailscale is the one.
 - Turning either on runs `tcpip:5555` over a connection the phone has (adbd restarts; the connection comes back in about 2 s; on Android 17 over Wireless debugging its reply may not get through, so the connection at the new address confirms it) and connects at the new address; off runs `usb:`. Removing the phone from Pinky turns both off.
 - For Use away from home that connection is the cable, one on the local network, or, failing both, one through Tailscale at Wireless debugging's port (`ConnectTailnet`), so that a computer never on the phone's network can set it up. Such a phone may then have two connections through Tailscale while Wireless debugging stays on (whether adb connects Wireless debugging's port again after adbd restarted is not yet known: on the OnePlus 13 above, the port it had shown took no more connections); `Away` goes by the one at 5555, and only that one is kept.
-- An address entered by hand (`driver.TailnetByHand`, `tailnetmanual.go`) is kept with `manual` set: without `tailscale status`, a TCP probe alone says whether the phone is reachable, and what answers must serve the mark Pinky left on the phone (`identity.go`). [notes/tailnet.md](notes/tailnet.md) has the checks.
+- An address entered by hand (`driver.TailnetByHand`, `tailnetmanual.go`) is kept with `manual` set: a TCP probe alone, not `tailscale status`, says whether the phone is reachable, and what answers must serve the mark Pinky left on the phone (`identity.go`). [notes/tailnet.md](notes/tailnet.md) has the checks.
 - A phone reached through Tailscale streams at 1 Mbit/s and 15 frames a second (`tailnetBitRate`), unless Pinky's configuration sets a rate; the settle threshold (about 300 bytes a packet) and screenshots (`screencap`) do not depend on it.

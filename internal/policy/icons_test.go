@@ -212,6 +212,63 @@ func TestSwipeOnlySlidesSliders(t *testing.T) {
 	}
 }
 
+// A swipe or drag that lets go on the button it pressed is a tap to the
+// phone, so it is judged as one too: a finger that hardly moves, wherever it
+// is, and one that stays on a button. A swipe that leaves the button, or
+// moves inside something large, scrolls.
+func TestSwipeThatStaysIsATap(t *testing.T) {
+	e := commitsEngine(t)
+	pay := screen.Element{Role: screen.RoleButton, Label: "Pay", Bounds: screen.Rect{X: 40, Y: 1100, W: 1000, H: 140}}
+	call := screen.Element{Role: screen.RoleButton, Label: "Call", Bounds: pay.Bounds}
+	install := screen.Element{Role: screen.RoleButton, Label: "Install", Bounds: pay.Bounds}
+	page := screen.Element{Role: screen.RoleOther, Label: "Pay later", Bounds: screen.Rect{Y: 400, W: 1080, H: 1000}}
+	list := screen.Element{Role: screen.RoleOther, Label: "Pay later", States: []string{screen.StateScrollable}, Bounds: screen.Rect{Y: 1000, W: 1080, H: 300}}
+	shop := screen.App{Name: "Example Shop", ID: "com.example.shop"}
+	for _, c := range []struct {
+		name string
+		app  screen.App
+		t    screen.Element
+		dy   int
+		rule string // "" for a plain swipe
+	}{
+		{"still", shop, pay, 0, "Payments"},
+		{"one pixel down", shop, pay, 1, "Payments"},
+		{"a finger's wobble", shop, pay, 25, "Payments"},
+		{"up inside the button", shop, pay, -60, "Payments"},
+		{"call", shop, call, 1, "Calls"},
+		{"install", play, install, 1, "Installs and links"},
+		{"scroll from the button", shop, pay, -700, ""},
+		{"scroll a page", shop, page, -700, ""},
+		{"scroll a list", shop, list, -120, ""},
+	} {
+		tt := c.t
+		from := screen.Point{X: 540, Y: 1170}
+		to := screen.Point{X: 540, Y: 1170 + c.dy}
+		in := Input{Op: OpSwipe, App: c.app, Target: &tt, Move: screen.Point{Y: c.dy}, Stroke: &Stroke{From: from, To: to},
+			Screen: &screen.Screen{App: c.app, Width: 1080, Height: 2400, Elements: []screen.Element{tt}}}
+		if v := e.Evaluate(in); v.Rule != c.rule || (c.rule == "") != (v.Decision == Allow) {
+			t.Errorf("%s: %v %q (kinds %v), want rule %q", c.name, v.Decision, v.Rule, v.Kinds, c.rule)
+		}
+	}
+}
+
+// A rule of the person's about taps holds for such a swipe as well.
+func TestTapRuleHoldsForASwipeThatStays(t *testing.T) {
+	e := Default()
+	if err := e.SetFileRules(e.FileRules(), []Rule{{Name: "No likes", Match: Match{Action: StringList{"tap"}, Label: StringList{"Like"}}, Decision: Deny}}); err != nil {
+		t.Fatal(err)
+	}
+	like := screen.Element{Role: screen.RoleButton, Label: "Like", Bounds: screen.Rect{X: 40, Y: 1100, W: 200, H: 140}}
+	in := Input{Op: OpSwipe, Target: &like, Screen: &screen.Screen{Width: 1080, Height: 2400}}
+	for dy, want := range map[int]Decision{1: Deny, -700: Allow} {
+		in.Move = screen.Point{Y: dy}
+		in.Stroke = &Stroke{From: screen.Point{X: 100, Y: 1170}, To: screen.Point{X: 100, Y: 1170 + dy}}
+		if v := e.Evaluate(in); v.Decision != want {
+			t.Errorf("move %d: %+v, want %v", dy, v, want)
+		}
+	}
+}
+
 func TestInstallIcons(t *testing.T) {
 	e := commitsEngine(t)
 	get := el(screen.RoleButton, "", "com.android.vending:id/download_button")

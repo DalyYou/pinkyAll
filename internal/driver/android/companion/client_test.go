@@ -73,6 +73,27 @@ func TestDumpSendsOptions(t *testing.T) {
 	}
 }
 
+// A page keeps the focus of its button when the app's own Pay button takes
+// the focus; the key goes to Pay, so Pay has to read as focused.
+func TestDumpDropsAWebPagesOldFocus(t *testing.T) {
+	p, c := readyClient(t)
+	button := func(text string, top int) *Node {
+		return &Node{Class: "android.widget.Button", Text: text, Clickable: true, Focusable: true, Focused: true, Bounds: Bounds{0, top, 400, top + 100}}
+	}
+	p.tree = &Tree{Display: Display{Width: screenW, Height: screenH}, Windows: []Window{appWindow("com.example.shop", "Shop", &Node{
+		Class: "android.widget.LinearLayout", Bounds: Bounds{0, 0, screenW, screenH}, Children: []*Node{
+			{Class: "android.webkit.WebView", Bounds: Bounds{0, 100, screenW, 600}, Children: []*Node{button("Read more", 200)}},
+			button("Pay $7.50", 700),
+		}})}}
+	s, err := c.Tree(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f, _ := s.Focused(); f.Label != "Pay $7.50" {
+		t.Errorf("focused = %q, want Pay\n%s", f.Label, s.Render())
+	}
+}
+
 func TestSetTextTargets(t *testing.T) {
 	p, c := readyClient(t)
 	ctx := context.Background()

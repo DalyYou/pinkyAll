@@ -36,6 +36,7 @@ var ruleNames = map[string]func() string{
 	"App logs":           locales.RuleAppLogs,
 	"Network traffic":    locales.RuleNetworkTraffic,
 	"Agent request":      locales.RuleAgentRequest,
+	"After Stop":         locales.RuleAfterStop,
 
 	"Installing from the computer": locales.RuleInstallFromComputer,
 	"Uninstalling apps":            locales.RuleUninstallApps,

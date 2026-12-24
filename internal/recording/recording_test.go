@@ -299,6 +299,61 @@ func TestParameterSetsChange(t *testing.T) {
 	}
 }
 
+// Playback that starts long after a rotation, at a key frame that came
+// without parameter sets of its own, shows the turned picture: it starts
+// with the sets the rotation sent, not the recording's first ones.
+func TestPlaybackFromAfterParameterSetsChange(t *testing.T) {
+	first := packets(t, "testsrc.h264", driver.H264)[:11] // config and 10 pictures
+	second := packets(t, "rotated.h264", driver.H264)
+	// A second of pictures, then a turned one twice: the key frame at 2 s has
+	// the same parameter sets as the one at 1 s, so the file does not repeat them.
+	pkts := append(append(append([]driver.Packet(nil), first...), second...), second...)
+	path := write(t, t.TempDir(), driver.H264, pkts, 10)
+	for _, tc := range []struct {
+		name          string
+		from          time.Duration
+		config        []byte
+		width, height int
+	}{
+		{"before the rotation", 500 * time.Millisecond, first[0].Data, 96, 64},
+		{"at the rotation", 1500 * time.Millisecond, second[0].Data, 64, 96},
+		{"a key frame after the rotation", 2500 * time.Millisecond, second[0].Data, 64, 96},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, err := Open(context.Background(), path, tc.from)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			got := collect(t, s, 10*time.Second)
+			key := 0
+			for !got[key].KeyFrame {
+				key++
+			}
+			if key == 0 || !bytes.Equal(got[key-1].Data, tc.config) {
+				t.Errorf("the key frame at %v does not follow the parameter sets it was encoded with", got[key].PTS)
+			}
+			dec, err := video.NewDecoder(driver.H264, video.DecoderOptions{Software: true})
+			if err != nil {
+				t.Skipf("no decoder here: %v", err)
+			}
+			defer dec.Close()
+			for _, p := range got[:key+1] {
+				if err := dec.Send(p); err != nil {
+					t.Fatal(err)
+				}
+			}
+			pic, ok, err := dec.Receive()
+			if err != nil || !ok {
+				t.Fatalf("no picture: %v, %v", ok, err)
+			}
+			if pic.Width != tc.width || pic.Height != tc.height {
+				t.Errorf("the picture is %dx%d, want %dx%d", pic.Width, pic.Height, tc.width, tc.height)
+			}
+		})
+	}
+}
+
 // A live stream from ffmpeg, as the demo phones send, with the Mi 10 Pro's
 // YCgCo tag, recorded for a second.
 func TestRecordLiveStream(t *testing.T) {

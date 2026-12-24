@@ -21,7 +21,8 @@ import (
 //
 //   - when the app restarts for an update (update.Restarting), it waits for
 //     the new version, and the agent's requests wait with it. Requests the
-//     old gateway did not answer get an error to retry.
+//     old gateway did not answer are sent again, except tool calls, which
+//     may have acted on a phone: the agent hears so (settlePending).
 //   - when the person quits Pinky, it waits until they open it again, as
 //     long as the agent keeps the session. Meanwhile every request gets an
 //     answer at once that says Pinky is not running.
@@ -358,12 +359,15 @@ func (s *shimSession) connectOnce() (net.Conn, *bufio.Reader, bool) {
 	return nil, nil, false
 }
 
-// What the shim answers while Pinky is away.
+// What the shim answers while Pinky is away, and for a call that a restart
+// cut off.
 const (
 	notRunning = "Pinky is not running on this computer, so nothing was done. Ask the person to open Pinky; " +
 		"this connection picks it up by itself. Then call phone_connect again."
 	quitDuring = "Pinky quit during this call, which may or may not have acted on the phone. Ask the person to open " +
 		"Pinky again; this connection picks it up by itself. Then call phone_connect and observe before anything else."
+	restartDuring = "Pinky restarted during this call, which may or may not have acted on the phone. Call phone_connect " +
+		"and observe before anything else."
 )
 
 // awayAnswer is the shim's own answer to a request while Pinky is away: an
@@ -431,22 +435,22 @@ func (s *shimSession) replay(conn net.Conn, br *bufio.Reader) (started bool, err
 // settlePending deals with what the old gateway left unanswered, most
 // often a request the agent sent as it went away: requests that only read
 // are sent again to the new one; a tool call may have acted on a phone, so
-// the agent gets an error and decides whether to call it again.
+// the agent hears so and looks at the phone before it goes on.
 func (s *shimSession) settlePending(conn net.Conn) {
 	s.mu.Lock()
 	var resend [][]byte
-	var failed []string
+	failed := map[string]string{} // id → method
 	for id, p := range s.pending {
 		if p.method == "tools/call" || p.method == "initialize" {
-			failed = append(failed, id)
+			failed[id] = p.method
 			delete(s.pending, id)
 		} else {
 			resend = append(resend, p.line)
 		}
 	}
 	s.mu.Unlock()
-	for _, id := range failed {
-		s.write([]byte(`{"jsonrpc":"2.0","id":` + id + `,"error":{"code":-32603,"message":"Pinky restarted to update itself; call the tool again"}}` + "\n"))
+	for id, method := range failed {
+		s.write(awayAnswer(id, method, restartDuring))
 	}
 	for _, line := range resend {
 		conn.Write(line)

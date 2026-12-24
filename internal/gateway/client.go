@@ -440,6 +440,18 @@ func (g *Gateway) Decide(needID string, d Decision, note string) error {
 			}
 		}
 		return nil
+	case approval.KindAfterStop:
+		// Nothing on the phone waits on it: taking over answers no.
+		if d == TakeOver {
+			dec = approval.Deny
+		}
+		if err := g.decide(needID, dec, note); err != nil {
+			return err
+		}
+		// Kept from now on, as for a new agent: the agent may have ended
+		// its turn and come back later (afterstop.go).
+		g.afterStopDecided(info, dec)
+		return nil
 	}
 	if d == TakeOver {
 		if info.Rule == recordingsRule {
@@ -576,7 +588,7 @@ func (g *Gateway) takeOver(d *device, byInput bool) {
 	// one may have opened in the meantime. A Recordings card stays: it asks
 	// about files on this computer, not about the phone.
 	gone := g.approvals.WithdrawWhere(func(i approval.Info) bool {
-		return i.Binding.Device == d.id && i.Kind != approval.KindHandoff && i.Rule != recordingsRule
+		return i.Binding.Device == d.id && i.Kind != approval.KindHandoff && i.Kind != approval.KindAfterStop && i.Rule != recordingsRule
 	}, reasonTookOver)
 	g.closePendingSteps(gone, string(StatusTookOver))
 	if changed {
@@ -635,7 +647,8 @@ func (g *Gateway) HandBack(deviceID, note string) error {
 }
 
 // Stop implements API: the device's lease ends, its pending actions are
-// cancelled, and the session may not use the device again.
+// cancelled, and the session's next phone_connect to the device asks the
+// person first (afterstop.go).
 func (g *Gateway) Stop(deviceID string) error {
 	d, err := g.device(deviceID)
 	if err != nil {
@@ -652,12 +665,24 @@ func (g *Gateway) Stop(deviceID string) error {
 // StopAll implements API: the emergency stop.
 func (g *Gateway) StopAll() error {
 	g.mu.Lock()
+	var leases []*lease
+	tasksBySession := map[*Session]map[string]string{}
 	for _, d := range g.devices {
-		if d.lease != nil {
-			d.lease.session.stopped = true
-			g.noteStopLocked(d.lease.session, "")
-			g.endLeaseLocked(d.lease, OutcomeStopped, "")
+		if l := d.lease; l != nil {
+			leases = append(leases, l)
+			if tasksBySession[l.session] == nil {
+				tasksBySession[l.session] = map[string]string{}
+			}
+			tasksBySession[l.session][d.id] = l.task.title
 		}
+	}
+	// One Stop all has one approval binding per agent and phone.
+	at := stamp()
+	for s, tasks := range tasksBySession {
+		g.addStopLocked(&stopNote{session: s, tasks: tasks, at: at})
+	}
+	for _, l := range leases {
+		g.finishLeaseLocked(l, OutcomeStopped, "", false)
 	}
 	g.mu.Unlock()
 	gone := g.approvals.WithdrawWhere(func(approval.Info) bool { return true }, OutcomeStopped)

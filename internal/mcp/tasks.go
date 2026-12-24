@@ -24,8 +24,8 @@ import (
 
 // TaskRequest is a task an agent hands Pinky.
 type TaskRequest struct {
-	Agent    gateway.AgentInfo
-	Device   string // the phone's device id
+	Agent    gateway.AgentInfo // with the asking session as its Owner
+	Device   string            // the phone's device id
 	Task     string
 	Apps     []string
 	ReadOnly bool
@@ -99,8 +99,9 @@ type Tasks interface {
 	Wait(ctx context.Context, agent, id string, version int) (Task, error)
 	Cancel(agent, id string) (Task, error)
 	// Steer gives the task a message from the agent: read with its next
-	// step while it runs, or carrying it on once it ended.
-	Steer(agent, id, text string) (Task, error)
+	// step while it runs, or carrying it on once it ended. agent.Owner is
+	// the asking session, whose Stops then hold for the task.
+	Steer(agent gateway.AgentInfo, id, text string) (Task, error)
 }
 
 // SetTasks lets agents hand tasks to Pinky's own agent through t; nil, as
@@ -280,7 +281,8 @@ func (s *Server) taskSteer(req *sdk.CallToolRequest, remote bool, in taskSteerIn
 		return render(&gateway.Result{Error: gateway.ErrInvalidArgument, Message: "message is required: what Pinky's agent should do, in words."})
 	}
 	running := t.Running()
-	t, err := tr.Steer(agent.Name, t.ID, in.Message)
+	agent.Owner = s.session(req, remote)
+	t, err := tr.Steer(agent, t.ID, in.Message)
 	if err != nil {
 		if te, ok := err.(*TaskError); ok {
 			return render(&gateway.Result{Error: te.Code, Message: te.Message})
@@ -306,6 +308,7 @@ func (s *Server) taskRun(req *sdk.CallToolRequest, remote bool, in taskRunIn) *s
 	if res != nil {
 		return res
 	}
+	agent.Owner = s.session(req, remote)
 	t, err := tr.Run(TaskRequest{Agent: agent, Device: device, Task: in.Task, Apps: in.Apps, ReadOnly: in.ReadOnly})
 	if err != nil {
 		if te, ok := err.(*TaskError); ok {
@@ -506,6 +509,10 @@ func taskMessage(t Task) string {
 	case "failed":
 		return "Pinky's agent could not do the task. Its summary: " + nonEmpty(sum, "(none)")
 	case "stopped":
+		if sum != "" {
+			// A Stop kept it off the phone from the start.
+			return sum
+		}
 		return "The person stopped the task in Pinky. Do not start it again unless they ask you to."
 	case "cancelled":
 		return "You cancelled the task."
@@ -518,7 +525,7 @@ func taskMessage(t Task) string {
 	case "bad_key":
 		return "The model's API did not accept Pinky's key: " + nonEmpty(sum, "no reason given") + ". Ask the person to fix it in Pinky's Settings › Agents › Ask Pinky."
 	}
-	return "The task failed: " + nonEmpty(sum, "no reason given") + "."
+	return "The task failed: " + nonEmpty(strings.TrimSuffix(sum, "."), "no reason given") + "."
 }
 
 // taskUnread says that a task ended before it read the agent's messages:

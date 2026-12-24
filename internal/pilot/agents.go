@@ -19,8 +19,9 @@ import (
 // phone step by step. Such a task works as that agent: its MCP session to
 // Pinky's server carries the agent's AgentInfo (mcp.Server.ConnectFor),
 // so its first connection asks the person as any new agent's does, its
-// scope and the person's rules apply, and a Stop keeps it off the phone as
-// it would the agent itself. Only Pinky's agent drives; the agent that
+// scope and the person's rules apply, and a Stop of the task or of the
+// agent's own work keeps both off the phone until the person allows the
+// agent back (AgentInfo.Owner). Only Pinky's agent drives; the agent that
 // handed the task follows it, and may cancel it.
 
 // Request is a task to start.
@@ -185,17 +186,23 @@ func (r *Runner) Cancel(agent, id string) (Status, error) {
 // from the agent: as Steer while it runs, and as Continue once it ended,
 // unless the person stopped it (ErrStoppedByPerson) or the phone has had
 // another task of Pinky's since (ErrCannotContinue). Like the person's,
-// the message approves nothing.
-func (r *Runner) SteerFor(agent, id, text string) (Status, error) {
+// the message approves nothing. A session that a Stop keeps off the phone
+// (agent.Owner) steers no running task there (ErrAgentStopped); a task it
+// carries on waits for the person's Allow, as one it hands over does.
+func (r *Runner) SteerFor(agent gateway.AgentInfo, id, text string) (Status, error) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return Status{}, ErrEmpty
 	}
-	ru := r.find(agent, id)
+	ru := r.find(agent.Name, id)
 	if ru == nil {
 		return Status{}, ErrNotFound
 	}
-	_, err := ru.steer(text, agent)
+	barred := agent.Owner != nil && agent.Owner.Stopped(ru.req.Device)
+	err := ErrNotRunning
+	if !barred {
+		_, err = ru.steer(text, agent.Name)
+	}
 	if errors.Is(err, ErrNotRunning) {
 		r.mu.Lock()
 		switch st := ru.status(); {
@@ -207,6 +214,9 @@ func (r *Runner) SteerFor(agent, id, text string) (Status, error) {
 			err = r.continueRunLocked(ru, text, agent, nil)
 		}
 		r.mu.Unlock()
+		if barred && errors.Is(err, ErrBusy) {
+			err = ErrAgentStopped
+		}
 		if err == nil {
 			r.notify()
 		}
@@ -217,6 +227,10 @@ func (r *Runner) SteerFor(agent, id, text string) (Status, error) {
 // ErrStoppedByPerson: the person stopped the task, which its agent may
 // not carry on.
 var ErrStoppedByPerson = errors.New("pilot: the person stopped this task")
+
+// ErrAgentStopped: the person stopped the agent's work on the phone and has
+// not allowed it back, so it may not steer the task that runs there.
+var ErrAgentStopped = errors.New("pilot: the person stopped the agent on this phone")
 
 // logMessages adds the person's messages the model is about to read to
 // the task's log.
@@ -385,7 +399,7 @@ func (a agentTasks) Cancel(agent, id string) (mcp.Task, error) {
 	return taskOf(s), err
 }
 
-func (a agentTasks) Steer(agent, id, text string) (mcp.Task, error) {
+func (a agentTasks) Steer(agent gateway.AgentInfo, id, text string) (mcp.Task, error) {
 	if _, on := a.config(); !on {
 		return mcp.Task{}, &mcp.TaskError{Code: gateway.ErrUnsupported,
 			Message: "The person turned Ask Pinky off in Pinky's Settings › Agents, so Pinky's own agent takes no messages."}
@@ -401,6 +415,10 @@ func (a agentTasks) Steer(agent, id, text string) (mcp.Task, error) {
 	case errors.Is(err, ErrStoppedByPerson):
 		return mcp.Task{}, &mcp.TaskError{Code: gateway.ErrUnsupported,
 			Message: "The person stopped this task in Pinky, so it cannot be carried on. Do not start it again unless they ask you to."}
+	case errors.Is(err, ErrAgentStopped):
+		return mcp.Task{}, &mcp.TaskError{Code: gateway.ErrUnsupported,
+			Message: "The person stopped your work on this phone in Pinky and has not allowed you back, so the running task does not get your message. " +
+				"If Pinky is asking them now, send it again once they allow you. Otherwise go on only if they ask you to, with phone_connect: Pinky asks them first."}
 	case errors.Is(err, ErrCannotContinue):
 		return mcp.Task{}, &mcp.TaskError{Code: gateway.ErrUnsupported,
 			Message: "This task cannot be carried on: Pinky has done another task on the phone since, or it ended before it reached the phone or the model. Hand Pinky a new task with phone_task_run."}

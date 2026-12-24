@@ -1824,11 +1824,21 @@
   },
   "awayByHandButton": "Enter address…",
   "@awayByHandButton": {
-    "description": "Button by awayNoTailscaleHere: opens the dialog to enter the phone's tailnet address by hand."
+    "description": "Button by awayNoTailscaleHere and awayNoTailscalePhone: opens the dialog to enter the phone's tailnet address by hand."
   },
   "awayByHandOffer": "If this computer reaches your tailnet another way, such as a proxy with a Tailscale outbound, you can enter {name}'s tailnet address instead.",
   "@awayByHandOffer": {
     "description": "Under awayNoTailscaleHere for a connected phone: the alternative to Tailscale on this computer. A Tailscale outbound is a proxy's (sing-box) way to join a tailnet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "awayByHandPhoneOffer": "If {name} runs Tailscale another way, such as in an app that doesn't use the VPN or in the proxy app itself, you can enter its tailnet address instead.",
+  "@awayByHandPhoneOffer": {
+    "description": "Under awayNoTailscalePhone and awayOneVPN for a connected phone, while Tailscale runs on this computer: the alternative to Tailscale's own app on the phone, which needs Android's only VPN. Some apps run Tailscale next to a proxy app without using the VPN, and some proxy apps (sing-box) run it themselves. Don't promise that it works.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -1846,7 +1856,7 @@
       }
     }
   },
-  "awayByHandWhat": "Pinky has {name}'s adb listen on the network at port 5555, as adb tcpip does, and connects to it at the address you enter, through this computer's own route to your tailnet. You'll find the address in Tailscale on the phone.",
+  "awayByHandWhat": "Pinky has {name}'s adb listen on the network at port 5555, as adb tcpip does, and connects to it at the address you enter, through this computer's own route to your tailnet. You'll find the address in the app that runs Tailscale on the phone.",
   "@awayByHandWhat": {
     "description": "The address dialog: what turning it on does. adb tcpip is a command; keep it.",
     "placeholders": {
@@ -1860,11 +1870,11 @@
   "@awayByHandField": {
     "description": "The address dialog: the label of the field for the phone's tailnet address."
   },
-  "awayByHandPrivacy": "Pinky can't see how this computer routes traffic to that address, and adb's own connection isn't encrypted. The connection is only as private as your own route to the tailnet.",
+  "awayByHandPrivacy": "Pinky doesn't check how this computer routes traffic to that address, and adb's own connection isn't encrypted. The connection is only as private as your own route to the tailnet.",
   "@awayByHandPrivacy": {
-    "description": "The address dialog, and under awayOnByHandDesc while it is on: what Pinky cannot vouch for. Say it plainly."
+    "description": "The address dialog, and under awayOnByHandDesc while it is on: what Pinky cannot vouch for. It also shows while Tailscale runs on this computer, so it says that Pinky doesn't check the route, not that it can't. Say it plainly."
   },
-  "awayByHandChecks": "Before it turns on, Pinky checks over the cable or Wi-Fi that the address is on {name}'s own VPN, then that this computer reaches it there and that what answers is {name}.",
+  "awayByHandChecks": "Before it turns on, Pinky checks over the cable or Wi-Fi that the address can be {name}'s own, then that this computer reaches it there and that what answers is {name}.",
   "@awayByHandChecks": {
     "description": "The address dialog: what Pinky checks before it turns on.",
     "placeholders": {
@@ -1892,9 +1902,9 @@
       }
     }
   },
-  "awayByHandNotOnPhone": "{addr} isn't on {name}'s VPN. Check the address in Tailscale on the phone, and that Tailscale is connected there.",
+  "awayByHandNotOnPhone": "{addr} doesn't look like {name}'s own tailnet address. Check it in the app that runs Tailscale on the phone, and that the app is connected. If you use that app next to a proxy app, turn the proxy app on too.",
   "@awayByHandNotOnPhone": {
-    "description": "The address dialog: the phone does not have the address on its VPN interface.",
+    "description": "The address dialog: the address is not the phone's own as far as the phone shows: its VPN has another tailnet address, the address is its carrier's, or no VPN is on and Tailscale on this computer does not list it as an Android device. The app that runs Tailscale may be another than Tailscale's own.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -1906,7 +1916,7 @@
       }
     }
   },
-  "awayByHandUnreachable": "This computer can't reach {name} at {addr}. Check that your route to the tailnet is on, then try again.",
+  "awayByHandUnreachable": "This computer can't reach {name} at {addr}. Check that Tailscale is connected on the phone and that this computer's route to the tailnet is on, then try again.",
   "@awayByHandUnreachable": {
     "description": "The address dialog: nothing answered at the address from this computer.",
     "placeholders": {
@@ -2028,7 +2038,7 @@
   },
   "awayNoTailscalePhone": "Tailscale isn't connected on {name}. Install it there, open it and sign in to the same account as on this computer.",
   "@awayNoTailscalePhone": {
-    "description": "Under awayTitle when the phone has no Tailscale connection: Tailscale is not installed, signed out or off on it, or another VPN is on instead. awayOneVPN follows.",
+    "description": "Under awayTitle when the phone has no Tailscale connection: Tailscale is not installed, signed out or off on it, or another VPN is on instead. awayOneVPN follows, then awayByHandPhoneOffer for a phone connected by cable or on this computer's network.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -2038,7 +2048,7 @@
   },
   "awayNotConnected": "Connect {name} by cable or on this computer's Wi-Fi to set it up. While Tailscale runs on this computer, you can also connect it through Tailscale in Add device › Android, at the port its Wireless debugging shows.",
   "@awayNotConnected": {
-    "description": "Under awayTitle when the phone is not connected; also when turning it on at an address entered by hand fails because the phone is not connected by cable or Wi-Fi, while Tailscale does not run on this computer. Add phone › Android is addPhoneLabel › Android, where addAndroidTailnet leads to the steps through Tailscale (tailnetTitle). Wireless debugging is Android's own name: use that of Android's settings.",
+    "description": "Under awayTitle when the phone is not connected; also when turning it on at an address entered by hand fails because the phone is not connected by cable or Wi-Fi. Add phone › Android is addPhoneLabel › Android, where addAndroidTailnet leads to the steps through Tailscale (tailnetTitle). Wireless debugging is Android's own name: use that of Android's settings.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -4889,6 +4899,92 @@
       "agent": {
         "type": "String",
         "example": "Codex"
+      }
+    }
+  },
+  "gwAskAgentAgain": "Let {agent} use {phone} again?",
+  "@gwAskAgentAgain": {
+    "description": "The title of the approval an agent needs to connect to a phone again after the person stopped its task there. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "phone": {
+        "type": "String",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "gwAfterStopOther": "You stopped “{stopped}” at {when}. {agent} now wants to connect for “{task}”.",
+  "@gwAfterStopOther": {
+    "description": "After Stop card showing the stopped task, when the person stopped it (a time of day such as 14:02, with the date before it when that was another day) and the new request.",
+    "placeholders": {
+      "stopped": {
+        "type": "String",
+        "example": "Order lunch"
+      },
+      "when": {
+        "type": "String",
+        "example": "14:02"
+      },
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "task": {
+        "type": "String",
+        "example": "Reorder lunch"
+      }
+    }
+  },
+  "gwAfterStopSame": "You stopped “{task}” at {when}. {agent} wants to continue it.",
+  "@gwAfterStopSame": {
+    "description": "After Stop card when the requested task has the same name; when is the time the person stopped it.",
+    "placeholders": {
+      "task": {
+        "type": "String",
+        "example": "Reorder lunch"
+      },
+      "when": {
+        "type": "String",
+        "example": "14:02"
+      },
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      }
+    }
+  },
+  "gwAfterStopAll": "You pressed Stop all at {when}. {agent} now wants to connect for “{task}”.",
+  "@gwAfterStopAll": {
+    "description": "After Stop all, when this phone had no task to name; when is the time the person pressed it.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "14:02"
+      },
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "task": {
+        "type": "String",
+        "example": "Reorder lunch"
+      }
+    }
+  },
+  "gwAfterStopAccess": "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask again until {time}.",
+  "@gwAfterStopAccess": {
+    "description": "After Stop card explaining which conversations regain access, and until when a no keeps the agent from asking again: after that time it may ask once more, and is never let in without a yes.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "time": {
+        "type": "String",
+        "example": "14:42"
       }
     }
   },
@@ -8204,6 +8300,38 @@
       }
     }
   },
+  "panelAfterStopAllowed": "{agent} can use {phone} again.",
+  "@panelAfterStopAllowed": {
+    "description": "The floating approval panel's confirmation under Allowed, after the person allowed an agent to use a phone again following a Stop.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "phone": {
+        "type": "String",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "panelAfterStopDenied": "{agent} can't ask to use {phone} again until {time}.",
+  "@panelAfterStopDenied": {
+    "description": "The floating approval panel's confirmation under Denied, after the person denied an agent's reconnection following a Stop: until the time given, a time of day such as 14:42, the agent is refused without another card; after it, it may ask again.",
+    "placeholders": {
+      "agent": {
+        "type": "String",
+        "example": "Codex"
+      },
+      "phone": {
+        "type": "String",
+        "example": "Pixel 9"
+      },
+      "time": {
+        "type": "String",
+        "example": "14:42"
+      }
+    }
+  },
   "panelAllowed": "Allowed",
   "@panelAllowed": {
     "description": "The floating approval panel's confirmation title after Allow on an agent's first connection."
@@ -9054,7 +9182,7 @@
       }
     }
   },
-  "phoneByHandAway": "Pinky can't reach {name} at {addr} now. It tries again by itself; check that this computer's route to your tailnet is on.",
+  "phoneByHandAway": "Pinky can't reach {name} at {addr} now. It tries again by itself; check that Tailscale is connected on the phone and that this computer's route to your tailnet is on.",
   "@phoneByHandAway": {
     "description": "An offline phone's page, for a phone used away from home at a tailnet address entered by hand that does not answer there (phoneTailnetAway for Tailscale on this computer).",
     "placeholders": {
@@ -9835,6 +9963,10 @@
   "ruleAgentRequest": "Agent request",
   "@ruleAgentRequest": {
     "description": "The name of the rule of an approval the agent asked for itself (phone_request_approval)."
+  },
+  "ruleAfterStop": "After Stop",
+  "@ruleAfterStop": {
+    "description": "The name of the rule of the approval an agent needs to connect to a phone again after the person stopped its task there."
   },
   "ruleAgentScope": "Agent scope",
   "@ruleAgentScope": {

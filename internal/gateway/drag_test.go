@@ -175,6 +175,48 @@ func TestDragRulesEveryPoint(t *testing.T) {
 	}
 }
 
+// TestSwipeThatPressesAButtonAsks swipes and drags that the phone takes for
+// a tap on Place order: they ask as the tap does, and are refused read-only.
+func TestSwipeThatPressesAButtonAsks(t *testing.T) {
+	ctx := context.Background()
+	g, dev := newTestGateway(t)
+	s, _ := connect(t, g, "Lunch")
+	cart := toCart(t, s)
+	var place screen.Rect
+	for _, e := range cart.Screen.Elements {
+		if e.Label == "Place order · $12.80" {
+			place = e.Bounds
+		}
+	}
+	on := place.Center()
+	below := screen.Point{X: on.X, Y: on.Y + 1}
+	top, bottom := screen.Point{X: on.X, Y: place.Y + 2}, screen.Point{X: on.X, Y: place.Y + place.H - 3}
+	acts := []Action{
+		{Tool: "swipe", From: &on, To: &below},
+		{Tool: "swipe", From: &top, To: &bottom},
+		{Tool: "drag", From: &on, To: &below},
+	}
+	for _, act := range acts {
+		asked := make(chan NeedView, 1)
+		answer(t, g, Deny, func(n NeedView) { asked <- n })
+		mustStatus(t, s.Act(ctx, Call{}, act), StatusDenied)
+		if n := <-asked; n.Rule != "Payments" {
+			t.Fatalf("%+v asked under %q: %+v", act, n.Rule, n)
+		}
+	}
+	if err := g.Policy().SetReadOnly(g.Devices()[0].Info.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, act := range acts {
+		mustStatus(t, s.Act(ctx, Call{}, act), StatusBlocked)
+	}
+	for _, in := range dev.Inputs() {
+		if in.Kind == "swipe" || in.Kind == "drag" {
+			t.Fatalf("the button was pressed: %+v", in)
+		}
+	}
+}
+
 // TestDragBatch drags as a step of phone_batch.
 func TestDragBatch(t *testing.T) {
 	g, dev := newTestGateway(t)

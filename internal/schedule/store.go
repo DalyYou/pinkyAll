@@ -246,7 +246,7 @@ func (st *Store) finish(id string, r Run) (Schedule, Run, error) {
 	err := st.update(id, func(s *Schedule) {
 		// The cooldown counts from the times the runs were due, not when
 		// they ended: "once a day" at 8:00 every day tells every day.
-		r.Notify = notify(s, r, r.Due)
+		r.Notify = notify(s, r, st.local)
 		if r.Notify && s.Condition != "" && r.Met != nil && *r.Met && !r.Manual {
 			s.Notified = r.Due
 		}
@@ -278,7 +278,7 @@ func (st *Store) finish(id string, r Run) (Schedule, Run, error) {
 // notify decides whether the person is told of a run: of every run nobody
 // pressed Run now for, but those they stopped themselves and those whose
 // condition did not hold, or held again before Cooldown.
-func notify(s *Schedule, r Run, at time.Time) bool {
+func notify(s *Schedule, r Run, local *time.Location) bool {
 	switch {
 	case r.Manual:
 		return false // they pressed Run now: they see it
@@ -290,9 +290,21 @@ func notify(s *Schedule, r Run, at time.Time) bool {
 		if !*r.Met {
 			return false
 		}
-		return s.Cooldown == 0 || s.Notified.IsZero() || at.Sub(s.Notified) >= time.Duration(s.Cooldown)*time.Minute
+		return s.Cooldown == 0 || s.Notified.IsZero() || !r.Due.Before(s.cooledDown(local))
 	}
 	return true
+}
+
+// cooledDown is when Cooldown is over after Notified. Its whole days are
+// days of the calendar where the schedule runs: the day the clocks move
+// forward has 23 hours, and the same time the next day is still a day on.
+func (s *Schedule) cooledDown(local *time.Location) time.Time {
+	const day = 24 * 60
+	t := s.Notified
+	if loc, err := s.Location(local); err == nil {
+		t = t.In(loc)
+	}
+	return t.AddDate(0, 0, s.Cooldown/day).Add(time.Duration(s.Cooldown%day) * time.Minute)
 }
 
 func (st *Store) update(id string, f func(*Schedule)) error {

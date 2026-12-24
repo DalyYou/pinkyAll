@@ -100,8 +100,18 @@ func (p *Provider) ConnectTailnet(ctx context.Context, addr string) (driver.Info
 		if d, ok := st.Device(host); ok {
 			node = d.ID
 		}
+		// A phone set up at an address entered by hand stays so unless its
+		// VPN shows the address: Away and SetAway would not find it there.
+		manual := false
+		if n, kept := p.net.get(info.ID); kept && n.Manual {
+			_, addrs, err := p.phoneAddrs(ctx, serial)
+			manual = err != nil || !slices.ContainsFunc(addrs, func(a netip.Addr) bool { return a.String() == host })
+		}
+		if manual {
+			node = ""
+		}
 		if err := p.net.update(info.ID, func(n *netPhone) {
-			n.Name, n.Port, n.Node, n.Tailnet, n.Manual = info.Name, port, node, host, false
+			n.Name, n.Port, n.Node, n.Tailnet, n.Manual = info.Name, port, node, host, manual
 		}); err != nil {
 			p.cfg.logf("android: keeping %s as set up for away from home: %v", info.ID, err)
 		}

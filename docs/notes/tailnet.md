@@ -25,8 +25,22 @@ Some computers reach the tailnet without Tailscale's own app, for example
 through a proxy with a Tailscale outbound (sing-box). Pinky then has no
 `tailscale status` to read, so **Use away from home** (Settings › Phones)
 offers **Enter address…** next to "Needs Tailscale on this computer" for a
-connected Android phone. The usual way, with Tailscale on the computer, is
-unchanged; this is only the alternative when it is missing.
+connected Android phone.
+
+The other case is the phone's (#391): Tailscale's own app needs Android's one
+VPN, which a proxy app may hold all day. An app that runs Tailscale in
+userspace (TailSocks in its Proxy mode), or a proxy app with Tailscale built
+in, needs no VPN of Tailscale's, but nothing on the phone shows the tailnet
+address, so with Tailscale running on the computer `Away` says
+`AwayNoTailscaleThere`. The row then keeps its advice and **Set up
+Tailscale**, and offers **Enter address…** too while the phone is on a cable
+or on the computer's network (`SetAwayAt` needs that; a phone connected only
+through Tailscale has no offer). The field starts empty: `Away.Addr` is
+another VPN's address there. Tailscale's netstack passes TCP for the node's
+address on to 127.0.0.1 at the same port, where adb listens after
+`tcpip:5555`; that is from its code, not from a test on a phone.
+
+The usual way, with Tailscale's own app on both, is unchanged.
 
 The driver (`driver.TailnetByHand`, `internal/driver/android/tailnetmanual.go`)
 takes the address only when all of these hold:
@@ -40,8 +54,14 @@ takes the address only when all of these hold:
    up, as with a VPN app that runs Tailscale in userspace (sing-box's
    Tailscale endpoint gives `tun0` an address of its own, such as
    `172.19.0.1`, and answers at the tailnet address itself; reported in
-   #180). A carrier's CGNAT address on `rmnet`, an address when no VPN is up,
-   and another device's tailnet address while `tun*` shows the phone's own
+   #180), or an app without a VPN next to a proxy app; or on none of them
+   with no VPN up, when Tailscale on this computer runs and lists the address
+   as an Android device that is online (`listsAndroid`), as while the proxy
+   app is off for a moment. That is more than a VPN being up says. A device
+   listed with another OS does not count, so a userspace client that reports
+   itself as Linux needs the proxy app's VPN on. A carrier's CGNAT address on
+   `rmnet`, listed or not, an unlisted address when no VPN is up, and
+   another device's tailnet address while `tun*` shows the phone's own
    are refused (`driver.ErrAddrNotOnPhone`). In the userspace case nothing
    on the phone names its tailnet address, so check 3 alone tells this
    phone from another device there.
@@ -58,12 +78,15 @@ takes the address only when all of these hold:
 Any failure disconnects the address and, when adb listened only for this,
 runs `usb:` again. The kept phone has `manual: true` in
 `network-phones.json`; `driver.Away.Manual` reports it, and **Turn on again**
-reuses the address. Pinky can't see how the computer routes traffic to the
-address, and adb's own connection is not encrypted, so the dialog and the
+reuses the address. **Connect** in Add phone › Android › Use Tailscale keeps
+`manual` too, unless the phone's VPN shows the address: without it, `Away`
+and **Turn on again** would look for the address on the phone and not find
+it. Pinky doesn't check how the computer routes traffic to the address, and adb's own connection is not encrypted, so the dialog and the
 row say the connection is only as private as the person's own route to the
 tailnet.
 
 Tests: `TestParseByHand`, `TestParseVPNAddrs`, `TestAddrOnPhone`, `TestSetAwayAt*` and
-`TestByHandReconnect` in `internal/driver/android`, and `TestAwayByHand` and
+`TestByHandReconnect` in `internal/driver/android`, and `TestAwayByHand*` and
 `TestByHandProblem` in `ui`. Checked with these tests only, not yet with a
-real phone behind a proxy's Tailscale outbound.
+real phone: neither behind a proxy's Tailscale outbound, nor with a userspace
+Tailscale next to a proxy app.

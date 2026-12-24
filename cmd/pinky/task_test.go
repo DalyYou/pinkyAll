@@ -89,7 +89,7 @@ func (f *fakeTasks) Cancel(_, _ string) (mcp.Task, error) {
 	return t, nil
 }
 
-func (f *fakeTasks) Steer(_, _, _ string) (mcp.Task, error) {
+func (f *fakeTasks) Steer(_ gateway.AgentInfo, _, _ string) (mcp.Task, error) {
 	if f.steerBlock != nil {
 		f.steering.Store(true)
 		<-f.steerBlock

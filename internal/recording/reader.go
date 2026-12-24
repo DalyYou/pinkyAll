@@ -246,10 +246,41 @@ func Open(ctx context.Context, path string, from time.Duration) (driver.Stream, 
 	for start < len(idx.samples) && !idx.samples[start].key {
 		start++ // a file whose first frame is not a key frame
 	}
+	if idx.params, err = idx.paramsBefore(f, start); err != nil {
+		f.Close()
+		return nil, err
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	p := &player{f: f, idx: idx, cancel: cancel, packets: make(chan driver.Packet, 8), done: make(chan struct{})}
 	go p.run(ctx, start, from)
 	return p, nil
+}
+
+// paramsBefore returns the parameter sets in force before sample start:
+// those of the last key frame before it that has some (a rotation), else
+// the sample entry's.
+func (idx *index) paramsBefore(r io.ReaderAt, start int) ([][]byte, error) {
+	for i := min(start, len(idx.samples)) - 1; i >= 0; i-- {
+		s := idx.samples[i]
+		if !s.key || int(s.size) <= idx.lenSize {
+			continue
+		}
+		// Writer puts them first, so the first NAL unit's type tells.
+		head := make([]byte, idx.lenSize+1)
+		if _, err := r.ReadAt(head, s.off); err != nil {
+			return nil, err
+		}
+		if !isParamSet(idx.codec, video.NALType(idx.codec, head[idx.lenSize:])) {
+			continue
+		}
+		buf := make([]byte, s.size)
+		if _, err := r.ReadAt(buf, s.off); err != nil {
+			return nil, err
+		}
+		cfg, _ := idx.split(buf)
+		return cfg, nil
+	}
+	return idx.params, nil
 }
 
 // player is a recording played back as a driver.Stream.

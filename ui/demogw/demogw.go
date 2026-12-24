@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -243,8 +244,14 @@ func (ag *Agent) ReorderLunch(ctx context.Context) error {
 			ag.Release(ctx, "done", "Reordered last week's chicken rice bowl for $12.80, with the note “No cilantro”.")
 			return nil
 		case has(ag, "Place order") && !noted:
-			e, _ := ag.find("Note for the restaurant")
-			err = ag.Act(ctx, "Add the note No cilantro", gateway.Action{Tool: "type", Ref: e.Ref, Text: "No cilantro"})
+			// Known by its role: it still holds the note of an earlier order,
+			// which then is its label.
+			els := ag.last.Screen.Elements
+			i := slices.IndexFunc(els, func(e screen.Element) bool { return e.Role == screen.RoleInput })
+			if i < 0 {
+				return errors.New("demogw: no field for the note")
+			}
+			err = ag.Act(ctx, "Add the note No cilantro", gateway.Action{Tool: "type", Ref: els[i].Ref, Text: "No cilantro"})
 			if err == nil {
 				noted = true
 			}

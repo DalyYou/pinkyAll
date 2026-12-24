@@ -352,15 +352,21 @@ func TestKeypadTapCardSaysNoKey(t *testing.T) {
 	var card atomic.Value
 	answer(t, g, AllowOnce, func(n NeedView) { card.Store(n) })
 	obs := s.Observe(ctx, ObserveRequest{})
-	if res := tap(s, ref(t, obs, "8")); res.IsError() || res.Status == StatusBlocked {
-		t.Fatalf("asked keypad tap: %+v", res)
-	}
-	n, _ := card.Load().(NeedView)
-	if n.Title != "Tap “"+secretKey+"”?" || !n.Target.Empty() || n.Point != (screen.Point{}) {
-		t.Errorf("the card names or shows the key: %q, target %+v, point %+v", n.Title, n.Target, n.Point)
+	key, still := &screen.Point{X: 475, Y: 1750}, &screen.Point{X: 475, Y: 1751}
+	for i, act := range []Action{{Tool: "tap", Ref: ref(t, obs, "8")}, {Tool: "swipe", From: key, To: still}, {Tool: "drag", From: key, To: still}} {
+		if i > 0 {
+			answer(t, g, AllowOnce, func(n NeedView) { card.Store(n) })
+		}
+		if res := s.Act(ctx, Call{}, act); res.IsError() || res.Status == StatusBlocked {
+			t.Fatalf("asked keypad %s: %+v", act.Tool, res)
+		}
+		n, _ := card.Load().(NeedView)
+		if n.Title != capitalize(act.Tool)+" “"+secretKey+"”?" || !n.Target.Empty() || n.Point != (screen.Point{}) || n.To != (screen.Point{}) || len(n.Path) > 0 {
+			t.Errorf("the card of a %s names or shows the key: %+v", act.Tool, n)
+		}
 	}
 	for _, st := range taskSteps(g, s) {
-		if st.Tool == "phone_tap" && (strings.Contains(st.Text, "“8”") || !st.Target.Empty() || st.Point != (screen.Point{})) {
+		if st.Tool != "phone_launch" && (strings.Contains(st.Args, `"x"`) || strings.Contains(st.Text, "475") || strings.Contains(st.Text, "“8”") || !st.Target.Empty() || st.Point != (screen.Point{})) {
 			t.Errorf("the step names or shows the key: %+v", st)
 		}
 	}
@@ -383,7 +389,7 @@ func TestKeypadTapCardSaysNoKey(t *testing.T) {
 			}
 		}
 	}
-	if approvals != 1 {
+	if approvals != 3 {
 		t.Errorf("%d approvals", approvals)
 	}
 }
