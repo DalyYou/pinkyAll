@@ -165,6 +165,90 @@ func TestViewerGetsVP8Pictures(t *testing.T) {
 	}
 }
 
+// VP8's PTS is an RTP timestamp, which can jump relative to the wall clock
+// that lagMeter compares it against. A jump must not freeze the mirror.
+func TestViewerVP8SurvivesPTSJump(t *testing.T) {
+	st := &fakeStream{ch: make(chan driver.Packet, 8), keys: make(chan struct{}, 8), codec: driver.VP8}
+	s, hs := newTestServer(t, fakeSource{st: st})
+	ws := dial(t, hs, hs.URL)
+	websocket.JSON.Send(ws, hello{Token: s.Token()})
+
+	if m := receive(t, ws); m.Type != "devices" || m.Device != "p1" {
+		t.Fatalf("got %+v, want the one device online", m)
+	}
+	now := time.Duration(time.Now().UnixNano())
+	key := vp8KeyFrame(1280, 720)
+	delta := []byte{0x11, 0x00, 0x00}
+	st.ch <- driver.Packet{Data: key, KeyFrame: true, PTS: now}
+	st.ch <- driver.Packet{Data: delta, PTS: now + 10*time.Second}
+	st.ch <- driver.Packet{Data: delta, PTS: now + 20*time.Second}
+
+	if m := receive(t, ws); m.Type != "config" || m.Codec != "vp8" {
+		t.Fatalf("got %+v, want vp8 config", m)
+	}
+	for range 3 {
+		var b []byte
+		if err := websocket.Message.Receive(ws, &b); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// While it waits for a key frame, the pump keeps asking for one, so a lost
+// request cannot leave the mirror frozen on old pictures.
+func TestViewerKeepsAskingForKeyFrame(t *testing.T) {
+	st := &fakeStream{ch: make(chan driver.Packet, 16), keys: make(chan struct{}, 16)}
+	s, hs := newTestServer(t, fakeSource{st: st})
+	ws := dial(t, hs, hs.URL)
+	websocket.JSON.Send(ws, hello{Token: s.Token()})
+
+	if m := receive(t, ws); m.Type != "devices" || m.Device != "p1" {
+		t.Fatalf("got %+v, want the one device online", m)
+	}
+	sps, pps := unhex(t, h264SPSHex), unhex(t, h264PPSHex)
+	start := time.Now()
+	now := time.Duration(start.UnixNano())
+	pts := func() time.Duration { return now + time.Duration(time.Since(start)) }
+	st.ch <- driver.Packet{Data: annexB(sps, pps), Config: true, PTS: pts()}
+
+	stop, done := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	finish := func() { once.Do(func() { close(stop) }); <-done }
+	go func() {
+		defer close(done)
+		for {
+			select {
+			case <-stop:
+				return
+			case st.ch <- driver.Packet{Data: annexB([]byte{0x41, 0x01}), PTS: pts()}:
+				time.Sleep(100 * time.Millisecond)
+			}
+		}
+	}()
+	defer finish()
+
+	for range 3 {
+		select {
+		case <-st.keys:
+		case <-time.After(2 * time.Second):
+			t.Fatal("the pump stopped asking for a key frame")
+		}
+	}
+	finish()
+	st.ch <- driver.Packet{Data: annexB([]byte{0x65, 0x02}), KeyFrame: true, PTS: pts()}
+
+	if m := receive(t, ws); m.Type != "config" || m.Codec != "avc1.64001E" {
+		t.Fatalf("got %+v, want the configuration", m)
+	}
+	var b []byte
+	if err := websocket.Message.Receive(ws, &b); err != nil {
+		t.Fatal(err)
+	}
+	if b[frameHeader+4] != 0x65 {
+		t.Fatalf("after the retries got NAL %x first, want the key frame", b[frameHeader+4])
+	}
+}
+
 func TestViewerNeedsToken(t *testing.T) {
 	_, hs := newTestServer(t, fakeSource{st: &fakeStream{ch: make(chan driver.Packet)}})
 	ws := dial(t, hs, hs.URL)
@@ -216,6 +300,14 @@ func TestViewerGetsPictures(t *testing.T) {
 	}
 	if w := s.Watchers(); len(w) != 1 || w[0] != (Watcher{Device: "p1"}) {
 		t.Errorf("Watchers() = %+v, want one watching p1", w)
+	}
+
+	// Drain the pump's initial request for a key frame, so the one below is
+	// specifically its answer to the page's message.
+	select {
+	case <-st.keys:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the pump did not ask for the first key frame")
 	}
 
 	// The page asks for a key frame after a decoding error: the phone is

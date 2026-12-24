@@ -4974,7 +4974,7 @@
       }
     }
   },
-  "gwAfterStopAccess": "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask again until {time}.",
+  "gwAfterStopAccess": "Allowing restores {agent}’s access to this device, including in other conversations. If you deny, {agent} cannot ask again until {time}.",
   "@gwAfterStopAccess": {
     "description": "After Stop card explaining which conversations regain access, and until when a no keeps the agent from asking again: after that time it may ask once more, and is never let in without a yes.",
     "placeholders": {

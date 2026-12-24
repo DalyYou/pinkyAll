@@ -14755,7 +14755,7 @@ func (msgs Messages) GwAfterStopAll(when string, agent string, task string) stri
 	return Catalog.Format(msgs.locale, "gwAfterStopAll", map[string]any{"when": when, "agent": agent, "task": task})
 }
 
-// GwAfterStopAccess says "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask…"
+// GwAfterStopAccess says "Allowing restores {agent}’s access to this device, including in other conversations. If you deny, {agent} cannot as…"
 // in the language the app shows.
 //
 // After Stop card explaining which conversations regain access, and until
@@ -14765,7 +14765,7 @@ func GwAfterStopAccess(agent string, time_ string) string {
 	return In(i18n.Locale()).GwAfterStopAccess(agent, time_)
 }
 
-// GwAfterStopAccess says "Allowing restores {agent}’s access to this phone, including in other conversations. If you deny, {agent} cannot ask…"
+// GwAfterStopAccess says "Allowing restores {agent}’s access to this device, including in other conversations. If you deny, {agent} cannot as…"
 // in the language of msgs.
 //
 // After Stop card explaining which conversations regain access, and until

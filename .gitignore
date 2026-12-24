@@ -43,3 +43,4 @@ android/standalone/local.properties
 .vscode/
 
 mydocs/
+cmd/pinky/resources/windows-amd64/

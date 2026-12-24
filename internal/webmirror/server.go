@@ -489,6 +489,10 @@ const (
 	// maxLag is how far the pictures sent may fall behind the phone before
 	// the viewer skips to the next key frame.
 	maxLag = 1500 * time.Millisecond
+	// keyFrameRetry bounds how often the pump asks for a key frame while it
+	// waits for one. A single request can be lost or answered before the
+	// browser is ready, so the pump keeps asking until a key frame arrives.
+	keyFrameRetry = 500 * time.Millisecond
 	// statusEvery is how often a page that can use the phone hears of its
 	// state.
 	statusEvery = time.Second
@@ -611,6 +615,15 @@ func (s *Server) pump(ctx context.Context, ws *websocket.Conn, st driver.Stream,
 	conv := &converter{codec: st.Codec()}
 	needKey := true
 	var lag lagMeter
+	var frames int
+	var lastAsk time.Time
+	askKey := func(force bool) {
+		if !force && time.Since(lastAsk) < keyFrameRetry {
+			return
+		}
+		lastAsk = time.Now()
+		requestKeyFrame(st)
+	}
 	// The phone's state, for a page that can use it: it shows when the
 	// person's input paused an agent's task.
 	var status string
@@ -620,6 +633,9 @@ func (s *Server) pump(ctx context.Context, ws *websocket.Conn, st driver.Stream,
 		defer t.Stop()
 		tick = t.C
 	}
+	defer func() {
+		s.log.Debug("web mirror: stream ended", "device", device, "codec", conv.codec, "frames", frames)
+	}()
 	for {
 		select {
 		case <-ctx.Done():
@@ -633,9 +649,11 @@ func (s *Server) pump(ctx context.Context, ws *websocket.Conn, st driver.Stream,
 			}
 		case <-keyFrames:
 			// The page could not decode a picture: start again at a key
-			// frame.
+			// frame, and keep asking until one arrives.
 			needKey = true
-			requestKeyFrame(st)
+			lag = lagMeter{}
+			askKey(true)
+			s.log.Debug("web mirror: page asked for a key frame", "device", device)
 		case p, ok := <-st.Packets():
 			if !ok {
 				return nil
@@ -656,25 +674,36 @@ func (s *Server) pump(ctx context.Context, ws *websocket.Conn, st driver.Stream,
 					return err
 				}
 				needKey = true
+				s.log.Debug("web mirror: sent config", "device", device, "codec", cfg.Codec,
+					"width", cfg.Width, "height", cfg.Height)
 			}
 			if chunk == nil {
 				continue
 			}
-			behind := lag.behind(p.PTS, time.Now()) > maxLag
+			// VP8's PTS is an RTP timestamp, which can jump relative to the
+			// wall clock that lagMeter compares it against. The gateway viewer
+			// and the page already recover from a backlog by asking for a key
+			// frame, so skip the lag gate there rather than freezing on a jump.
+			behind := conv.codec != driver.VP8 && lag.behind(p.PTS, time.Now()) > maxLag
 			if needKey || behind {
 				if !p.KeyFrame || behind {
-					if !needKey {
-						requestKeyFrame(st)
-					}
+					askKey(false)
 					needKey = true
+					if behind {
+						s.log.Debug("web mirror: fell behind, waiting for a key frame", "device", device)
+					}
 					continue
 				}
 				needKey = false
+				// Align the lag baseline to the key frame we resume from, so a
+				// one-off PTS jump cannot latch l.min and freeze the stream.
+				lag = lagMeter{}
 			}
 			ws.SetWriteDeadline(time.Now().Add(writeTimeout))
 			if err := websocket.Message.Send(ws, frameMessage(p, chunk)); err != nil {
 				return err
 			}
+			frames++
 		}
 	}
 }

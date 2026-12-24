@@ -282,8 +282,11 @@ function showPhones(list, current) {
   const cur = list.find((d) => d.id === current);
   nameEl.textContent = cur ? cur.name : "";
   if (cur) document.title = cur.name + " · Pinky";
-  // The screen's corners, as Pinky's window draws them (ui/bezel.go).
-  corner = !cur || cur.platform !== "ios" ? 0.137 : (cur.model || "").startsWith("iPad") ? 0.045 : 0.15;
+  // The screen's corners, as Pinky's window draws them (ui/bezel.go): a
+  // Windows PC is a plain monitor with square corners, not a phone's shell.
+  corner = cur && cur.platform === "windows" ? 0
+    : !cur || cur.platform !== "ios" ? 0.137
+    : (cur.model || "").startsWith("iPad") ? 0.045 : 0.15;
   phones.innerHTML = "";
   for (const d of list) {
     const o = document.createElement("option");
@@ -318,12 +321,12 @@ function layout() {
   if (h > availH) { h = availH; w = h * aspect; }
   const pad = Math.max(5, Math.round(Math.min(w, h) * 0.028));
   const sw = Math.max(1, Math.floor(w - 2 * pad)), sh = Math.max(1, Math.floor(sw / aspect));
-  const inner = Math.max(4, Math.min(sw, sh) * corner);
+  const inner = corner === 0 ? 0 : Math.max(4, Math.min(sw, sh) * corner);
   canvas.style.width = sw + "px";
   canvas.style.height = sh + "px";
   canvas.style.borderRadius = inner + "px";
   phoneEl.style.padding = pad + "px";
-  phoneEl.style.borderRadius = (inner + pad - 1) + "px";
+  phoneEl.style.borderRadius = corner === 0 ? "0px" : (inner + pad - 1) + "px";
 }
 new ResizeObserver(layout).observe(stage);
 
