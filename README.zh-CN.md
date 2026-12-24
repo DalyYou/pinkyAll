@@ -7,7 +7,7 @@
 
 Pinky 让任何 Agent（Claude Code、Claude Desktop、Codex、Cursor，或者一段脚本）通过 MCP 操作真实的 iPhone 或 Android 手机。你在电脑上看着它干活，有风险的步骤由你批准，随时可以接管，事后还能回看。Pinky 也能用你选的 AI 模型自己完成任务：在电脑上交给它，或者直接在手机上的 Pinky 应用里让它做，完全不用电脑。不管任务由谁来做，审批都由 Pinky 的网关执行，不靠给 Agent 的指令。
 
-- **全平台**：一个应用，macOS（Apple 芯片和 Intel）、Windows、Linux 都能用。能操作 Android 手机（Android 10 到 17）和 iOS 16 及以上的 iPhone。iOS 27 及以上可以什么都不装，也可以选用 iPhone 上的 Pinky；iOS 17.4 到 26 要在装有 Xcode 的 Mac 上装一次 iPhone 上的 Pinky（已在 iOS 27 手机、更低版本的手机和模拟器上试过）。iOS 16 到 17.3 通过 USB 使用 WebDriverAgent，设置时需要 Xcode（[详情](#手机)）。
+- **全平台**：一个应用，macOS（Apple 芯片和 Intel）、Windows、Linux 都能用。能操作 Android 手机（Android 10 到 17）和 iOS 16 及以上的 iPhone。iOS 27 及以上可以什么都不装，也可以选用 iPhone 上的 Pinky；iOS 17.4 到 26 要在装有 Xcode 的 Mac 上装一次 iPhone 上的 Pinky（已在 iOS 27 手机、更低版本的手机和模拟器上试过）。iOS 16 到 17.3 通过 USB 使用 WebDriverAgent，设置时需要 Xcode（[详情](#手机)）。在同一个局域网里，还能操作[远端 Windows 电脑](#远端-windows-电脑)或[另一台电脑上转发的 iPhone](#通过另一台电脑上的-wda-连接-iphone)。
 - **小巧原生**：窗口由 [MyGo](https://github.com/egoist/mygo) 在 GPU 上绘制，没有 Electron，也没有 webview：安装包 16–22 MB，在 Mac 上空闲时内存约 70 MB，CPU 0%。
 - **任何 Agent，一键接入**：在「设置 › 智能体」里点一下就能接入 Claude Code、Claude Desktop、Codex、Cursor 等；任何支持 MCP 的 Agent 都能用，在同一台电脑上或者通过 HTTP 都行。
 - **手机上的 Pinky，不用电脑也能做事**：Android 和 iPhone 上的 Pinky 应用能用你选的模型自己完成任务，DeepSeek、通义千问、Kimi、智谱 GLM、Claude、GPT、Gemini 都行，也可以用 Ollama 或 LM Studio 里的本地模型。打字或说出任务，或者把内容分享给它都可以；在 Android 上，还能用悬浮按钮或电源键问它屏幕上的内容，让它在隐藏的后台屏幕上干活，你照常用手机（[怎么设置](#pinky-on-the-phone)）。
@@ -153,6 +153,29 @@ iOS 17.4 到 26 的 iPhone 通过手机上一个运行 WebDriverAgent 的应用�
 
 用 USB 连接 iPhone。iOS 16 上，在装有 Xcode 的 Mac 上打开「添加手机 › iPhone」，点击「安装 iPhone 上的 Pinky」。Pinky 会用你的 Apple 开发团队构建、签名并安装 Pinky 助手。iOS 17.0 到 17.3 上，先在 Xcode 的测试方案中设置 `USE_IP=127.0.0.1`，再启动已签名的 WebDriverAgentRunner 测试；否则，同一 Wi-Fi 上的其他人可能连接 WebDriverAgent 的控制和屏幕端口。使用 Pinky 时保持测试运行，用完后在 Xcode 中停止测试。iOS 17.0 到 17.3 尚未在真机上验证。[设置与验证方法](docs/notes/ios.md#iphones-on-ios-16-to-173)。
 
+#### 通过另一台电脑上的 WDA 连接 iPhone
+
+iPhone 不一定要插在运行 Pinky 的这台电脑上。当它插在另一台机器上、那台机器已经运行 WebDriverAgent 并转发了端口时，Pinky 可以当作普通的 HTTP 客户端来操作它：这台电脑上不需要 `usbmuxd`、隧道或 Xcode 签名，这台电脑和 iPhone 上都不用安装任何东西。在「添加设备」里点「通过另一台电脑上的 WDA 连接 iPhone」，填两个地址：
+
+- **WebDriverAgent 地址**：WDA 的 HTTP 基址，例如 `http://192.168.2.101:8100`。
+- **MJPEG 同屏地址**：实时画面流，例如 `http://192.168.2.101:9100`。
+
+一台机器可以用不同的端口对转发多台 iPhone；Pinky 把这些地址对保存在数据文件夹里的 `ios-wda.json`，重启后仍会回来，点「移除这台手机」就彻底删掉。设备列表显示 WDA 报告的名称加上地址的主机和端口，例如 `iPhone (192.168.2.101:8100)`，并把连接标为远程，多台设备也能区分开。
+
+实时画面、点按、滑动、输入、主屏幕键、按 bundle id 启动 App 和截图都照常可用，风险操作仍会先问你。用这种方式添加的设备无法使用应用列表、安装或停止 App、应用日志和手机文件。两个地址都是明文 HTTP、没有认证：请只在可信网络中使用，因为能连到转发端口的人都能操作这台 iPhone，点按和画面数据也是不加密传输的（[详情](docs/notes/ios.md#connecting-an-iphone-through-webdriveragent-on-another-computer-2026-12-22)）。
+
+#### 远端 Windows 电脑
+
+Pinky 还能通过你在那台电脑上运行的 Python 服务，镜像并操作同一局域网里的 Windows 电脑，运行 Pinky 的这台电脑不用额外安装任何东西。在「添加设备」里点「添加远端 Windows 电脑」（Android 和 iPhone 卡片下方的链接），填写：
+
+- **控制地址（主机:端口）** 和 **Token**：远端电脑上 `server.py` 的地址与令牌，例如 `192.168.2.101:5000`。
+- **信令地址（WebRTC 同屏与操作）**：`signaling_server.py` 的地址，例如 `http://192.168.2.101:8080`，用于 WebRTC 画面和鼠标、键盘、文字输入；信令 token 留空则复用控制 token。
+- **MJPEG 同屏地址（可选回退）**：`http://192.168.2.101:9100`，仅在不使用信令地址时需要。
+
+在远端 Windows 电脑上装好 `winapp`（微软的 Windows App Development CLI，`winget install Microsoft.winappcli`）和 `windows_remote/requirements-webrtc.txt` 里的 Python 依赖，再启动 `server.py`、`signaling_server.py` 和 `screen_agent.py`（[具体命令](docs/notes/windows.md#preparing-the-remote-windows-pc)）。Pinky 会向这台电脑问一次主机名，保存为 `主机名 (主机:端口)` 写进 `win-remote.json`，重启后仍会回来，多台电脑也能区分；点「移除」就删掉，按同样步骤可以再加回来。
+
+屏幕共享、左/右/中键点击、滚轮与触控板滚动、输入、按键、启动程序和截图都照常可用，风险操作仍会先问你；还可以在画面下方 ⋯ 菜单里调整镜像分辨率。应用列表、安装 App、日志和文件不可用，WebRTC 录屏会跳过（它的 VP8 视频不是 H.264/HEVC），但步骤截图照常可用。设备列表按 **Android → iOS → Windows** 分组，UI 把整组设备统一称为「设备」。`server.py` 用共享 token 在明文 TCP 上执行任意 shell 命令，信令和 MJPEG 串流也是明文 HTTP：请只在可信内网使用、设置足够强的 token，并保持网关审批开启（[详情](docs/notes/windows.md)）。
+
 ### 3. 把 Pinky 接入你的 Agent
 
 在 Pinky 里打开「设置 › 智能体」，点你的 Agent 旁边的「接入」。Pinky 会在你的电脑上找到 Claude Code、Claude Desktop、Codex、Cursor、VS Code、Copilot CLI、Windsurf（Devin Desktop）和 Gemini CLI，并用应用自身的路径把自己加进 Agent 的 MCP 服务器：Agent 有自己的命令时用它的命令（比如 `claude mcp add`），否则写进它的设置文件，写之前先备份一份，而且只改 Pinky 那一项。它还会把 Pinky 的 Agent 指南 [SKILL.md](docs/SKILL.md) 装到 Agent 读取技能的位置，并让它保持最新：Pinky 更新后，会把装好的指南改写成新版本的内容。在接入 Agent 之前，Pinky 侧栏里会有一张卡片，帮你接入，或者告诉你去哪里获取 Agent。
@@ -209,6 +232,8 @@ iOS 17.4 到 26 的 iPhone 通过手机上一个运行 WebDriverAgent 的应用�
 - **移除手机**：手机 ⋯ 菜单里的「移除这台手机…」（手机离线时它的页面上、「所有手机」里它的卡片上、侧栏里它的右键菜单和「设置 › 手机」里也有）会把它从列表里去掉，并删除它保存的 PIN 码和设置。它的任务、截图和录屏会留在「活动」里，除非你勾选把它们也删掉；正在这台手机上运行的任务会停止。插着线的手机只要一直插着，就不会回到列表里；拔掉再插上即可加回来。通过 Wi-Fi 连接的手机会断开，并且不再出现在列表里，即使 adb 自己又连上了它；要加回来，就在「添加手机」里重新配对或用「按 IP 地址连接」，或者插上线。插着线时被移除的 iPhone 或 iPad，要拔掉再插上才会回到列表里；没插线、通过 Wi-Fi 连接时被移除的，一插上线就会回来。Pinky 不会解除手机和电脑的配对：它的 USB 调试或无线调试配对，以及 iPhone 的信任，都会留给其他应用使用（[详情](docs/notes/gateway.md#removing-a-phone)）。
 - **暂停手机**：手机 ⋯ 菜单里的「暂停连接」（侧栏里它的右键菜单和「所有手机」里它的卡片上也有）会把手机留在 Pinky 里，但停止它的屏幕串流和 Pinky 与它的连接：iPhone 的隧道和 WebDriverAgent，Android 手机的 scrcpy 和与手机上的 Pinky 的连接。手机上正在运行的任务会结束，智能体会被告知它已暂停，Pinky 也不会再通过 Wi-Fi 重新连接它。重启 Pinky 后它仍然是暂停状态。在它的页面上点「恢复」，或在右键菜单里选「恢复连接」，或者用数据线连上，就能恢复。插着线时暂停的手机会一直暂停，直到你拔掉再插上，这样给充电中的手机暂停就不会马上自己恢复。手机页面顶部会显示手机是否正在向 Pinky 串流屏幕；iPhone 在你最后一次查看或操作 30 秒后停止串流。没有任务在运行的 iPhone，在「所有手机」里显示的是最后一帧画面而不是实时画面，并标着「非实时画面」（打开它的页面就能看实时画面），所以 Pinky 停在这一页也不会让 iPhone 一直亮屏或保持屏幕共享（[详情](docs/notes/gateway.md#pausing-a-phone)）。
 - **离开电脑时处理审批**：网页投屏通过 Tailscale 提供后（「设置 › 手机 › 网页投屏」），打开「在浏览器中处理审批」，点「添加手机」旁的「生成链接」，在你自己的手机上打开这个链接。手机会为这台电脑创建一个通行密钥并显示一串数字；「设置」里显示同样的数字时，选好这个浏览器在哪台手机上，再点「允许」。Agent 使用那台手机时以及用完后的 30 秒内，它上面的网页不能回答任何审批，因为操作手机的一方也能点「允许」。之后网页会列出等你处理的步骤，附带截图和 Agent 想点的位置，在网页上「允许」或「拒绝」要点两次，第二次会要求用面容 ID、指纹或手机密码确认。网页只能对付款、发送或 Agent 的提问回答「允许」（只算这一步）或「拒绝」；新 Agent、被屏蔽的 App 和交接仍在 Pinky 窗口里处理。60 秒内没有回答仍然算拒绝，电脑和手机上谁先回答就以谁为准。Pinky 退出后会忘记你添加的手机（[详情](docs/notes/remote-approvals.md)）。已用模拟手机试过，还没在 iPhone 的 Safari 上试过。
+- **设备按平台分组**：因为可以加入远端 Windows 电脑，Pinky 把整组设备统一称为「设备」而不是「手机」。侧栏、「所有设备」、「设置」和菜单栏 flyout 里按 **Android → iOS → Windows** 的顺序分组：iPhone 和 iPad 都在 iOS 组，虚拟设备归入对应平台，空组不显示，只有一个平台时仍显示组标题。手机专属的文案（Android/iPhone 设置、虚拟手机、PIN、Wi-Fi、重启）仍说「手机」，网页投屏的浏览器页面也统一为「设备画面 · Pinky」。
+- **同一局域网内的远端设备**：[通过另一台电脑上的 WDA 连接的 iPhone](#通过另一台电脑上的-wda-连接-iphone) 或[远端 Windows 电脑](#远端-windows-电脑)，和插在这台电脑上的手机一样走同一套网关、审批、规则和历史记录。两者都用不了应用列表、安装 App、日志和文件；Windows 电脑还不支持 Agent 的拖动和 WebRTC 录屏，但步骤截图照常可用。它们的地址和 token 都是不加密的，请只在可信内网中使用。
 
 ### 不在家里的手机
 

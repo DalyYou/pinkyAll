@@ -8,7 +8,7 @@
 
 Pinky を使うと、どんなエージェント（Claude Code、Claude Desktop、Codex、Cursor、またはスクリプト）でも、MCP 経由で本物の iPhone や Android スマートフォンを操作できます。その間、あなたはコンピューターで様子を見て、危険な操作を承認し、操作を引き継ぎ、何が起きたかを振り返れます。承認は、エージェントへの指示ではなく、Pinky のゲートウェイが強制します。
 
-- **すべてのプラットフォームに対応。** macOS（Apple silicon と Intel）、Windows、Linux 向けのアプリは 1 つです。Android スマートフォン（Android 10〜17）と、iOS 17.4 以降の iPhone を操作できます：iOS 27 以降では何もインストールする必要がなく、iOS 17.4〜26 では Xcode から一度だけヘルパーをインストールします。ヘルパーは iOS 27 でも選べます（iOS 27 とシミュレーターでは試していますが、27 未満の実機ではまだ試していません。[詳細](#スマートフォン)）。
+- **すべてのプラットフォームに対応。** macOS（Apple silicon と Intel）、Windows、Linux 向けのアプリは 1 つです。Android スマートフォン（Android 10〜17）と、iOS 17.4 以降の iPhone を操作できます：iOS 27 以降では何もインストールする必要がなく、iOS 17.4〜26 では Xcode から一度だけヘルパーをインストールします。ヘルパーは iOS 27 でも選べます（iOS 27 とシミュレーターでは試していますが、27 未満の実機ではまだ試していません。[詳細](#スマートフォン)）。同じ LAN 内では、[別のコンピューターのリモート Windows PC](#リモート-windows-pc) や [別のコンピューター上の WDA 経由で iPhone を接続する](#別のコンピューター上の-wda-経由で-iphone-を接続する) も操作できます。
 - **小さくてネイティブ。** ウィンドウは [MyGo](https://github.com/egoist/mygo) が GPU で描画し、Electron も Web ビューも使いません：ダウンロードは 16〜22 MB で、Mac ではアイドル時のメモリが約 70 MB、CPU は 0% です。
 - **どんなエージェントもワンクリック。** 「設定 › エージェント」で Claude Code、Claude Desktop、Codex、Cursor などを接続でき、MCP サーバーを使えるエージェントなら、同じコンピューターでも HTTP 経由でも動きます。
 - **ロックされたスマートフォン？ コンピューターから解除できます。** スマートフォンの PIN を一度 Pinky に保存すれば、そのあとは解除のたびに Touch ID、Windows Hello、キーリングのパスワードで確認するだけです。エージェントが PIN を見ることはありません。
@@ -140,6 +140,29 @@ Pinky がスマートフォンを開いている間や、ケーブルと Wi-Fi �
 
 iOS 27 未満では、iPhone はスマートフォン上のヘルパーアプリを通してしか、コンピューターからのタップや入力を受け付けません：それが WebDriverAgent で、Apple ID を使って Xcode から一度ビルドしてインストールします（[方法](docs/notes/ios.md#installing-pinky-on-the-iphone)）。無料の Apple ID では 7 日ごとにインストールし直す必要があります：その 2 日前になると、スマートフォンのページと「チェック」が知らせてくれます。期限が切れると、スマートフォンはセットアップが必要と表示され、その理由が示されます（[インストールし直す方法](docs/notes/ios.md#when-the-signature-of-pinky-on-the-iphone-runs-out)）。iOS 27 未満の iPhone ではまだ試していません。ヘルパーがないと、Pinky にできるのは画面の表示と読み取り（Mac のみ）とアプリを開くことだけで、タップ、スワイプ、入力はできません。iOS 17.3 以前には対応していません。
 
+#### 別のコンピューター上の WDA 経由で iPhone を接続する
+
+iPhone は、Pinky を動かしているコンピューターに USB でつなぐ必要はありません。別のマシンにつながれ、そこで WebDriverAgent が動いていてポートが転送されていれば、Pinky は普通の HTTP クライアントとして操作できます：このコンピューターに `usbmuxd`、トンネル、Xcode の署名は不要で、このコンピューターにも iPhone にも何もインストールしません。「デバイスを追加」で **別のコンピューター上の WDA 経由で iPhone を接続する** をクリックし、2 つの URL を入力します：
+
+- **WebDriverAgent アドレス**：WDA の HTTP ベース、例 `http://192.168.2.101:8100`。
+- **MJPEG 画面アドレス**：ライブ画面のストリーム、例 `http://192.168.2.101:9100`。
+
+1 台のマシンから複数の iPhone をそれぞれ別のポートの組で転送でき、Pinky はその組をデータフォルダーの `ios-wda.json` に保存するので再起動後も戻ってきます。**このスマホを削除** で完全に消せます。一覧には WDA が報告した名前とアドレスのホスト・ポート（例 `iPhone (192.168.2.101:8100)`）が表示され、接続はリモートとして示されるので、複数のデバイスを見分けられます。
+
+ライブ画面、タップ、スワイプ、入力、ホームボタン、bundle id でのアプリ起動、スクリーンショットはこれまでどおり使え、危険な操作はやはり先にあなたに確認します。この方法で追加したデバイスでは、アプリ一覧、アプリのインストールや停止、アプリログ、スマートフォンのファイルは使えません。アドレスは認証のない平文 HTTP なので、信頼できるネットワークだけで使ってください：転送されたポートに届く人なら誰でも iPhone を操作でき、タップや画面データも暗号化されずに送られます（[詳細](docs/notes/ios.md#connecting-an-iphone-through-webdriveragent-on-another-computer-2026-12-22)）。
+
+#### リモート Windows PC
+
+Pinky は、その PC で動かす Python サービス経由で、同じ LAN 内の Windows PC をミラー表示して操作することもできます。Pinky を動かしているコンピューターに追加のインストールは不要です。「デバイスを追加」で **リモート Windows PC を追加**（Android と iPhone のタイルの下のリンク）をクリックし、以下を入力します：
+
+- **制御アドレス（ホスト:ポート）** と **Token**：リモート PC の `server.py` のアドレスとトークン、例 `192.168.2.101:5000`。
+- **シグナリング URL（WebRTC 画面と操作）**：`signaling_server.py` のアドレス、例 `http://192.168.2.101:8080`。WebRTC の画面とマウス・キーボード・テキスト入力に使います。シグナリング token は空欄なら制御 token を使います。
+- **MJPEG 画面 URL（任意のフォールバック）**：`http://192.168.2.101:9100`。シグナリング URL を使わない場合のみ必要です。
+
+リモート Windows PC に `winapp`（Microsoft の Windows App Development CLI、`winget install Microsoft.winappcli`）と `windows_remote/requirements-webrtc.txt` の Python 依存をインストールし、`server.py`、`signaling_server.py`、`screen_agent.py` を起動します（[正確なコマンド](docs/notes/windows.md#preparing-the-remote-windows-pc)）。Pinky は一度だけ PC にホスト名を尋ね、`ホスト名 (ホスト:ポート)` として `win-remote.json` に保存するので、再起動後も戻ってきて複数の PC を見分けられます。**削除** で消せ、同じ手順で追加し直せます。
+
+画面共有、左・右・中クリック、マウスホイールとトラックパッドのスクロール、入力、キー、アプリ起動、スクリーンショットはこれまでどおり使え、危険な操作は先にあなたに確認します。画面下の ⋯ メニューからミラーの解像度を変えられます。アプリ一覧、アプリのインストール、ログ、ファイルは使えず、WebRTC の録画はスキップされます（VP8 映像は H.264/HEVC ではないため）が、ステップのスクリーンショットは残ります。一覧は **Android → iOS → Windows** の順にプラットフォーム別にグループ化され、UI はまとめて「デバイス」と呼びます。`server.py` は平文 TCP で共有トークンを使って任意の shell コマンドを実行し、シグナリングと MJPEG も平文 HTTP です：信頼できる LAN だけで、強いトークンを使い、ゲートウェイの承認をオンにしたまま使ってください（[詳細](docs/notes/windows.md)）。
+
 ### 3. エージェントに Pinky を追加する
 
 Pinky で **設定 › エージェント** を開き、使っているエージェントの横の **接続** をクリックします。Pinky は、コンピューター上の Claude Code、Claude Desktop、Codex、Cursor、VS Code、Copilot CLI、Windsurf（Devin Desktop）、Gemini CLI を見つけ、アプリ自身のパスでエージェントの MCP サーバーに自分を追加します：`claude mcp add` のようにエージェント独自のコマンドがあればそれを使い、なければ設定ファイルに書き込みます。設定ファイルは先にコピーし、Pinky の項目だけを変更します。また、エージェントがスキルを読む場所に、Pinky のエージェント用ガイド [SKILL.md](docs/SKILL.md) もインストールします。エージェントが接続されるまでは、Pinky のサイドバーのカードが接続を提案するか、エージェントの入手先を伝えます。
@@ -183,6 +206,8 @@ Pinky で **設定 › エージェント** を開き、使っているエージ
 - **ロックされたスマートフォン：** Pinky がスマートフォンを起こしたままにすることはありません。手順の前に画面を点灯します。スマートフォンの PIN を「設定 › スマホ」に保存すると、Touch ID でコンピューターからロックを解除できます。エージェントが PIN を見ることはありません。Android では、AOSP 風のロック画面（Mi 10 Pro の LineageOS、Android 10、16、17 のエミュレーター）で確認しています。Xiaomi、Samsung、OPPO、OnePlus、vivo、Honor、Huawei のロック画面は、それらについてわかっていることから作ったテストでしかカバーしておらず、Pinky が PIN パッドを確信をもって読み取れない場合は何も入力しません（[詳細](docs/notes/integration.md#unlocking-other-android-phones)）。
 - **ファイル：** Android では、エージェントはスマートフォンの Pinky フォルダー（`/sdcard/Pinky`。スマートフォン上でエージェントが届く唯一の場所です）とコンピューター上のフォルダーの間でファイルをコピーします。スマートフォンへのコピーは先にあなたに確認します。そこにコピーした画像はスマートフォンのギャラリーや写真の選択画面に表示されるので、エージェントはそれをチャットアプリで添付できます。別のコンピューターのエージェントはそのフォルダーに届かないので、まず Pinky にファイルを送ります：小さなファイルは呼び出しの中で、大きなファイルは Pinky が渡す 1 回限りのリンクに送ります。そのあと、ファイルをスマートフォンにコピーするときは、いつもどおりあなたに確認します（[詳細](docs/mcp.md#uploading-a-file)）。iPhone では使えません。
 - **スマートフォンの削除：** スマートフォンの ⋯ メニュー（オフラインのときはそのページ、「すべてのスマホ」のタイル、サイドバーの右クリックメニュー、「設定 › スマホ」にもあります）の **このスマホを削除…** で、スマートフォンを一覧から外し、保存した PIN と設定を削除します。そのタスク、スクリーンショット、録画は、それらも削除するチェックを入れない限り「アクティビティ」に残り、そのスマートフォンで実行中のタスクは止まります。ケーブルでつないだスマートフォンは、抜くまで、新しいスマートフォンとしてすぐに戻ってきます。Wi-Fi のスマートフォンは切断され、adb が自分でまた接続しても一覧から外れたままです。追加し直すには、「スマホを追加」でもう一度ペアリングするか、つないでください。Wi-Fi の iPhone や iPad は、つなぐまで一覧から外れたままです。Pinky はスマートフォンとコンピューターのペアリングを解除しません：USB デバッグやワイヤレスデバッグのペアリング、あるいは iPhone の信頼は、ほかのアプリのために残ります（[詳細](docs/notes/gateway.md#removing-a-phone)）。
+- **プラットフォーム別のグループ表示：** リモート Windows PC を Android や iOS のデバイスと一緒に追加できるため、Pinky はまとめて「デバイス」と呼びます。サイドバー、「すべてのデバイス」、「設定」、メニューバーのポップアップでは **Android → iOS → Windows** の順にグループ化され、iPhone と iPad はどちらも iOS グループ、仮想デバイスは対応するプラットフォームに入り、空のグループは省略されます。スマートフォン固有の文言（Android/iPhone の設定、仮想スマホ、PIN、Wi-Fi、再起動）はそのまま「スマホ」で、Web ミラーのブラウザーページは「デバイスの画面 · Pinky」に統一されています。
+- **同じ LAN 内のリモートデバイス：** [別のコンピューター上の WDA 経由で接続した iPhone](#別のコンピューター上の-wda-経由で-iphone-を接続する) や [リモート Windows PC](#リモート-windows-pc) も、このコンピューターに接続したスマートフォンと同じゲートウェイ、承認、ルール、履歴を通ります。どちらもアプリ一覧、アプリのインストール、ログ、ファイルは使えず、Windows PC ではさらにエージェントのドラッグと WebRTC 録画も使えません（ステップのスクリーンショットは残ります）。アドレスとトークンは暗号化されないため、信頼できる LAN だけで使ってください。
 
 ### 外出先のスマートフォン
 
@@ -367,7 +392,7 @@ docs/                         design, agent guide, MCP reference and notes
 - [外出先のスマートフォン](docs/away-from-home.md)
 - [Pinky の開発](docs/WORKING.md)
 - [利用統計、クラッシュレポート、フィードバック](docs/TELEMETRY.md)
-- ノート：[integration](docs/notes/integration.md)、[gateway](docs/notes/gateway.md)、[Android](docs/notes/android.md)、[companion](docs/notes/companion.md)、[iOS](docs/notes/ios.md)、[client](docs/notes/client.md)、[updates](docs/notes/updates.md)、[telemetry](docs/notes/telemetry.md)
+- ノート：[integration](docs/notes/integration.md)、[gateway](docs/notes/gateway.md)、[Android](docs/notes/android.md)、[companion](docs/notes/companion.md)、[iOS](docs/notes/ios.md)（[別のコンピューター上の WDA 経由で iPhone を接続する](docs/notes/ios.md#connecting-an-iphone-through-webdriveragent-on-another-computer-2026-12-22)）、[リモート Windows](docs/notes/windows.md)、[client](docs/notes/client.md)、[updates](docs/notes/updates.md)、[telemetry](docs/notes/telemetry.md)
 - [変更履歴](CHANGELOG.md)
 
 ## コミュニティ
