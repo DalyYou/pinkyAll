@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync"
@@ -467,6 +468,71 @@ func TestApprovalPanelKeysAreForOneApproval(t *testing.T) {
 		tt.Frame()
 		if !ta.panelKeys || !hasText(tt, "Delete a group?") {
 			t.Errorf("keys %v after moving to the next approval: %q", ta.panelKeys, tt.Texts())
+		}
+	})
+}
+
+// TestApprovalPanelPressIsForOneApproval checks that what the person began on
+// one approval in the floating panel never answers the next, which takes its
+// place when the first is answered elsewhere or runs out: a press held on a
+// button of any card, and an open More options menu.
+func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
+	t.Run("first connection", func(t *testing.T) {
+		ga := newGatewayApp(t, false)
+		for i, name := range []string{"Codex", "Stranger"} {
+			s := ga.w.Gateway.OpenSession(gateway.AgentInfo{Name: name, Client: name + " 1.0"})
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(func() { cancel(); s.Close() })
+			go s.Connect(ctx, gateway.ConnectRequest{Call: gateway.Call{Device: pixel}, Task: "Lunch"})
+			ga.waitFor(t, name, func() bool { return len(ga.approvals()) == i+1 })
+		}
+		w, h := ga.panelSize()
+		tt := mg.NewTester(ga.panelView, w, h)
+		tt.Frame()
+		first := ga.approvals()[0]
+		r, ok := tt.Find("Allow")
+		if !ok || first.Agent != "Codex" {
+			t.Fatalf("no card for Codex: %q", tt.Texts())
+		}
+		x, y := r.X+r.W/2, r.Y+r.H/2
+		tt.Move(x, y)
+		tt.Press(x, y)
+		if err := ga.w.Gateway.Decide(first.ID, gateway.Deny, ""); err != nil {
+			t.Fatal(err)
+		}
+		ga.waitFor(t, "the next card", func() bool { tt.Frame(); return hasText(tt, "Let Stranger use your phones?") })
+		tt.Release(x, y)
+		tt.Frame()
+		if len(ga.answered) != 0 {
+			t.Error("a press on Codex's Allow let Stranger in")
+		}
+		if err := tt.Click("Allow"); err != nil {
+			t.Fatal(err)
+		}
+		if len(ga.answered) != 1 {
+			t.Error("a click on Stranger's own Allow answered nothing")
+		}
+	})
+	t.Run("More options", func(t *testing.T) {
+		ta := newTestApp(t, fakeapi.ThreePhones)
+		ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+		w, h := ta.panelSize()
+		tt := mg.NewTester(ta.panelView, w, h)
+		tt.Frame()
+		if err := tt.Click(locales.NeedsMoreOptions()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		if !hasText(tt, locales.NeedsAllowTask()) {
+			t.Fatalf("no menu: %q", tt.Texts())
+		}
+		if err := ta.api.Decide(ta.approvals()[0].ID, gateway.Deny, ""); err != nil {
+			t.Fatal(err)
+		}
+		ta.waitFor(t, "the next card", func() bool { tt.Frame(); return hasText(tt, "Delete a group?") })
+		tt.Advance(time.Second)
+		if hasText(tt, locales.NeedsAllowTask()) {
+			t.Error("the menu opened on one approval stays open for the next")
 		}
 	})
 }

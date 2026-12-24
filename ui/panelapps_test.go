@@ -67,3 +67,39 @@ func TestPanelAppsPickerKeepsButtons(t *testing.T) {
 	}
 	_ = wait(t, done, "the agent")
 }
+
+// TestPanelAppsPickerKeys answers a first connection by the keyboard alone:
+// the list of apps is one stop of Tab, however many the phones have, and
+// the arrows move among them.
+func TestPanelAppsPickerKeys(t *testing.T) {
+	ga := newGatewayApp(t, false)
+	n := firstConnection(t, ga)
+	pickerApps(ga)
+	ga.agents.makeMaps()
+	ga.agents.choice[n.ID] = string(gateway.ScopeApps)
+	panel := mg.NewTester(ga.panelView, panelW, panelH)
+	ga.waitFor(t, "the list of apps", func() bool {
+		panel.SetSize(ga.panelSize())
+		panel.Frame()
+		return hasText(panel, "Weather")
+	})
+	if err := panel.Click(locales.SettingsAgentsAppsSearch()); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		key mg.Key
+		on  string
+	}{
+		{mg.KeyTab, "Calendar"},
+		{mg.KeyDown, "Chatter"},
+		{mg.KeySpace, "Chatter"},
+		{mg.KeyTab, locales.SettingsAgentsAppsChosen(1)},
+		{mg.KeyTab, locales.NeedsDeny()},
+	} {
+		panel.Key(0, step.key)
+		panel.Frame()
+		if !panel.Focused(step.on) {
+			t.Fatalf("key %v: the focus is not on %q", step.key, step.on)
+		}
+	}
+}

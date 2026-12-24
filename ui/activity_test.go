@@ -129,19 +129,9 @@ func (refusingDelete) DeleteTasks(context.Context, []string) error {
 // also after a read that failed, and stay when a task finishes. A search
 // starts at its newest tasks.
 func TestActivityShowsOlderTasks(t *testing.T) {
-	ta := newTestApp(t, fakeapi.OnePhone)
-	long := &longHistory{API: ta.api}
-	now := testNow()
 	const n = 450
-	for i := n; i > 0; i-- {
-		at := now.Add(-time.Duration(n-i+1) * time.Hour)
-		long.tasks = append(long.tasks, gateway.TaskView{ID: fmt.Sprint("long-", i), Title: fmt.Sprint("Errand ", i),
-			State: gateway.TaskDone, Started: at, Ended: at.Add(time.Minute)})
-	}
-	ta.app.api = long
-	ta.page = pageActivity
-	tt := mg.NewTester(ta.view, 1280, 820)
-	ta.waitFor(t, "Activity", func() bool { tt.Frame(); return ta.act.loaded })
+	ta, long, tt := newLongActivity(t, n)
+	now := testNow()
 	if got := len(ta.act.tasks); got >= n {
 		t.Fatalf("Activity read all %d tasks at once", got)
 	}
@@ -193,12 +183,127 @@ func TestActivityShowsOlderTasks(t *testing.T) {
 	}
 }
 
+// TestActivityKeys goes through Activity by the keyboard alone: the list of
+// tasks is one stop of Tab, however long it is, with the detail after it,
+// and the arrows, Home and End move among the tasks, also past those read
+// so far.
+func TestActivityKeys(t *testing.T) {
+	const n = 450
+	ta, _, tt := newLongActivity(t, n)
+	at := func(want string) {
+		t.Helper()
+		if !tt.Focused(want) {
+			t.Fatalf("the focus is not on %q", want)
+		}
+	}
+	press := func(k mg.Key) {
+		tt.Key(0, k)
+		tt.Advance(time.Second)
+	}
+	if err := tt.Click("Search activity"); err != nil {
+		t.Fatal(err)
+	}
+	press(mg.KeyTab)
+	at("Errand 450")
+	press(mg.KeyUp) // nowhere further
+	at("Errand 450")
+	press(mg.KeyDown)
+	press(mg.KeyDown)
+	at("Errand 448")
+	press(mg.KeyEnter)
+	if ta.act.sel != "long-448" {
+		t.Errorf("Return chose %q", ta.act.sel)
+	}
+	press(mg.KeyTab)
+	at("Watch replay")
+	tt.Key(mg.Shift, mg.KeyTab)
+	at("Errand 448")
+
+	for i := 0; i < 5 && !tt.Focused("Errand 1"); i++ {
+		had := len(ta.act.tasks)
+		press(mg.KeyEnd)
+		at(ta.act.tasks[had-1].Title)
+		if had < n {
+			ta.waitFor(t, "older tasks", func() bool { tt.Frame(); return len(ta.act.tasks) > had })
+		}
+	}
+	at("Errand 1")
+	press(mg.KeyDown)
+	at("Errand 1")
+	press(mg.KeyUp)
+	at("Errand 2")
+	press(mg.KeyHome)
+	at("Errand 450")
+
+	// Held down, the arrow goes on past the tasks read first.
+	press(mg.KeyHome)
+	for i := 0; i < 2*n && !tt.Focused("Errand 200"); i++ {
+		tt.Key(0, mg.KeyDown)
+		ta.sync()
+	}
+	at("Errand 200")
+}
+
+// TestActivityEndHeld holds End down while the older tasks are being read:
+// they are read once, and again only after a read that failed.
+func TestActivityEndHeld(t *testing.T) {
+	ta, long, tt := newLongActivity(t, 450)
+	if err := tt.Click("Errand 450"); err != nil {
+		t.Fatal(err)
+	}
+	had := len(ta.act.tasks)
+	hold := func() int {
+		t.Helper()
+		long.mu.Lock()
+		long.reads = 0
+		for range 5 {
+			tt.Key(0, mg.KeyEnd)
+			tt.Advance(time.Second)
+		}
+		long.mu.Unlock()
+		ta.waitFor(t, "the read", func() bool { return len(ta.toasts) > 0 || len(ta.act.tasks) > had })
+		time.Sleep(20 * time.Millisecond) // for reads there should not be
+		long.mu.Lock()
+		defer long.mu.Unlock()
+		return long.reads
+	}
+	long.fail(true)
+	if n := hold(); n != 1 || len(ta.toasts) != 1 {
+		t.Errorf("End held read the older tasks %d times, with %d errors", n, len(ta.toasts))
+	}
+	long.fail(false)
+	ta.toasts = nil
+	if n := hold(); n != 1 || len(ta.act.tasks) <= had {
+		t.Errorf("after an error, End held read %d times and shows %d tasks", n, len(ta.act.tasks))
+	}
+}
+
+// newLongActivity opens Activity with a history of n tasks, Errand n the
+// newest and Errand 1 the first.
+func newLongActivity(t *testing.T, n int) (*testApp, *longHistory, *mg.Tester) {
+	t.Helper()
+	ta := newTestApp(t, fakeapi.OnePhone)
+	long := &longHistory{API: ta.api}
+	now := testNow()
+	for i := n; i > 0; i-- {
+		at := now.Add(-time.Duration(n-i+1) * time.Hour)
+		long.tasks = append(long.tasks, gateway.TaskView{ID: fmt.Sprint("long-", i), Title: fmt.Sprint("Errand ", i),
+			State: gateway.TaskDone, Started: at, Ended: at.Add(time.Minute)})
+	}
+	ta.app.api = long
+	ta.page = pageActivity
+	tt := mg.NewTester(ta.view, 1280, 820)
+	ta.waitFor(t, "Activity", func() bool { tt.Frame(); return ta.act.loaded })
+	return ta, long, tt
+}
+
 // longHistory is a gateway with the given history, newest first.
 type longHistory struct {
 	gateway.API
 	mu    sync.Mutex
 	tasks []gateway.TaskView
 	err   error
+	reads int
 }
 
 func (l *longHistory) fail(on bool) {
@@ -213,6 +318,7 @@ func (l *longHistory) fail(on bool) {
 func (l *longHistory) History(_ context.Context, q gateway.HistoryQuery) ([]gateway.TaskView, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	l.reads++
 	if l.err != nil {
 		return nil, l.err
 	}

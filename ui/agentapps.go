@@ -335,7 +335,8 @@ func (a *app) appsPicker(c *mg.Context, key string) []string {
 		if len(order)+len(others)+len(missed) == 0 {
 			mg.Text(c, locales.SettingsAgentsAppsNone()).FontSize(fsSmall).TextColor(p.ink3).Role(mg.RoleStatus)
 		} else {
-			mg.Scroll(c.Key("apps-list-"+key)).MaxHeight(appsListHeight).Padding(8, 10).Gap(6).Radius(8).Background(p.panel).Border(1, p.line).Children(func() {
+			// One stop of Tab, however many apps the phones have.
+			mg.Scroll(c.Key("apps-list-"+key)).FocusGroup(mg.Vertical).MaxHeight(appsListHeight).Padding(8, 10).Gap(6).Radius(8).Background(p.panel).Border(1, p.line).Children(func() {
 				row := func(id, name, note string, v *bool, off bool) bool {
 					changed := false
 					mg.Row(c).Gap(8).AlignItems(mg.Center).Children(func() {

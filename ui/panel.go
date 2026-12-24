@@ -322,89 +322,91 @@ func (a *app) panelView(c *mg.Context) {
 					mg.Text(c, word).FontSize(fsSmall).TextColor(p.ink2)
 				}
 			})
-			needEyebrow(c, n)
-			mg.Text(c, needTitle(n)).FontSize(fsHeadline).FontWeight(fwSemibold).LineHeight(1.3).MaxLines(2).Margin(6, 0, 0, 0).Role(mg.RoleHeading)
-			detail := needDetail(n)
-			if newAgentNeed(n) {
-				_, picker := a.api.(agentScoper)
-				detail = agentRequestDetail(n, picker)
-			}
-			if detail != "" {
-				// Long task names must leave room for the scope and deadline.
-				if i := strings.LastIndexByte(detail, '\n'); n.Rule == "After Stop" && i >= 0 {
-					mg.Text(c, detail[:i]).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
-					mg.Text(c, detail[i+1:]).FontSize(fsSmall).TextColor(p.ink2)
-				} else {
-					mg.Text(c, detail).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
+			// Keyed, so that a press on one approval's buttons, or a menu
+			// opened from it, is never taken for the next one's.
+			mg.Column(c.Key("ask-" + n.ID)).Grow(1).MinHeight(0).Gap(2).Children(func() {
+				needEyebrow(c, n)
+				mg.Text(c, needTitle(n)).FontSize(fsHeadline).FontWeight(fwSemibold).LineHeight(1.3).MaxLines(2).Margin(6, 0, 0, 0).Role(mg.RoleHeading)
+				detail := needDetail(n)
+				if newAgentNeed(n) {
+					_, picker := a.api.(agentScoper)
+					detail = agentRequestDetail(n, picker)
 				}
-			}
-			switch {
-			case n.Kind == gateway.NeedHandoff:
-				mg.Spacer(c)
-				a.handoffControls(c, n)
-				return
-			case newAgentNeed(n):
-				mg.Spacer(c)
-				a.agentRequestControls(c, n)
-				return
-			case n.Unblock:
-				// Return and Esc still allow (for the task) and deny.
-				mg.Spacer(c)
-				a.unblockControls(c, n)
-				return
-			}
-			switch {
-			case noting:
-				mg.Spacer(c)
-			case n.Screenshot != nil:
-				// The screenshot takes the room the words leave.
-				a.approvalFigure(c, n, func() { a.post(func() { a.openShot(n) }) }).
-					Margin(12, 0, 0, 0).Grow(1).MinHeight(90)
-			default:
-				a.missingShotNote(c, n)
-				mg.Spacer(c)
-			}
-			if noting {
-				mg.Text(c, locales.NeedsNoteFor(agentOf(n))).FontSize(fsSmall).FontWeight(fwSemibold).Margin(10, 0, 0, 0)
-				note := a.notes[n.ID]
-				mg.TextArea(c.Key("pnote-"+n.ID), &note).Label(locales.NeedsNoteFor(agentOf(n))).Lines(2, 3).Margin(6, 0, 0, 0).AutoFocus()
-				a.notes[n.ID] = note
-				mg.Grid(c).Columns(2).Gap(8).Margin(8, 0, 0, 0).Children(func() {
-					if button(c, locales.PanelCancel(), btnOpt{}).Clicked() {
-						delete(a.noting, n.ID)
+				if detail != "" {
+					// Long task names must leave room for the scope and deadline.
+					if i := strings.LastIndexByte(detail, '\n'); n.Rule == "After Stop" && i >= 0 {
+						mg.Text(c, detail[:i]).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
+						mg.Text(c, detail[i+1:]).FontSize(fsSmall).TextColor(p.ink2)
+					} else {
+						mg.Text(c, detail).FontSize(fsSmall).TextColor(p.ink2).MaxLines(2)
 					}
-					if button(c, locales.PanelDenyWithNote(), btnOpt{kind: btnPrimary}).Clicked() {
-						a.decide(n, gateway.Deny, strings.TrimSpace(note))
+				}
+				switch {
+				case n.Kind == gateway.NeedHandoff:
+					mg.Spacer(c)
+					a.handoffControls(c, n)
+					return
+				case newAgentNeed(n):
+					mg.Spacer(c)
+					a.agentRequestControls(c, n)
+					return
+				case n.Unblock:
+					// Return and Esc still allow (for the task) and deny.
+					mg.Spacer(c)
+					a.unblockControls(c, n)
+					return
+				}
+				switch {
+				case noting:
+					mg.Spacer(c)
+				case n.Screenshot != nil:
+					// The screenshot takes the room the words leave.
+					a.approvalFigure(c, n, func() { a.post(func() { a.openShot(n) }) }).
+						Margin(12, 0, 0, 0).Grow(1).MinHeight(90)
+				default:
+					a.missingShotNote(c, n)
+					mg.Spacer(c)
+				}
+				if noting {
+					mg.Text(c, locales.NeedsNoteFor(agentOf(n))).FontSize(fsSmall).FontWeight(fwSemibold).Margin(10, 0, 0, 0)
+					note := a.notes[n.ID]
+					mg.TextArea(c.Key("pnote-"+n.ID), &note).Label(locales.NeedsNoteFor(agentOf(n))).Lines(2, 3).Margin(6, 0, 0, 0).AutoFocus()
+					a.notes[n.ID] = note
+					mg.Grid(c).Columns(2).Gap(8).Margin(8, 0, 0, 0).Children(func() {
+						if button(c, locales.PanelCancel(), btnOpt{}).Clicked() {
+							delete(a.noting, n.ID)
+						}
+						if button(c, locales.PanelDenyWithNote(), btnOpt{kind: btnPrimary}).Clicked() {
+							a.decide(n, gateway.Deny, strings.TrimSpace(note))
+						}
+					})
+					return
+				}
+				mg.Grid(c).Columns(2).Gap(8).Margin(12, 0, 0, 0).Children(func() {
+					if button(c, locales.NeedsDeny(), btnOpt{}).Clicked() {
+						a.decide(n, gateway.Deny, "")
+					}
+					if button(c, locales.NeedsAllow(), btnOpt{kind: btnPrimary}).Clicked() {
+						a.decide(n, gateway.AllowOnce, "")
 					}
 				})
-				return
-			}
-			// Keyed, so that a press on one approval's buttons is never
-			// taken for the next one's.
-			mg.Grid(c.Key("answer-"+n.ID)).Columns(2).Gap(8).Margin(12, 0, 0, 0).Children(func() {
-				if button(c, locales.NeedsDeny(), btnOpt{}).Clicked() {
-					a.decide(n, gateway.Deny, "")
-				}
-				if button(c, locales.NeedsAllow(), btnOpt{kind: btnPrimary}).Clicked() {
-					a.decide(n, gateway.AllowOnce, "")
-				}
-			})
-			linkButton(c, locales.NeedsMoreOptions()).Margin(10, 0, 0, 0).AlignSelf(mg.Start).PopoverMenuButton(func(m *mg.Menu) {
-				// As on the card (approvalControls): each only where the
-				// gateway keeps it.
-				if n.AllowTask && m.Item(locales.NeedsAllowTask()).Chosen() {
-					a.decide(n, gateway.AllowTask, "")
-				}
-				if n.AlwaysAllow && m.Item(alwaysAllowLabel(n)).Chosen() {
-					a.decide(n, gateway.AllowAlways, "")
-				}
-				// Not where nothing on the phone waits on the answer.
-				if n.Rule != "After Stop" && m.Item(locales.PhoneTakeOver()).Chosen() {
-					a.decide(n, gateway.TakeOver, "")
-				}
-				if m.Item(locales.NeedsDenyWithNote()).Chosen() {
-					a.noting[n.ID] = true
-				}
+				linkButton(c, locales.NeedsMoreOptions()).Margin(10, 0, 0, 0).AlignSelf(mg.Start).PopoverMenuButton(func(m *mg.Menu) {
+					// As on the card (approvalControls): each only where the
+					// gateway keeps it.
+					if n.AllowTask && m.Item(locales.NeedsAllowTask()).Chosen() {
+						a.decide(n, gateway.AllowTask, "")
+					}
+					if n.AlwaysAllow && m.Item(alwaysAllowLabel(n)).Chosen() {
+						a.decide(n, gateway.AllowAlways, "")
+					}
+					// Not where nothing on the phone waits on the answer.
+					if n.Rule != "After Stop" && m.Item(locales.PhoneTakeOver()).Chosen() {
+						a.decide(n, gateway.TakeOver, "")
+					}
+					if m.Item(locales.NeedsDenyWithNote()).Chosen() {
+						a.noting[n.ID] = true
+					}
+				})
 			})
 		})
 	})
