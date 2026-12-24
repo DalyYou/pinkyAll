@@ -14,7 +14,7 @@ import (
 	"github.com/DIYgod/pinky/ui/fakeapi"
 )
 
-// TestAddTailnet: Add phone › Android links to the Tailscale steps, which
+// TestAddTailnet: Add device › Android links to the Tailscale steps, which
 // show this computer's tailnet and the phone on it. Connecting finds the
 // phone's adb not listening and says how to set it up; the port Wireless
 // debugging shows then connects it, and the phone shows.
@@ -98,7 +98,7 @@ func TestAddTailnetHere(t *testing.T) {
 }
 
 // TestUseAwayFromHome turns Use away from home on for a phone in Settings ›
-// Phones, through its dialog, and off again; a phone connected through
+// Devices, through its dialog, and off again; a phone connected through
 // Tailscale keeps the computer awake while the setting says so.
 func TestUseAwayFromHome(t *testing.T) {
 	ta := newTestApp(t, fakeapi.OnePhone)
@@ -159,7 +159,7 @@ func TestUseAwayFromHome(t *testing.T) {
 // TestAwayStoppedThroughTailscale: a phone set up for away from home that
 // restarted and is connected again only through Tailscale at the port
 // Wireless debugging shows, where its adb no longer listens at 5555, offers
-// Turn on again in Settings › Phones, not Turn off.
+// Turn on again in Settings › Devices, not Turn off.
 func TestAwayStoppedThroughTailscale(t *testing.T) {
 	ta := newTestApp(t, fakeapi.OnePhone)
 	info, err := ta.api.ConnectTailnet(ta.ctx, "100.101.2.2:37123")
@@ -190,7 +190,7 @@ func TestAwayStoppedThroughTailscale(t *testing.T) {
 }
 
 // TestAwayBackOnline: a phone set up for away from home, last read while it
-// was offline, comes back through Tailscale. Settings › Phones reads it again
+// was offline, comes back through Tailscale. Settings › Devices reads it again
 // at once and, until that reading is in, shows it on, as while it was
 // offline, instead of offering Turn on again on the old reading, which said
 // adb did not listen. Back at 5555 it stays on; back only at the port
@@ -244,7 +244,7 @@ func TestAwayBackOnline(t *testing.T) {
 }
 
 // TestAwayNotOnTailnet: a phone whose Tailscale is off, maybe for another
-// VPN, or on another tailnet says which in Settings › Phones, with Set up
+// VPN, or on another tailnet says which in Settings › Devices, with Set up
 // Tailscale, which opens the Tailscale steps, where the phone's step says
 // that Android runs one VPN at a time too.
 func TestAwayNotOnTailnet(t *testing.T) {
@@ -319,7 +319,7 @@ func TestTailnetDiagnostics(t *testing.T) {
 
 // TestUseWiFiInstead moves an Android 10 phone on a cable to Wi-Fi from the
 // ⋯ menu under its mirror, through the dialog that says what it opens; a
-// restart then leaves it offline with what to do, and Settings › Phones
+// restart then leaves it offline with what to do, and Settings › Devices
 // stops it.
 func TestUseWiFiInstead(t *testing.T) {
 	ta := newTestApp(t, fakeapi.OnePhone)
@@ -357,13 +357,13 @@ func TestUseWiFiInstead(t *testing.T) {
 		t.Fatalf("offline page: %q", tt.Texts())
 	}
 
-	// Settings › Phones says the same, and stops it.
+	// Settings › Devices says the same, and stops it.
 	ta.page, ta.set.sec = pageSettings, secPhones
 	ta.phoneWiFi.at[id] = ta.phoneWiFi.at[id].AddDate(0, 0, -1)
 	ta.waitFor(t, "the row", func() bool { tt.Frame(); return hasText(tt, "Pixel's Wi-Fi connection stopped") })
 }
 
-// TestWiFiRow: Settings › Phones offers the switch for an Android 10 phone
+// TestWiFiRow: Settings › Devices offers the switch for an Android 10 phone
 // on a cable, not for a newer one.
 func TestWiFiRow(t *testing.T) {
 	ta := newTestApp(t, fakeapi.OnePhone)

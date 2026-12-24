@@ -121,6 +121,7 @@ type Features struct {
 	Companion  bool // driver.CompanionInstaller: an Android companion app to install
 	Pinch      bool // driver.MultiToucher: the person pinches on the mirror (Touch2)
 	Rotate     bool // driver.Switcher, or the helper to move to (helperneed.go): the person turns the screen from the ⋯ menu (SetDeviceSwitch)
+	Resolution bool // driver.StreamResolutionSetter: the person picks the mirror's stream resolution from the ⋯ menu
 }
 
 // TaskState is the state of an agent task.

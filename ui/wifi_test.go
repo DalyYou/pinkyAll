@@ -73,7 +73,7 @@ func TestFoundOnWiFiIgnore(t *testing.T) {
 	}
 }
 
-// TestSettingsWiFiSwitch: Settings › Phones turns iPhones over Wi-Fi off and
+// TestSettingsWiFiSwitch: Settings › Devices turns iPhones over Wi-Fi off and
 // on again, in the gateway too.
 func TestSettingsWiFiSwitch(t *testing.T) {
 	ta, id := foundApp(t, true)
@@ -98,7 +98,7 @@ func TestSettingsWiFiSwitch(t *testing.T) {
 	ta.waitFor(t, "Wi-Fi on again", func() bool { return ta.api.WiFi() })
 }
 
-// TestAddIPhoneFound: Add phone › iPhone lists the phones found on Wi-Fi
+// TestAddIPhoneFound: Add device › iPhone lists the phones found on Wi-Fi
 // above the steps, which say which of them need the cable; once the
 // person chooses Use, the steps follow the phone.
 func TestAddIPhoneFound(t *testing.T) {
@@ -129,7 +129,7 @@ func TestAddIPhoneFound(t *testing.T) {
 }
 
 // TestTrustOverWiFi: an iPhone on Wi-Fi that no longer trusts the computer
-// is told to plug it in, on its page and in Add phone.
+// is told to plug it in, on its page and in Add device.
 func TestTrustOverWiFi(t *testing.T) {
 	ta, id := foundApp(t, true)
 	ta.api.SetIPhone(id, driver.Info{State: driver.StateUnauthorized, Setup: driver.SetupTrust, Detail: "no longer trusted"})
@@ -147,7 +147,7 @@ func TestTrustOverWiFi(t *testing.T) {
 }
 
 // TestWiFiScreenshots draws a phone found on Wi-Fi (its page, Settings ›
-// Phones and Add phone › iPhone), in each of the client's languages, into
+// Devices and Add device › iPhone), in each of the client's languages, into
 // $PINKY_SCREENSHOTS:
 //
 //	PINKY_SCREENSHOTS=dir go test ./ui -run TestWiFiScreenshots
@@ -375,7 +375,7 @@ func TestLostOnWiFiCard(t *testing.T) {
 
 // TestOwnHotspotPage: an iPhone this Mac does not reach because the Mac is
 // on the phone's own Personal Hotspot (#235) says so, and what brings it
-// back, on its page, in its status line and in Add phone › iPhone, in each
+// back, on its page, in its status line and in Add device › iPhone, in each
 // of the client's languages; none of them offers the restart of the device
 // service, which does not help there.
 func TestOwnHotspotPage(t *testing.T) {
@@ -413,7 +413,7 @@ func TestOwnHotspotPage(t *testing.T) {
 	mustHave(t, tt, "个人热点上找不到") // the gateway's status line, translated
 	inLanguage(t, "en", tt)
 
-	// Add phone › iPhone follows the phone, which waits at Pinky's step.
+	// Add device › iPhone follows the phone, which waits at Pinky's step.
 	ta.page = pageAddPhone
 	ta.add.reset(ta.app)
 	ta.add.step = "iphone"
@@ -422,7 +422,7 @@ func TestOwnHotspotPage(t *testing.T) {
 		inLanguage(t, lang, at)
 		at.Frame()
 		mustHave(t, at, locales.LostHotspotTitle("Sam's iPad"), locales.LostHotspotDetail("Sam's iPad"))
-		noRestart(at, lang+": Add phone")
+		noRestart(at, lang+": Add device")
 	}
 }
 
@@ -439,11 +439,11 @@ func TestChangedOnWiFiPage(t *testing.T) {
 	tt := mg.NewTester(ta.view, 1280, 820)
 	tt.Frame()
 	mustHave(t, tt, "This may not be Pixel 9", locales.ChangedDetail("Pixel 9"), locales.ChangedTrustNote("Pixel 9"), "Not the same phone")
-	if err := tt.Click("Trust this phone…"); err != nil {
+	if err := tt.Click("Trust this device…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	mustHave(t, tt, "Trust this phone?", locales.ChangedConfirmMessage("Pixel 9"))
+	mustHave(t, tt, "Trust this device?", locales.ChangedConfirmMessage("Pixel 9"))
 	if len(ta.api.Trusted()) != 0 {
 		t.Fatal("trusted before the person confirmed")
 	}
@@ -473,7 +473,7 @@ func TestFoundAndroidWords(t *testing.T) {
 	}
 }
 
-// TestQuietRestartSwitch: on a Mac, Settings › Phones has the switch that
+// TestQuietRestartSwitch: on a Mac, Settings › Devices has the switch that
 // lets Pinky restart the device service without a password, off at first.
 // Turning it on and off each go to the gateway with the reason macOS shows
 // in its request for the password; declined, it stays as it was, without

@@ -1,6 +1,7 @@
 package webmirror
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -19,11 +20,17 @@ import (
 )
 
 type fakeStream struct {
-	ch   chan driver.Packet
-	keys chan struct{}
+	ch    chan driver.Packet
+	keys  chan struct{}
+	codec driver.Codec
 }
 
-func (f *fakeStream) Codec() driver.Codec           { return driver.H264 }
+func (f *fakeStream) Codec() driver.Codec {
+	if f.codec != "" {
+		return f.codec
+	}
+	return driver.H264
+}
 func (f *fakeStream) Size() (int, int)              { return 640, 360 }
 func (f *fakeStream) Packets() <-chan driver.Packet { return f.ch }
 func (f *fakeStream) Err() error                    { return nil }
@@ -126,6 +133,36 @@ func receive(t *testing.T, ws *websocket.Conn) serverMsg {
 		t.Fatalf("%q: %v", s, err)
 	}
 	return m
+}
+
+func TestViewerGetsVP8Pictures(t *testing.T) {
+	st := &fakeStream{ch: make(chan driver.Packet, 8), keys: make(chan struct{}, 8), codec: driver.VP8}
+	s, hs := newTestServer(t, fakeSource{st: st})
+	ws := dial(t, hs, hs.URL)
+	websocket.JSON.Send(ws, hello{Token: s.Token()})
+
+	if m := receive(t, ws); m.Type != "devices" || m.Device != "p1" {
+		t.Fatalf("got %+v, want the one device online", m)
+	}
+	now := time.Duration(time.Now().UnixNano())
+	delta := []byte{0x11, 0x00, 0x00}
+	key := vp8KeyFrame(1280, 720)
+	st.ch <- driver.Packet{Data: delta, PTS: now} // before a key frame: dropped
+	st.ch <- driver.Packet{Data: key, KeyFrame: true, PTS: now}
+	st.ch <- driver.Packet{Data: delta, PTS: now + time.Millisecond}
+
+	if m := receive(t, ws); m.Type != "config" || m.Codec != "vp8" || m.Description != "" || m.Width != 1280 || m.Height != 720 {
+		t.Fatalf("got %+v, want vp8 1280x720 with no description", m)
+	}
+	for _, want := range [][]byte{key, delta} {
+		var b []byte
+		if err := websocket.Message.Receive(ws, &b); err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(b[frameHeader:], want) {
+			t.Fatalf("picture %x, want %x", b[frameHeader:], want)
+		}
+	}
 }
 
 func TestViewerNeedsToken(t *testing.T) {

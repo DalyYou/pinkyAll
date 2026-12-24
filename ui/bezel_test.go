@@ -75,7 +75,7 @@ func darkBox(img *image.RGBA, r image.Rectangle) image.Rectangle {
 
 // TestBezelFollowsOrientation turns an iPhone, an iPad and an Android
 // phone's landscape app through their orientations (GitHub issue #16): on
-// the phone's page and in All phones the bezel takes the picture's shape
+// the phone's page and in All devices the bezel takes the picture's shape
 // the right way up. With $PINKY_SCREENSHOTS set it saves both pages per
 // case, to look at.
 func TestBezelFollowsOrientation(t *testing.T) {
@@ -151,7 +151,7 @@ func TestBezelFollowsOrientation(t *testing.T) {
 				defer f.Close()
 				png.Encode(f, tt.Image())
 			}
-			// All phones holds the picture stillAfter its first: a slow
+			// All devices holds the picture stillAfter its first: a slow
 			// computer (go test -race) gets there later than that.
 			shown := func(tt *mg.Tester) func() bool {
 				return func() bool {
@@ -183,11 +183,11 @@ func TestBezelFollowsOrientation(t *testing.T) {
 			}
 			shoot("phone", tt)
 
-			// All phones: the tile's phone, found as the dark box in the
-			// tile's slot.
+			// All devices: the tile's phone, found as the dark box in the
+			// tile's slot. Tall enough for both group headings and rows.
 			ta.selectPhone(allPhones)
-			tg := mg.NewTester(ta.view, 1440, 900)
-			ta.waitFor(t, "the picture in All phones", shown(tg))
+			tg := mg.NewTester(ta.view, 1440, 1400)
+			ta.waitFor(t, "the picture in All devices", shown(tg))
 			sync()
 			tg.Frame()
 			tg.Frame()
@@ -199,10 +199,10 @@ func TestBezelFollowsOrientation(t *testing.T) {
 			box := darkBox(tg.Image(), slot)
 			sw, sh := float64(box.Dx()-10), float64(box.Dy()-10)
 			if box.Empty() || sh <= 0 {
-				t.Fatalf("All phones: no phone in the tile's slot %v", slot)
+				t.Fatalf("All devices: no phone in the tile's slot %v", slot)
 			}
 			if got := sw / sh; got < want*0.9 || got > want*1.1 {
-				t.Errorf("All phones: the phone is %v, its screen of aspect %.2f; want %.2f", box, got, want)
+				t.Errorf("All devices: the phone is %v, its screen of aspect %.2f; want %.2f", box, got, want)
 			}
 			shoot("all", tg)
 		})

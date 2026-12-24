@@ -32,7 +32,8 @@ func (a *API) features(d *device) gateway.Features {
 		return gateway.Features{}
 	}
 	android := d.info.Platform == driver.Android
-	return gateway.Features{Unlock: true, Background: android, Files: android, Companion: android, Pinch: true, Rotate: true}
+	return gateway.Features{Unlock: true, Background: android, Files: android, Companion: android,
+		Pinch: true, Rotate: true, Resolution: d.info.Platform == driver.Windows}
 }
 
 // --- pairing ---
@@ -195,6 +196,56 @@ func (a *API) ConnectWiFi(ctx context.Context, addr string) (driver.Info, error)
 		return driver.Info{}, fmt.Errorf("android: adb connected to %s, but the phone did not come online: %w", addr, driver.ErrOffline)
 	}
 	return a.addWiFiPhone(), nil
+}
+
+// ConnectWDA adds a fake iPhone reached through a WebDriverAgent URL on
+// another machine, for the Add phone flow's tests.
+func (a *API) ConnectWDA(ctx context.Context, base, mjpeg string) (driver.Info, error) {
+	select {
+	case <-ctx.Done():
+		return driver.Info{}, ctx.Err()
+	case <-time.After(time.Duration(float64(800*time.Millisecond) / a.opt.Speed)):
+	}
+	if strings.Contains(base, ":1") {
+		return driver.Info{}, fmt.Errorf("wda: no server at %s: connection refused", base)
+	}
+	a.mu.Lock()
+	a.nextID++
+	d := &device{
+		info: driver.Info{ID: base, Platform: driver.IOS, Name: "iPhone (WDA)", Model: "iPhone",
+			OSVersion: "18.5", Connection: "remote", Backend: "wda", State: driver.StateOnline, Detail: mjpeg},
+		width: 1179, height: 2556, codec: driver.H264, source: "testsrc", companion: driver.CompanionMissing,
+	}
+	a.devices = append(a.devices, d)
+	info := d.info
+	a.mu.Unlock()
+	a.emit(gateway.Event{Kind: gateway.EventDevices, DeviceID: info.ID})
+	return info, nil
+}
+
+// ConnectWin adds a fake remote Windows PC reached through the windows_remote
+// control server and MJPEG screen stream, for the Add phone flow's tests.
+func (a *API) ConnectWin(ctx context.Context, control, token, mjpeg, signal, signalToken string) (driver.Info, error) {
+	select {
+	case <-ctx.Done():
+		return driver.Info{}, ctx.Err()
+	case <-time.After(time.Duration(float64(800*time.Millisecond) / a.opt.Speed)):
+	}
+	if token == "" || strings.Contains(control, ":1") {
+		return driver.Info{}, fmt.Errorf("winremote: no server at %s: connection refused", control)
+	}
+	a.mu.Lock()
+	a.nextID++
+	d := &device{
+		info: driver.Info{ID: control, Platform: driver.Windows, Name: "Windows PC (" + control + ")",
+			Connection: "remote", Backend: "winapp", State: driver.StateOnline, Detail: mjpeg},
+		width: 1280, height: 720, codec: driver.H264, source: "testsrc", companion: driver.CompanionMissing,
+	}
+	a.devices = append(a.devices, d)
+	info := d.info
+	a.mu.Unlock()
+	a.emit(gateway.Event{Kind: gateway.EventDevices, DeviceID: info.ID})
+	return info, nil
 }
 
 // addWiFiPhone adds a phone paired over Wi-Fi.

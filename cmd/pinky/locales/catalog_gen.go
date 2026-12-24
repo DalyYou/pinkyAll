@@ -285,13 +285,13 @@ func (msgs Messages) SchedErrNoDays() string {
 	return Catalog.Format(msgs.locale, "schedErrNoDays", nil)
 }
 
-// SchedErrNoPhone says "Choose a phone."
+// SchedErrNoPhone says "Choose a device."
 // in the language the app shows.
 //
 // Scheduled task dialog: why it cannot be saved: no phone.
 func SchedErrNoPhone() string { return In(i18n.Locale()).SchedErrNoPhone() }
 
-// SchedErrNoPhone says "Choose a phone."
+// SchedErrNoPhone says "Choose a device."
 // in the language of msgs.
 //
 // Scheduled task dialog: why it cannot be saved: no phone.
@@ -847,13 +847,13 @@ func (msgs Messages) SchedSkipLocked(phone string) string {
 	return Catalog.Format(msgs.locale, "schedSkipLocked", map[string]any{"phone": phone})
 }
 
-// SchedSkipNoPhone says "The phone is no longer in Pinky."
+// SchedSkipNoPhone says "The device is no longer in Pinky."
 // in the language the app shows.
 //
 // A scheduled task's skipped run: its phone was removed from Pinky.
 func SchedSkipNoPhone() string { return In(i18n.Locale()).SchedSkipNoPhone() }
 
-// SchedSkipNoPhone says "The phone is no longer in Pinky."
+// SchedSkipNoPhone says "The device is no longer in Pinky."
 // in the language of msgs.
 //
 // A scheduled task's skipped run: its phone was removed from Pinky.
@@ -2133,14 +2133,14 @@ func (msgs Messages) AddPhoneChooseIPhone() string {
 	return Catalog.Format(msgs.locale, "addPhoneChooseIPhone", nil)
 }
 
-// AddPhoneChooseTitle says "Which phone?"
+// AddPhoneChooseTitle says "Which device?"
 // in the language the app shows.
 //
 // Add phone, first step: the heading above two cards to pick from, Android
 // and iPhone / iPad.
 func AddPhoneChooseTitle() string { return In(i18n.Locale()).AddPhoneChooseTitle() }
 
-// AddPhoneChooseTitle says "Which phone?"
+// AddPhoneChooseTitle says "Which device?"
 // in the language of msgs.
 //
 // Add phone, first step: the heading above two cards to pick from, Android
@@ -2569,7 +2569,7 @@ func (msgs Messages) AddPhoneIPhoneNoImageMac() string {
 	return Catalog.Format(msgs.locale, "addPhoneIPhoneNoImageMac", nil)
 }
 
-// AddPhoneIPhoneNoImageLegacy says "Current Xcode does not include an iOS 16 developer disk image. In Add phone › iPhone, choose Download to get a matc…"
+// AddPhoneIPhoneNoImageLegacy says "Current Xcode does not include an iOS 16 developer disk image. In Add device › iPhone, choose Download to get a mat…"
 // in the language the app shows.
 //
 // Add phone › iPhone and the phone's page when an iOS 16 phone needs a
@@ -2577,7 +2577,7 @@ func (msgs Messages) AddPhoneIPhoneNoImageMac() string {
 // current Xcode has no iOS 16 DeviceSupport image.
 func AddPhoneIPhoneNoImageLegacy() string { return In(i18n.Locale()).AddPhoneIPhoneNoImageLegacy() }
 
-// AddPhoneIPhoneNoImageLegacy says "Current Xcode does not include an iOS 16 developer disk image. In Add phone › iPhone, choose Download to get a matc…"
+// AddPhoneIPhoneNoImageLegacy says "Current Xcode does not include an iOS 16 developer disk image. In Add device › iPhone, choose Download to get a mat…"
 // in the language of msgs.
 //
 // Add phone › iPhone and the phone's page when an iOS 16 phone needs a
@@ -3397,14 +3397,14 @@ func (msgs Messages) AddPhoneIPhoneUsbmuxdStopped() string {
 	return Catalog.Format(msgs.locale, "addPhoneIPhoneUsbmuxdStopped", nil)
 }
 
-// AddPhoneLabel says "Add phone"
+// AddPhoneLabel says "Add device"
 // in the language the app shows.
 //
 // Add phone: the accessibility label of the wizard's card, which walks the
 // person through adding a phone.
 func AddPhoneLabel() string { return In(i18n.Locale()).AddPhoneLabel() }
 
-// AddPhoneLabel says "Add phone"
+// AddPhoneLabel says "Add device"
 // in the language of msgs.
 //
 // Add phone: the accessibility label of the wizard's card, which walks the
@@ -4047,6 +4047,414 @@ func (msgs Messages) AddVirtualUse() string {
 	return Catalog.Format(msgs.locale, "addVirtualUse", nil)
 }
 
+// AddWDAConnect says "Connect"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the button that adds the iPhone at the
+// two URLs typed.
+func AddWDAConnect() string { return In(i18n.Locale()).AddWDAConnect() }
+
+// AddWDAConnect says "Connect"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the button that adds the iPhone at the
+// two URLs typed.
+func (msgs Messages) AddWDAConnect() string {
+	return Catalog.Format(msgs.locale, "addWDAConnect", nil)
+}
+
+// AddWDAConnectBusy says "Connecting…"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: shown next to the spinner while Pinky
+// checks the two URLs and adds the iPhone.
+func AddWDAConnectBusy() string { return In(i18n.Locale()).AddWDAConnectBusy() }
+
+// AddWDAConnectBusy says "Connecting…"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: shown next to the spinner while Pinky
+// checks the two URLs and adds the iPhone.
+func (msgs Messages) AddWDAConnectBusy() string {
+	return Catalog.Format(msgs.locale, "addWDAConnectBusy", nil)
+}
+
+// AddWDAConnectDetail says "Enter the two addresses an iPhone on another computer is forwarded to: WebDriverAgent's HTTP port and its MJPEG scree…"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the line under the heading. WDA and
+// MJPEG are protocol names and stay as they are.
+func AddWDAConnectDetail() string { return In(i18n.Locale()).AddWDAConnectDetail() }
+
+// AddWDAConnectDetail says "Enter the two addresses an iPhone on another computer is forwarded to: WebDriverAgent's HTTP port and its MJPEG scree…"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the line under the heading. WDA and
+// MJPEG are protocol names and stay as they are.
+func (msgs Messages) AddWDAConnectDetail() string {
+	return Catalog.Format(msgs.locale, "addWDAConnectDetail", nil)
+}
+
+// AddWDAConnectDone says "Connected to {name} via WDA"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: a notice once the iPhone was added;
+// its page opens. name is the phone's name.
+func AddWDAConnectDone(name string) string { return In(i18n.Locale()).AddWDAConnectDone(name) }
+
+// AddWDAConnectDone says "Connected to {name} via WDA"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: a notice once the iPhone was added;
+// its page opens. name is the phone's name.
+func (msgs Messages) AddWDAConnectDone(name string) string {
+	return Catalog.Format(msgs.locale, "addWDAConnectDone", map[string]any{"name": name})
+}
+
+// AddWDAConnectDonePhone says "Connected to the iPhone via WDA"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: a notice once the iPhone was added,
+// when its name is unknown.
+func AddWDAConnectDonePhone() string { return In(i18n.Locale()).AddWDAConnectDonePhone() }
+
+// AddWDAConnectDonePhone says "Connected to the iPhone via WDA"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: a notice once the iPhone was added,
+// when its name is unknown.
+func (msgs Messages) AddWDAConnectDonePhone() string {
+	return Catalog.Format(msgs.locale, "addWDAConnectDonePhone", nil)
+}
+
+// AddWDAConnectTitle says "Connect via WDA URL"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the heading of the step that adds an
+// iPhone through a WebDriverAgent server on another computer.
+func AddWDAConnectTitle() string { return In(i18n.Locale()).AddWDAConnectTitle() }
+
+// AddWDAConnectTitle says "Connect via WDA URL"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the heading of the step that adds an
+// iPhone through a WebDriverAgent server on another computer.
+func (msgs Messages) AddWDAConnectTitle() string {
+	return Catalog.Format(msgs.locale, "addWDAConnectTitle", nil)
+}
+
+// AddWDAEntry says "Connect an iPhone through WDA on another computer"
+// in the language the app shows.
+//
+// Add phone: a link under the Android and iPhone tiles that opens Connect
+// via WDA URL, for an iPhone whose WebDriverAgent is already running on
+// another machine.
+func AddWDAEntry() string { return In(i18n.Locale()).AddWDAEntry() }
+
+// AddWDAEntry says "Connect an iPhone through WDA on another computer"
+// in the language of msgs.
+//
+// Add phone: a link under the Android and iPhone tiles that opens Connect
+// via WDA URL, for an iPhone whose WebDriverAgent is already running on
+// another machine.
+func (msgs Messages) AddWDAEntry() string {
+	return Catalog.Format(msgs.locale, "addWDAEntry", nil)
+}
+
+// AddWDAFieldBase says "WebDriverAgent URL"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the label of the field for the
+// WebDriverAgent HTTP address, such as http://192.168.2.101:8100.
+func AddWDAFieldBase() string { return In(i18n.Locale()).AddWDAFieldBase() }
+
+// AddWDAFieldBase says "WebDriverAgent URL"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the label of the field for the
+// WebDriverAgent HTTP address, such as http://192.168.2.101:8100.
+func (msgs Messages) AddWDAFieldBase() string {
+	return Catalog.Format(msgs.locale, "addWDAFieldBase", nil)
+}
+
+// AddWDAFieldMJPEG says "MJPEG screen URL"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the label of the field for the MJPEG
+// screen address, such as http://192.168.2.101:9100.
+func AddWDAFieldMJPEG() string { return In(i18n.Locale()).AddWDAFieldMJPEG() }
+
+// AddWDAFieldMJPEG says "MJPEG screen URL"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the label of the field for the MJPEG
+// screen address, such as http://192.168.2.101:9100.
+func (msgs Messages) AddWDAFieldMJPEG() string {
+	return Catalog.Format(msgs.locale, "addWDAFieldMJPEG", nil)
+}
+
+// AddWDAInvalid says "Enter both URLs in full, like http://192.168.2.101:8100 and http://192.168.2.101:9100."
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the error when what was typed in
+// either field is not an http or https URL with a host.
+func AddWDAInvalid() string { return In(i18n.Locale()).AddWDAInvalid() }
+
+// AddWDAInvalid says "Enter both URLs in full, like http://192.168.2.101:8100 and http://192.168.2.101:9100."
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the error when what was typed in
+// either field is not an http or https URL with a host.
+func (msgs Messages) AddWDAInvalid() string {
+	return Catalog.Format(msgs.locale, "addWDAInvalid", nil)
+}
+
+// AddWDANote says "Apps, app installation, logs and files are not available on a phone added this way. Screens, taps and typing work as …"
+// in the language the app shows.
+//
+// Add phone › Connect via WDA URL: the note under the form saying what
+// does not work on a remote WDA phone.
+func AddWDANote() string { return In(i18n.Locale()).AddWDANote() }
+
+// AddWDANote says "Apps, app installation, logs and files are not available on a phone added this way. Screens, taps and typing work as …"
+// in the language of msgs.
+//
+// Add phone › Connect via WDA URL: the note under the form saying what
+// does not work on a remote WDA phone.
+func (msgs Messages) AddWDANote() string {
+	return Catalog.Format(msgs.locale, "addWDANote", nil)
+}
+
+// AddWindowsConnect says "Connect"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the button that adds the PC at
+// the addresses typed.
+func AddWindowsConnect() string { return In(i18n.Locale()).AddWindowsConnect() }
+
+// AddWindowsConnect says "Connect"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the button that adds the PC at
+// the addresses typed.
+func (msgs Messages) AddWindowsConnect() string {
+	return Catalog.Format(msgs.locale, "addWindowsConnect", nil)
+}
+
+// AddWindowsConnectBusy says "Connecting…"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: shown next to the spinner
+// while Pinky checks the PC and adds it.
+func AddWindowsConnectBusy() string { return In(i18n.Locale()).AddWindowsConnectBusy() }
+
+// AddWindowsConnectBusy says "Connecting…"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: shown next to the spinner
+// while Pinky checks the PC and adds it.
+func (msgs Messages) AddWindowsConnectBusy() string {
+	return Catalog.Format(msgs.locale, "addWindowsConnectBusy", nil)
+}
+
+// AddWindowsConnectDetail says "Enter the control address and token of server.py on the remote Windows PC, plus the signaling_server URL for WebRTC s…"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the line under the heading.
+// server.py, screen_agent.py, token and MJPEG are protocol names and stay
+// as they are.
+func AddWindowsConnectDetail() string { return In(i18n.Locale()).AddWindowsConnectDetail() }
+
+// AddWindowsConnectDetail says "Enter the control address and token of server.py on the remote Windows PC, plus the signaling_server URL for WebRTC s…"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the line under the heading.
+// server.py, screen_agent.py, token and MJPEG are protocol names and stay
+// as they are.
+func (msgs Messages) AddWindowsConnectDetail() string {
+	return Catalog.Format(msgs.locale, "addWindowsConnectDetail", nil)
+}
+
+// AddWindowsConnectDone says "Connected to {name}"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: a notice once the PC was
+// added; its page opens. name is the PC's name.
+func AddWindowsConnectDone(name string) string { return In(i18n.Locale()).AddWindowsConnectDone(name) }
+
+// AddWindowsConnectDone says "Connected to {name}"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: a notice once the PC was
+// added; its page opens. name is the PC's name.
+func (msgs Messages) AddWindowsConnectDone(name string) string {
+	return Catalog.Format(msgs.locale, "addWindowsConnectDone", map[string]any{"name": name})
+}
+
+// AddWindowsConnectDonePC says "Connected to the Windows PC"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: a notice once the PC was
+// added, when its name is unknown.
+func AddWindowsConnectDonePC() string { return In(i18n.Locale()).AddWindowsConnectDonePC() }
+
+// AddWindowsConnectDonePC says "Connected to the Windows PC"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: a notice once the PC was
+// added, when its name is unknown.
+func (msgs Messages) AddWindowsConnectDonePC() string {
+	return Catalog.Format(msgs.locale, "addWindowsConnectDonePC", nil)
+}
+
+// AddWindowsConnectTitle says "Connect a remote Windows PC"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the heading of the step that
+// adds a PC through the windows_remote server.
+func AddWindowsConnectTitle() string { return In(i18n.Locale()).AddWindowsConnectTitle() }
+
+// AddWindowsConnectTitle says "Connect a remote Windows PC"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the heading of the step that
+// adds a PC through the windows_remote server.
+func (msgs Messages) AddWindowsConnectTitle() string {
+	return Catalog.Format(msgs.locale, "addWindowsConnectTitle", nil)
+}
+
+// AddWindowsEntry says "Add a remote Windows PC"
+// in the language the app shows.
+//
+// Add phone: a link under the Android and iPhone tiles that adds a Windows
+// PC on the LAN through the windows_remote server.
+func AddWindowsEntry() string { return In(i18n.Locale()).AddWindowsEntry() }
+
+// AddWindowsEntry says "Add a remote Windows PC"
+// in the language of msgs.
+//
+// Add phone: a link under the Android and iPhone tiles that adds a Windows
+// PC on the LAN through the windows_remote server.
+func (msgs Messages) AddWindowsEntry() string {
+	return Catalog.Format(msgs.locale, "addWindowsEntry", nil)
+}
+
+// AddWindowsFieldControl says "Control address (host:port)"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// server.py TCP address, such as 192.168.2.101:5000.
+func AddWindowsFieldControl() string { return In(i18n.Locale()).AddWindowsFieldControl() }
+
+// AddWindowsFieldControl says "Control address (host:port)"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// server.py TCP address, such as 192.168.2.101:5000.
+func (msgs Messages) AddWindowsFieldControl() string {
+	return Catalog.Format(msgs.locale, "addWindowsFieldControl", nil)
+}
+
+// AddWindowsFieldMJPEG says "MJPEG screen URL (optional fallback)"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the label of the optional
+// field for the screen_agent.py MJPEG address, such as
+// http://192.168.2.101:9100.
+func AddWindowsFieldMJPEG() string { return In(i18n.Locale()).AddWindowsFieldMJPEG() }
+
+// AddWindowsFieldMJPEG says "MJPEG screen URL (optional fallback)"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the label of the optional
+// field for the screen_agent.py MJPEG address, such as
+// http://192.168.2.101:9100.
+func (msgs Messages) AddWindowsFieldMJPEG() string {
+	return Catalog.Format(msgs.locale, "addWindowsFieldMJPEG", nil)
+}
+
+// AddWindowsFieldSignal says "Signal URL (WebRTC screen & input)"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// signaling_server.py address, such as http://192.168.2.101:8080.
+func AddWindowsFieldSignal() string { return In(i18n.Locale()).AddWindowsFieldSignal() }
+
+// AddWindowsFieldSignal says "Signal URL (WebRTC screen & input)"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// signaling_server.py address, such as http://192.168.2.101:8080.
+func (msgs Messages) AddWindowsFieldSignal() string {
+	return Catalog.Format(msgs.locale, "addWindowsFieldSignal", nil)
+}
+
+// AddWindowsFieldSignalToken says "Signal token (optional)"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the label of the optional
+// field for the signaling server token; leave blank to use the control
+// token.
+func AddWindowsFieldSignalToken() string { return In(i18n.Locale()).AddWindowsFieldSignalToken() }
+
+// AddWindowsFieldSignalToken says "Signal token (optional)"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the label of the optional
+// field for the signaling server token; leave blank to use the control
+// token.
+func (msgs Messages) AddWindowsFieldSignalToken() string {
+	return Catalog.Format(msgs.locale, "addWindowsFieldSignalToken", nil)
+}
+
+// AddWindowsFieldToken says "Token"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// shared token server.py requires.
+func AddWindowsFieldToken() string { return In(i18n.Locale()).AddWindowsFieldToken() }
+
+// AddWindowsFieldToken says "Token"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the label of the field for the
+// shared token server.py requires.
+func (msgs Messages) AddWindowsFieldToken() string {
+	return Catalog.Format(msgs.locale, "addWindowsFieldToken", nil)
+}
+
+// AddWindowsInvalid says "Enter the control address, token and a signal or MJPEG URL in full, like 192.168.2.101:5000 and http://192.168.2.101:…"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the error when a required
+// field is empty or an address is invalid.
+func AddWindowsInvalid() string { return In(i18n.Locale()).AddWindowsInvalid() }
+
+// AddWindowsInvalid says "Enter the control address, token and a signal or MJPEG URL in full, like 192.168.2.101:5000 and http://192.168.2.101:…"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the error when a required
+// field is empty or an address is invalid.
+func (msgs Messages) AddWindowsInvalid() string {
+	return Catalog.Format(msgs.locale, "addWindowsInvalid", nil)
+}
+
+// AddWindowsNote says "Screen sharing, clicks, typing, keys and screenshots work as usual. App lists, logs and files are not available; risk…"
+// in the language the app shows.
+//
+// Add phone › Connect a remote Windows PC: the note under the form saying
+// what does and does not work on a remote Windows PC.
+func AddWindowsNote() string { return In(i18n.Locale()).AddWindowsNote() }
+
+// AddWindowsNote says "Screen sharing, clicks, typing, keys and screenshots work as usual. App lists, logs and files are not available; risk…"
+// in the language of msgs.
+//
+// Add phone › Connect a remote Windows PC: the note under the form saying
+// what does and does not work on a remote Windows PC.
+func (msgs Messages) AddWindowsNote() string {
+	return Catalog.Format(msgs.locale, "addWindowsNote", nil)
+}
+
 // AgentGeneric says "the agent"
 // in the language the app shows.
 //
@@ -4635,14 +5043,14 @@ func (msgs Messages) AskPendingNote() string {
 	return Catalog.Format(msgs.locale, "askPendingNote", nil)
 }
 
-// AskPhone says "Phone"
+// AskPhone says "Device"
 // in the language the app shows.
 //
 // Ask Pinky on All phones: the accessible name of the menu that chooses the
 // phone for the task.
 func AskPhone() string { return In(i18n.Locale()).AskPhone() }
 
-// AskPhone says "Phone"
+// AskPhone says "Device"
 // in the language of msgs.
 //
 // Ask Pinky on All phones: the accessible name of the menu that chooses the
@@ -4795,14 +5203,14 @@ func (msgs Messages) AskSend() string {
 	return Catalog.Format(msgs.locale, "askSend", nil)
 }
 
-// AskSetup says "Pinky can do simple tasks on your phone by itself, with an AI model you choose."
+// AskSetup says "Pinky can do simple tasks on your device by itself, with an AI model you choose."
 // in the language the app shows.
 //
 // Ask Pinky before it is set up, under askTitle and above a link to
 // Settings › Agents (askSetupKey or askSetupModel).
 func AskSetup() string { return In(i18n.Locale()).AskSetup() }
 
-// AskSetup says "Pinky can do simple tasks on your phone by itself, with an AI model you choose."
+// AskSetup says "Pinky can do simple tasks on your device by itself, with an AI model you choose."
 // in the language of msgs.
 //
 // Ask Pinky before it is set up, under askTitle and above a link to
@@ -4903,13 +5311,13 @@ func (msgs Messages) AskScreen() string {
 	return Catalog.Format(msgs.locale, "askScreen", nil)
 }
 
-// AskScreenTooltip says "Ask Pinky about what the phone shows now, or have it explained when the field is empty. Blocked apps and hidden codes…"
+// AskScreenTooltip says "Ask Pinky about what the device shows now, or have it explained when the field is empty. Blocked apps and hidden code…"
 // in the language the app shows.
 //
 // Ask Pinky: the tooltip of the button that asks about the phone's screen.
 func AskScreenTooltip() string { return In(i18n.Locale()).AskScreenTooltip() }
 
-// AskScreenTooltip says "Ask Pinky about what the phone shows now, or have it explained when the field is empty. Blocked apps and hidden codes…"
+// AskScreenTooltip says "Ask Pinky about what the device shows now, or have it explained when the field is empty. Blocked apps and hidden code…"
 // in the language of msgs.
 //
 // Ask Pinky: the tooltip of the button that asks about the phone's screen.
@@ -4917,14 +5325,14 @@ func (msgs Messages) AskScreenTooltip() string {
 	return Catalog.Format(msgs.locale, "askScreenTooltip", nil)
 }
 
-// AskScreenDefault says "Explain what the phone shows."
+// AskScreenDefault says "Explain what the device shows."
 // in the language the app shows.
 //
 // Ask Pinky: the task sent when the person asks about the screen with an
 // empty field.
 func AskScreenDefault() string { return In(i18n.Locale()).AskScreenDefault() }
 
-// AskScreenDefault says "Explain what the phone shows."
+// AskScreenDefault says "Explain what the device shows."
 // in the language of msgs.
 //
 // Ask Pinky: the task sent when the person asks about the screen with an
@@ -5727,13 +6135,13 @@ func (msgs Messages) BackgroundChangeFailed(phone string, reason string) string 
 	return Catalog.Format(msgs.locale, "backgroundChangeFailed", map[string]any{"phone": phone, "reason": reason})
 }
 
-// BackgroundDesc says "Agents use a hidden second screen, so the phone stays yours and can stay locked. Applies from the next task."
+// BackgroundDesc says "Agents use a hidden second screen, so the device stays yours and can stay locked. Applies from the next task."
 // in the language the app shows.
 //
 // Settings › Phones: the line under Work in the background.
 func BackgroundDesc() string { return In(i18n.Locale()).BackgroundDesc() }
 
-// BackgroundDesc says "Agents use a hidden second screen, so the phone stays yours and can stay locked. Applies from the next task."
+// BackgroundDesc says "Agents use a hidden second screen, so the device stays yours and can stay locked. Applies from the next task."
 // in the language of msgs.
 //
 // Settings › Phones: the line under Work in the background.
@@ -5793,13 +6201,13 @@ func (msgs Messages) TrafficTitle() string {
 	return Catalog.Format(msgs.locale, "trafficTitle", nil)
 }
 
-// TrafficDesc says "Agents may see the web requests this phone makes during their tasks, once its proxy is set to Pinky. Pinky asks you f…"
+// TrafficDesc says "Agents may see the web requests this device makes during their tasks, once its proxy is set to Pinky. Pinky asks you …"
 // in the language the app shows.
 //
 // Settings › Phones: the line under Read network traffic.
 func TrafficDesc() string { return In(i18n.Locale()).TrafficDesc() }
 
-// TrafficDesc says "Agents may see the web requests this phone makes during their tasks, once its proxy is set to Pinky. Pinky asks you f…"
+// TrafficDesc says "Agents may see the web requests this device makes during their tasks, once its proxy is set to Pinky. Pinky asks you …"
 // in the language of msgs.
 //
 // Settings › Phones: the line under Read network traffic.
@@ -5841,13 +6249,13 @@ func (msgs Messages) TrafficSetupTitle() string {
 	return Catalog.Format(msgs.locale, "trafficSetupTitle", nil)
 }
 
-// TrafficSetupDesc says "The proxy setup link for this phone, Pinky's certificate, and what to set on the phone."
+// TrafficSetupDesc says "The proxy setup link for this device, Pinky's certificate, and what to set on the device."
 // in the language the app shows.
 //
 // The line under Send traffic through Pinky.
 func TrafficSetupDesc() string { return In(i18n.Locale()).TrafficSetupDesc() }
 
-// TrafficSetupDesc says "The proxy setup link for this phone, Pinky's certificate, and what to set on the phone."
+// TrafficSetupDesc says "The proxy setup link for this device, Pinky's certificate, and what to set on the device."
 // in the language of msgs.
 //
 // The line under Send traffic through Pinky.
@@ -5897,13 +6305,13 @@ func (msgs Messages) TrafficSetupReading() string {
 	return Catalog.Format(msgs.locale, "trafficSetupReading", nil)
 }
 
-// TrafficSetupWaiting says "Pinky is looking for this phone on this computer's networks…"
+// TrafficSetupWaiting says "Pinky is looking for this device on this computer's networks…"
 // in the language the app shows.
 //
 // While Pinky has not found where the phone reaches its proxy yet.
 func TrafficSetupWaiting() string { return In(i18n.Locale()).TrafficSetupWaiting() }
 
-// TrafficSetupWaiting says "Pinky is looking for this phone on this computer's networks…"
+// TrafficSetupWaiting says "Pinky is looking for this device on this computer's networks…"
 // in the language of msgs.
 //
 // While Pinky has not found where the phone reaches its proxy yet.
@@ -5999,13 +6407,13 @@ func (msgs Messages) TrafficCopiedPACURL() string {
 	return Catalog.Format(msgs.locale, "trafficCopiedPACURL", nil)
 }
 
-// TrafficCAExpires says "It's valid until {date}. A month before then, Pinky makes a new one, and this phone needs the new one installed."
+// TrafficCAExpires says "It's valid until {date}. A month before then, Pinky makes a new one, and this device needs the new one installed."
 // in the language the app shows.
 //
 // When Pinky's certificate ends. date is the day.
 func TrafficCAExpires(date string) string { return In(i18n.Locale()).TrafficCAExpires(date) }
 
-// TrafficCAExpires says "It's valid until {date}. A month before then, Pinky makes a new one, and this phone needs the new one installed."
+// TrafficCAExpires says "It's valid until {date}. A month before then, Pinky makes a new one, and this device needs the new one installed."
 // in the language of msgs.
 //
 // When Pinky's certificate ends. date is the day.
@@ -6013,14 +6421,14 @@ func (msgs Messages) TrafficCAExpires(date string) string {
 	return Catalog.Format(msgs.locale, "trafficCAExpires", map[string]any{"date": date})
 }
 
-// TrafficCARenewed says "Pinky made a new certificate because the old one was about to expire. Install the new one on this phone (steps 2 to 4…"
+// TrafficCARenewed says "Pinky made a new certificate because the old one was about to expire. Install the new one on this device (steps 2 to …"
 // in the language the app shows.
 //
 // A warning in the setup after Pinky replaced its certificate authority:
 // the phone has to install the new certificate.
 func TrafficCARenewed() string { return In(i18n.Locale()).TrafficCARenewed() }
 
-// TrafficCARenewed says "Pinky made a new certificate because the old one was about to expire. Install the new one on this phone (steps 2 to 4…"
+// TrafficCARenewed says "Pinky made a new certificate because the old one was about to expire. Install the new one on this device (steps 2 to …"
 // in the language of msgs.
 //
 // A warning in the setup after Pinky replaced its certificate authority:
@@ -6241,7 +6649,7 @@ func (msgs Messages) TrafficAndroidAppsWarning() string {
 	return Catalog.Format(msgs.locale, "trafficAndroidAppsWarning", nil)
 }
 
-// TrafficOutsideTasks says "Pinky's proxy runs only during this phone's tasks. At other times, and while Pinky isn't running, the phone connects …"
+// TrafficOutsideTasks says "Pinky's proxy runs only during this device's tasks. At other times, and while Pinky isn't running, the device connect…"
 // in the language the app shows.
 //
 // A note under the steps: the proxy listens only during tasks; otherwise
@@ -6249,7 +6657,7 @@ func (msgs Messages) TrafficAndroidAppsWarning() string {
 // link may stop connecting.
 func TrafficOutsideTasks() string { return In(i18n.Locale()).TrafficOutsideTasks() }
 
-// TrafficOutsideTasks says "Pinky's proxy runs only during this phone's tasks. At other times, and while Pinky isn't running, the phone connects …"
+// TrafficOutsideTasks says "Pinky's proxy runs only during this device's tasks. At other times, and while Pinky isn't running, the device connect…"
 // in the language of msgs.
 //
 // A note under the steps: the proxy listens only during tasks; otherwise
@@ -6689,14 +7097,14 @@ func (msgs Messages) ChangedConfirmMessage(phone string) string {
 	return Catalog.Format(msgs.locale, "changedConfirmMessage", map[string]any{"phone": phone})
 }
 
-// ChangedConfirmTitle says "Trust this phone?"
+// ChangedConfirmTitle says "Trust this device?"
 // in the language the app shows.
 //
 // The dialog that asks before Pinky trusts a device on the network that
 // lacks Pinky's mark.
 func ChangedConfirmTitle() string { return In(i18n.Locale()).ChangedConfirmTitle() }
 
-// ChangedConfirmTitle says "Trust this phone?"
+// ChangedConfirmTitle says "Trust this device?"
 // in the language of msgs.
 //
 // The dialog that asks before Pinky trusts a device on the network that
@@ -6705,7 +7113,7 @@ func (msgs Messages) ChangedConfirmTitle() string {
 	return Catalog.Format(msgs.locale, "changedConfirmTitle", nil)
 }
 
-// ChangedDetail says "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that phone, so Pinky doesn't use it…"
+// ChangedDetail says "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that device, so Pinky doesn't use i…"
 // in the language the app shows.
 //
 // Under changedTitle, and in the checkup: why Pinky does not use a device
@@ -6713,7 +7121,7 @@ func (msgs Messages) ChangedConfirmTitle() string {
 // name.
 func ChangedDetail(phone string) string { return In(i18n.Locale()).ChangedDetail(phone) }
 
-// ChangedDetail says "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that phone, so Pinky doesn't use it…"
+// ChangedDetail says "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that device, so Pinky doesn't use i…"
 // in the language of msgs.
 //
 // Under changedTitle, and in the checkup: why Pinky does not use a device
@@ -6741,14 +7149,14 @@ func (msgs Messages) ChangedTitle(phone string) string {
 	return Catalog.Format(msgs.locale, "changedTitle", map[string]any{"phone": phone})
 }
 
-// ChangedTrust says "Trust this phone…"
+// ChangedTrust says "Trust this device…"
 // in the language the app shows.
 //
 // The button that trusts a device on the network that lacks Pinky's mark,
 // as the phone Pinky set up under its name; it asks first.
 func ChangedTrust() string { return In(i18n.Locale()).ChangedTrust() }
 
-// ChangedTrust says "Trust this phone…"
+// ChangedTrust says "Trust this device…"
 // in the language of msgs.
 //
 // The button that trusts a device on the network that lacks Pinky's mark,
@@ -6883,14 +7291,14 @@ func (msgs Messages) CheckAuthorizedAndroidFail() string {
 	return Catalog.Format(msgs.locale, "checkAuthorizedAndroidFail", nil)
 }
 
-// CheckAuthorizedFail says "The phone hasn't allowed this computer yet."
+// CheckAuthorizedFail says "The device hasn't allowed this computer yet."
 // in the language the app shows.
 //
 // The checkup, debugging allowed: failed, on a phone the system says no
 // more of.
 func CheckAuthorizedFail() string { return In(i18n.Locale()).CheckAuthorizedFail() }
 
-// CheckAuthorizedFail says "The phone hasn't allowed this computer yet."
+// CheckAuthorizedFail says "The device hasn't allowed this computer yet."
 // in the language of msgs.
 //
 // The checkup, debugging allowed: failed, on a phone the system says no
@@ -6899,13 +7307,13 @@ func (msgs Messages) CheckAuthorizedFail() string {
 	return Catalog.Format(msgs.locale, "checkAuthorizedFail", nil)
 }
 
-// CheckAuthorizedPass says "The phone allows this computer."
+// CheckAuthorizedPass says "The device allows this computer."
 // in the language the app shows.
 //
 // The checkup, debugging allowed: passed.
 func CheckAuthorizedPass() string { return In(i18n.Locale()).CheckAuthorizedPass() }
 
-// CheckAuthorizedPass says "The phone allows this computer."
+// CheckAuthorizedPass says "The device allows this computer."
 // in the language of msgs.
 //
 // The checkup, debugging allowed: passed.
@@ -6913,14 +7321,14 @@ func (msgs Messages) CheckAuthorizedPass() string {
 	return Catalog.Format(msgs.locale, "checkAuthorizedPass", nil)
 }
 
-// CheckAuthorizedSkip says "Checked once the phone is connected."
+// CheckAuthorizedSkip says "Checked once the device is connected."
 // in the language the app shows.
 //
 // The checkup, debugging allowed: not checked while the phone is not
 // connected.
 func CheckAuthorizedSkip() string { return In(i18n.Locale()).CheckAuthorizedSkip() }
 
-// CheckAuthorizedSkip says "Checked once the phone is connected."
+// CheckAuthorizedSkip says "Checked once the device is connected."
 // in the language of msgs.
 //
 // The checkup, debugging allowed: not checked while the phone is not
@@ -8551,13 +8959,13 @@ func (msgs Messages) CheckRejected() string {
 	return Catalog.Format(msgs.locale, "checkRejected", nil)
 }
 
-// CheckScreenFail says "The phone sends no screenshots, so agents can't see the screen. Restart the phone, then check again."
+// CheckScreenFail says "The device sends no screenshots, so agents can't see the screen. Restart the device, then check again."
 // in the language the app shows.
 //
 // The checkup, seeing the screen: failed.
 func CheckScreenFail() string { return In(i18n.Locale()).CheckScreenFail() }
 
-// CheckScreenFail says "The phone sends no screenshots, so agents can't see the screen. Restart the phone, then check again."
+// CheckScreenFail says "The device sends no screenshots, so agents can't see the screen. Restart the device, then check again."
 // in the language of msgs.
 //
 // The checkup, seeing the screen: failed.
@@ -8565,7 +8973,7 @@ func (msgs Messages) CheckScreenFail() string {
 	return Catalog.Format(msgs.locale, "checkScreenFail", nil)
 }
 
-// CheckScreenNoLivePicture says "The phone sends no live picture, so Pinky can't connect to it. Restart the phone, then check again. If that doesn't h…"
+// CheckScreenNoLivePicture says "The device sends no live picture, so Pinky can't connect to it. Restart the device, then check again. If that doesn't…"
 // in the language the app shows.
 //
 // The checkup, seeing the screen, of an iPhone that Pinky could not open
@@ -8573,7 +8981,7 @@ func (msgs Messages) CheckScreenFail() string {
 // details (in English) follow. "Send feedback" is feedbackTitle.
 func CheckScreenNoLivePicture() string { return In(i18n.Locale()).CheckScreenNoLivePicture() }
 
-// CheckScreenNoLivePicture says "The phone sends no live picture, so Pinky can't connect to it. Restart the phone, then check again. If that doesn't h…"
+// CheckScreenNoLivePicture says "The device sends no live picture, so Pinky can't connect to it. Restart the device, then check again. If that doesn't…"
 // in the language of msgs.
 //
 // The checkup, seeing the screen, of an iPhone that Pinky could not open
@@ -8583,13 +8991,13 @@ func (msgs Messages) CheckScreenNoLivePicture() string {
 	return Catalog.Format(msgs.locale, "checkScreenNoLivePicture", nil)
 }
 
-// CheckScreenNoVideo says "The phone's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen."
+// CheckScreenNoVideo says "The device's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen."
 // in the language the app shows.
 //
 // The checkup, seeing the screen: works without the live picture.
 func CheckScreenNoVideo() string { return In(i18n.Locale()).CheckScreenNoVideo() }
 
-// CheckScreenNoVideo says "The phone's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen."
+// CheckScreenNoVideo says "The device's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen."
 // in the language of msgs.
 //
 // The checkup, seeing the screen: works without the live picture.
@@ -8875,14 +9283,14 @@ func (msgs Messages) CheckWiFiIPhoneNotSeen() string {
 	return Catalog.Format(msgs.locale, "checkWiFiIPhoneNotSeen", nil)
 }
 
-// CheckWiFiIPhoneOff says "Use iPhones and iPads over Wi-Fi is off in Settings › Phones, so Pinky leaves its Wi-Fi connection as it is."
+// CheckWiFiIPhoneOff says "Use iPhones and iPads over Wi-Fi is off in Settings › Devices, so Pinky leaves its Wi-Fi connection as it is."
 // in the language the app shows.
 //
 // An iPhone's or iPad's checkup, the Wi-Fi item: Pinky's Wi-Fi setting is
 // off, so it did not look at the phone's Wi-Fi connection.
 func CheckWiFiIPhoneOff() string { return In(i18n.Locale()).CheckWiFiIPhoneOff() }
 
-// CheckWiFiIPhoneOff says "Use iPhones and iPads over Wi-Fi is off in Settings › Phones, so Pinky leaves its Wi-Fi connection as it is."
+// CheckWiFiIPhoneOff says "Use iPhones and iPads over Wi-Fi is off in Settings › Devices, so Pinky leaves its Wi-Fi connection as it is."
 // in the language of msgs.
 //
 // An iPhone's or iPad's checkup, the Wi-Fi item: Pinky's Wi-Fi setting is
@@ -8955,13 +9363,13 @@ func (msgs Messages) CheckWiFiOld(version string) string {
 	return Catalog.Format(msgs.locale, "checkWiFiOld", map[string]any{"version": version})
 }
 
-// CheckWiFiPass says "You can also pair this phone over Wi-Fi, from Add phone."
+// CheckWiFiPass says "You can also pair this phone over Wi-Fi, from Add device."
 // in the language the app shows.
 //
 // The checkup, Wi-Fi: the phone can be paired over Wi-Fi.
 func CheckWiFiPass() string { return In(i18n.Locale()).CheckWiFiPass() }
 
-// CheckWiFiPass says "You can also pair this phone over Wi-Fi, from Add phone."
+// CheckWiFiPass says "You can also pair this phone over Wi-Fi, from Add device."
 // in the language of msgs.
 //
 // The checkup, Wi-Fi: the phone can be paired over Wi-Fi.
@@ -9011,13 +9419,13 @@ func (msgs Messages) CheckupAllGood() string {
 	return Catalog.Format(msgs.locale, "checkupAllGood", nil)
 }
 
-// CheckupBack says "Back to the phone"
+// CheckupBack says "Back to the device"
 // in the language the app shows.
 //
 // The checkup page: the button that shows the phone's screen again.
 func CheckupBack() string { return In(i18n.Locale()).CheckupBack() }
 
-// CheckupBack says "Back to the phone"
+// CheckupBack says "Back to the device"
 // in the language of msgs.
 //
 // The checkup page: the button that shows the phone's screen again.
@@ -9071,13 +9479,13 @@ func (msgs Messages) CheckupFor(name string) string {
 	return Catalog.Format(msgs.locale, "checkupFor", map[string]any{"name": name})
 }
 
-// CheckupIntro says "Pinky checks what it needs on the phone and on this computer, item by item, and says what to do about anything that d…"
+// CheckupIntro says "Pinky checks what it needs on the device and on this computer, item by item, and says what to do about anything that …"
 // in the language the app shows.
 //
 // The checkup page: the line under its heading.
 func CheckupIntro() string { return In(i18n.Locale()).CheckupIntro() }
 
-// CheckupIntro says "Pinky checks what it needs on the phone and on this computer, item by item, and says what to do about anything that d…"
+// CheckupIntro says "Pinky checks what it needs on the device and on this computer, item by item, and says what to do about anything that …"
 // in the language of msgs.
 //
 // The checkup page: the line under its heading.
@@ -9141,14 +9549,14 @@ func (msgs Messages) CheckupSystem(system string) string {
 	return Catalog.Format(msgs.locale, "checkupSystem", map[string]any{"system": system})
 }
 
-// CheckupTimeout says "the phone took too long to answer"
+// CheckupTimeout says "the device took too long to answer"
 // in the language the app shows.
 //
 // The checkup: the reason in checkupFailed when the phone did not answer in
 // time.
 func CheckupTimeout() string { return In(i18n.Locale()).CheckupTimeout() }
 
-// CheckupTimeout says "the phone took too long to answer"
+// CheckupTimeout says "the device took too long to answer"
 // in the language of msgs.
 //
 // The checkup: the reason in checkupFailed when the phone did not answer in
@@ -9185,13 +9593,13 @@ func (msgs Messages) CheckupUnsupported() string {
 	return Catalog.Format(msgs.locale, "checkupUnsupported", nil)
 }
 
-// CheckupWaitOnline says "The other checks run once the phone is connected."
+// CheckupWaitOnline says "The other checks run once the device is connected."
 // in the language the app shows.
 //
 // The checkup of a phone that is not connected or not allowed yet.
 func CheckupWaitOnline() string { return In(i18n.Locale()).CheckupWaitOnline() }
 
-// CheckupWaitOnline says "The other checks run once the phone is connected."
+// CheckupWaitOnline says "The other checks run once the device is connected."
 // in the language of msgs.
 //
 // The checkup of a phone that is not connected or not allowed yet.
@@ -10837,14 +11245,14 @@ func (msgs Messages) ConnectCardChoose() string {
 	return Catalog.Format(msgs.locale, "connectCardChoose", nil)
 }
 
-// ConnectCardFound says "Pinky found {names} on this computer. Connect one to let it use your phones."
+// ConnectCardFound says "Pinky found {names} on this computer. Connect one to let it use your devices."
 // in the language the app shows.
 //
 // The sidebar's card while no agent is connected and several are installed.
 // names is a list such as “Claude Code, Codex and Cursor”.
 func ConnectCardFound(names string) string { return In(i18n.Locale()).ConnectCardFound(names) }
 
-// ConnectCardFound says "Pinky found {names} on this computer. Connect one to let it use your phones."
+// ConnectCardFound says "Pinky found {names} on this computer. Connect one to let it use your devices."
 // in the language of msgs.
 //
 // The sidebar's card while no agent is connected and several are installed.
@@ -10853,14 +11261,14 @@ func (msgs Messages) ConnectCardFound(names string) string {
 	return Catalog.Format(msgs.locale, "connectCardFound", map[string]any{"names": names})
 }
 
-// ConnectCardFoundOne says "Pinky found {agent} on this computer. Connect it to let it use your phones."
+// ConnectCardFoundOne says "Pinky found {agent} on this computer. Connect it to let it use your devices."
 // in the language the app shows.
 //
 // The sidebar's card while no agent is connected and one agent is
 // installed, above the button that connects it.
 func ConnectCardFoundOne(agent string) string { return In(i18n.Locale()).ConnectCardFoundOne(agent) }
 
-// ConnectCardFoundOne says "Pinky found {agent} on this computer. Connect it to let it use your phones."
+// ConnectCardFoundOne says "Pinky found {agent} on this computer. Connect it to let it use your devices."
 // in the language of msgs.
 //
 // The sidebar's card while no agent is connected and one agent is
@@ -10901,14 +11309,14 @@ func (msgs Messages) ConnectCardLater() string {
 	return Catalog.Format(msgs.locale, "connectCardLater", nil)
 }
 
-// ConnectCardNone says "Pinky lets an AI agent use your phone. Install one, such as Claude Code or Claude Desktop, then connect it."
+// ConnectCardNone says "Pinky lets an AI agent use your device. Install one, such as Claude Code or Claude Desktop, then connect it."
 // in the language the app shows.
 //
 // The sidebar's card while no agent is connected and none is installed.
 // Keep the names Claude Code and Claude Desktop.
 func ConnectCardNone() string { return In(i18n.Locale()).ConnectCardNone() }
 
-// ConnectCardNone says "Pinky lets an AI agent use your phone. Install one, such as Claude Code or Claude Desktop, then connect it."
+// ConnectCardNone says "Pinky lets an AI agent use your device. Install one, such as Claude Code or Claude Desktop, then connect it."
 // in the language of msgs.
 //
 // The sidebar's card while no agent is connected and none is installed.
@@ -11043,14 +11451,14 @@ func (msgs Messages) ConnectDoneByHand(agent string, file string) string {
 	return Catalog.Format(msgs.locale, "connectDoneByHand", map[string]any{"agent": agent, "file": file})
 }
 
-// ConnectDoneNow says "Connected. Ask {agent} to do something on your phone."
+// ConnectDoneNow says "Connected. Ask {agent} to do something on your device."
 // in the language the app shows.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
 // added, for an agent that reads the change at once.
 func ConnectDoneNow(agent string) string { return In(i18n.Locale()).ConnectDoneNow(agent) }
 
-// ConnectDoneNow says "Connected. Ask {agent} to do something on your phone."
+// ConnectDoneNow says "Connected. Ask {agent} to do something on your device."
 // in the language of msgs.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
@@ -11079,14 +11487,14 @@ func (msgs Messages) ConnectDoneOpened(agent string) string {
 	return Catalog.Format(msgs.locale, "connectDoneOpened", map[string]any{"agent": agent})
 }
 
-// ConnectDoneRestart says "Connected. Quit {agent} and open it again, then ask it to do something on your phone."
+// ConnectDoneRestart says "Connected. Quit {agent} and open it again, then ask it to do something on your device."
 // in the language the app shows.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
 // added, for an app that reads its settings when it opens (Claude).
 func ConnectDoneRestart(agent string) string { return In(i18n.Locale()).ConnectDoneRestart(agent) }
 
-// ConnectDoneRestart says "Connected. Quit {agent} and open it again, then ask it to do something on your phone."
+// ConnectDoneRestart says "Connected. Quit {agent} and open it again, then ask it to do something on your device."
 // in the language of msgs.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
@@ -11095,7 +11503,7 @@ func (msgs Messages) ConnectDoneRestart(agent string) string {
 	return Catalog.Format(msgs.locale, "connectDoneRestart", map[string]any{"agent": agent})
 }
 
-// ConnectDoneSession says "Connected. Start a new {agent} session, then ask it to do something on your phone."
+// ConnectDoneSession says "Connected. Start a new {agent} session, then ask it to do something on your device."
 // in the language the app shows.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
@@ -11103,7 +11511,7 @@ func (msgs Messages) ConnectDoneRestart(agent string) string {
 // (Claude Code, Codex).
 func ConnectDoneSession(agent string) string { return In(i18n.Locale()).ConnectDoneSession(agent) }
 
-// ConnectDoneSession says "Connected. Start a new {agent} session, then ask it to do something on your phone."
+// ConnectDoneSession says "Connected. Start a new {agent} session, then ask it to do something on your device."
 // in the language of msgs.
 //
 // Settings › Agents › Connect an agent: under an agent once Pinky is
@@ -12397,14 +12805,14 @@ func (msgs Messages) ExportTask() string {
 	return Catalog.Format(msgs.locale, "exportTask", nil)
 }
 
-// FeedbackAttach says "Attach diagnostics: versions, settings, phone models and Pinky's recent logs"
+// FeedbackAttach says "Attach diagnostics: versions, settings, device models and Pinky's recent logs"
 // in the language the app shows.
 //
 // Send feedback: the checkbox that attaches the diagnostics (in English) to
 // the issue.
 func FeedbackAttach() string { return In(i18n.Locale()).FeedbackAttach() }
 
-// FeedbackAttach says "Attach diagnostics: versions, settings, phone models and Pinky's recent logs"
+// FeedbackAttach says "Attach diagnostics: versions, settings, device models and Pinky's recent logs"
 // in the language of msgs.
 //
 // Send feedback: the checkbox that attaches the diagnostics (in English) to
@@ -12615,13 +13023,13 @@ func (msgs Messages) FeedbackOpen() string {
 	return Catalog.Format(msgs.locale, "feedbackOpen", nil)
 }
 
-// FeedbackRedacted says "Phone names and IDs, your user name, e-mail and IP addresses, app and task names are taken out."
+// FeedbackRedacted says "Device names and IDs, your user name, e-mail and IP addresses, app and task names are taken out."
 // in the language the app shows.
 //
 // Send feedback: under the checkbox, what the diagnostics leave out.
 func FeedbackRedacted() string { return In(i18n.Locale()).FeedbackRedacted() }
 
-// FeedbackRedacted says "Phone names and IDs, your user name, e-mail and IP addresses, app and task names are taken out."
+// FeedbackRedacted says "Device names and IDs, your user name, e-mail and IP addresses, app and task names are taken out."
 // in the language of msgs.
 //
 // Send feedback: under the checkbox, what the diagnostics leave out.
@@ -12763,13 +13171,13 @@ func (msgs Messages) FlyoutNeedLabel(phone string, title string) string {
 	return Catalog.Format(msgs.locale, "flyoutNeedLabel", map[string]any{"phone": phone, "title": title})
 }
 
-// FlyoutNoPhones says "No phones connected"
+// FlyoutNoPhones says "No devices connected"
 // in the language the app shows.
 //
 // Menu bar flyout: in place of the phones when there are none.
 func FlyoutNoPhones() string { return In(i18n.Locale()).FlyoutNoPhones() }
 
-// FlyoutNoPhones says "No phones connected"
+// FlyoutNoPhones says "No devices connected"
 // in the language of msgs.
 //
 // Menu bar flyout: in place of the phones when there are none.
@@ -12811,13 +13219,13 @@ func (msgs Messages) FlyoutPhoneLabel(phone string, status string) string {
 	return Catalog.Format(msgs.locale, "flyoutPhoneLabel", map[string]any{"phone": phone, "status": status})
 }
 
-// FlyoutPhones says "Phones"
+// FlyoutPhones says "Devices"
 // in the language the app shows.
 //
 // Menu bar flyout: the heading above the phones.
 func FlyoutPhones() string { return In(i18n.Locale()).FlyoutPhones() }
 
-// FlyoutPhones says "Phones"
+// FlyoutPhones says "Devices"
 // in the language of msgs.
 //
 // Menu bar flyout: the heading above the phones.
@@ -12879,14 +13287,14 @@ func (msgs Messages) FlyoutReview() string {
 	return Catalog.Format(msgs.locale, "flyoutReview", nil)
 }
 
-// FlyoutShowPhones says "Show Phones…"
+// FlyoutShowPhones says "Show Devices…"
 // in the language the app shows.
 //
 // Item of the menu bar icon's menu (the only way to it on Linux, whose tray
 // icons get no clicks): opens the flyout with the phones.
 func FlyoutShowPhones() string { return In(i18n.Locale()).FlyoutShowPhones() }
 
-// FlyoutShowPhones says "Show Phones…"
+// FlyoutShowPhones says "Show Devices…"
 // in the language of msgs.
 //
 // Item of the menu bar icon's menu (the only way to it on Linux, whose tray
@@ -14143,6 +14551,50 @@ func (msgs Messages) GuideXiaomiTap() string {
 	return Catalog.Format(msgs.locale, "guideXiaomiTap", nil)
 }
 
+// GroupAndroid says "Android devices"
+// in the language the app shows.
+//
+// A heading above the Android devices in a grouped device list (sidebar,
+// All devices, Settings, menu bar flyout).
+func GroupAndroid() string { return In(i18n.Locale()).GroupAndroid() }
+
+// GroupAndroid says "Android devices"
+// in the language of msgs.
+//
+// A heading above the Android devices in a grouped device list (sidebar,
+// All devices, Settings, menu bar flyout).
+func (msgs Messages) GroupAndroid() string {
+	return Catalog.Format(msgs.locale, "groupAndroid", nil)
+}
+
+// GroupIOS says "iOS devices"
+// in the language the app shows.
+//
+// A heading above the iPhone and iPad devices in a grouped device list.
+func GroupIOS() string { return In(i18n.Locale()).GroupIOS() }
+
+// GroupIOS says "iOS devices"
+// in the language of msgs.
+//
+// A heading above the iPhone and iPad devices in a grouped device list.
+func (msgs Messages) GroupIOS() string {
+	return Catalog.Format(msgs.locale, "groupIOS", nil)
+}
+
+// GroupWindows says "Windows devices"
+// in the language the app shows.
+//
+// A heading above the Windows PCs in a grouped device list.
+func GroupWindows() string { return In(i18n.Locale()).GroupWindows() }
+
+// GroupWindows says "Windows devices"
+// in the language of msgs.
+//
+// A heading above the Windows PCs in a grouped device list.
+func (msgs Messages) GroupWindows() string {
+	return Catalog.Format(msgs.locale, "groupWindows", nil)
+}
+
 // GwAgentGives says " If allowed, it {scope}."
 // in the language the app shows.
 //
@@ -14179,14 +14631,14 @@ func (msgs Messages) GwAgentWants(agent string, task string) string {
 	return Catalog.Format(msgs.locale, "gwAgentWants", map[string]any{"agent": agent, "task": task})
 }
 
-// GwAskAgent says "Let {agent} use your phones?"
+// GwAskAgent says "Let {agent} use your devices?"
 // in the language the app shows.
 //
 // The title of an agent's first-connection request. Shown only in other
 // languages; in English the gateway's own words show.
 func GwAskAgent(agent string) string { return In(i18n.Locale()).GwAskAgent(agent) }
 
-// GwAskAgent says "Let {agent} use your phones?"
+// GwAskAgent says "Let {agent} use your devices?"
 // in the language of msgs.
 //
 // The title of an agent's first-connection request. Shown only in other
@@ -14227,6 +14679,24 @@ func GwAskDrag(label string) string { return In(i18n.Locale()).GwAskDrag(label) 
 // English the gateway's own words show.
 func (msgs Messages) GwAskDrag(label string) string {
 	return Catalog.Format(msgs.locale, "gwAskDrag", map[string]any{"label": label})
+}
+
+// GwAskRightClick says "Right-click “{label}”?"
+// in the language the app shows.
+//
+// An approval's title: right-click the element with this label on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func GwAskRightClick(label string) string { return In(i18n.Locale()).GwAskRightClick(label) }
+
+// GwAskRightClick says "Right-click “{label}”?"
+// in the language of msgs.
+//
+// An approval's title: right-click the element with this label on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func (msgs Messages) GwAskRightClick(label string) string {
+	return Catalog.Format(msgs.locale, "gwAskRightClick", map[string]any{"label": label})
 }
 
 // GwAskLongPress says "Long-press “{label}”?"
@@ -14497,6 +14967,58 @@ func GwDidDragFromTo(fromX string, fromY string, toX string, toY string) string 
 // words show.
 func (msgs Messages) GwDidDragFromTo(fromX string, fromY string, toX string, toY string) string {
 	return Catalog.Format(msgs.locale, "gwDidDragFromTo", map[string]any{"fromX": fromX, "fromY": fromY, "toX": toX, "toY": toY})
+}
+
+// GwDidRightClick says "Right-clicked “{label}”"
+// in the language the app shows.
+//
+// A step: the agent right-clicked the element with this label on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func GwDidRightClick(label string) string { return In(i18n.Locale()).GwDidRightClick(label) }
+
+// GwDidRightClick says "Right-clicked “{label}”"
+// in the language of msgs.
+//
+// A step: the agent right-clicked the element with this label on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func (msgs Messages) GwDidRightClick(label string) string {
+	return Catalog.Format(msgs.locale, "gwDidRightClick", map[string]any{"label": label})
+}
+
+// GwDidRightClickAt says "Right-clicked at {x},{y}"
+// in the language the app shows.
+//
+// A step: the agent right-clicked at a point of the screen on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func GwDidRightClickAt(x string, y string) string { return In(i18n.Locale()).GwDidRightClickAt(x, y) }
+
+// GwDidRightClickAt says "Right-clicked at {x},{y}"
+// in the language of msgs.
+//
+// A step: the agent right-clicked at a point of the screen on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func (msgs Messages) GwDidRightClickAt(x string, y string) string {
+	return Catalog.Format(msgs.locale, "gwDidRightClickAt", map[string]any{"x": x, "y": y})
+}
+
+// GwDidRightClickBare says "Right-clicked"
+// in the language the app shows.
+//
+// A step: the agent right-clicked, without a known place. Shown only in
+// other languages; in English the gateway's own words show.
+func GwDidRightClickBare() string { return In(i18n.Locale()).GwDidRightClickBare() }
+
+// GwDidRightClickBare says "Right-clicked"
+// in the language of msgs.
+//
+// A step: the agent right-clicked, without a known place. Shown only in
+// other languages; in English the gateway's own words show.
+func (msgs Messages) GwDidRightClickBare() string {
+	return Catalog.Format(msgs.locale, "gwDidRightClickBare", nil)
 }
 
 // GwDidLongPress says "Long-pressed “{label}”"
@@ -15463,6 +15985,58 @@ func GwDoFromPhone(action string, phone string) string {
 // only in other languages; in English the gateway's own words show.
 func (msgs Messages) GwDoFromPhone(action string, phone string) string {
 	return Catalog.Format(msgs.locale, "gwDoFromPhone", map[string]any{"action": action, "phone": phone})
+}
+
+// GwDoRightClick says "right-click “{label}”"
+// in the language the app shows.
+//
+// What a step asked for: right-click the element with this label on a
+// desktop device. Shown only in other languages; in English the gateway's
+// own words show.
+func GwDoRightClick(label string) string { return In(i18n.Locale()).GwDoRightClick(label) }
+
+// GwDoRightClick says "right-click “{label}”"
+// in the language of msgs.
+//
+// What a step asked for: right-click the element with this label on a
+// desktop device. Shown only in other languages; in English the gateway's
+// own words show.
+func (msgs Messages) GwDoRightClick(label string) string {
+	return Catalog.Format(msgs.locale, "gwDoRightClick", map[string]any{"label": label})
+}
+
+// GwDoRightClickAt says "right-click at {x},{y}"
+// in the language the app shows.
+//
+// What a step asked for: right-click at a point of the screen on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func GwDoRightClickAt(x string, y string) string { return In(i18n.Locale()).GwDoRightClickAt(x, y) }
+
+// GwDoRightClickAt says "right-click at {x},{y}"
+// in the language of msgs.
+//
+// What a step asked for: right-click at a point of the screen on a desktop
+// device. Shown only in other languages; in English the gateway's own words
+// show.
+func (msgs Messages) GwDoRightClickAt(x string, y string) string {
+	return Catalog.Format(msgs.locale, "gwDoRightClickAt", map[string]any{"x": x, "y": y})
+}
+
+// GwDoRightClickBare says "right-click"
+// in the language the app shows.
+//
+// What a step asked for: a right-click without a known place. Shown only in
+// other languages; in English the gateway's own words show.
+func GwDoRightClickBare() string { return In(i18n.Locale()).GwDoRightClickBare() }
+
+// GwDoRightClickBare says "right-click"
+// in the language of msgs.
+//
+// What a step asked for: a right-click without a known place. Shown only in
+// other languages; in English the gateway's own words show.
+func (msgs Messages) GwDoRightClickBare() string {
+	return Catalog.Format(msgs.locale, "gwDoRightClickBare", nil)
 }
 
 // GwDoLongPress says "long-press “{label}”"
@@ -16999,7 +17573,7 @@ func (msgs Messages) GwStatusNeedsYou(title string) string {
 	return Catalog.Format(msgs.locale, "gwStatusNeedsYou", map[string]any{"title": title})
 }
 
-// GwStatusNewPhone says "New phone"
+// GwStatusNewPhone says "New device"
 // in the language the app shows.
 //
 // A phone's status: an Android phone or emulator Pinky has not used, which
@@ -17007,7 +17581,7 @@ func (msgs Messages) GwStatusNeedsYou(title string) string {
 // automatically is off.
 func GwStatusNewPhone() string { return In(i18n.Locale()).GwStatusNewPhone() }
 
-// GwStatusNewPhone says "New phone"
+// GwStatusNewPhone says "New device"
 // in the language of msgs.
 //
 // A phone's status: an Android phone or emulator Pinky has not used, which
@@ -17109,7 +17683,7 @@ func (msgs Messages) GwStatusPaused() string {
 	return Catalog.Format(msgs.locale, "gwStatusPaused", nil)
 }
 
-// GwStatusPhoneChanged says "Not the same phone"
+// GwStatusPhoneChanged says "Not the same device"
 // in the language the app shows.
 //
 // A phone's status line: its connection over the network leads to a device
@@ -17118,7 +17692,7 @@ func (msgs Messages) GwStatusPaused() string {
 // show.
 func GwStatusPhoneChanged() string { return In(i18n.Locale()).GwStatusPhoneChanged() }
 
-// GwStatusPhoneChanged says "Not the same phone"
+// GwStatusPhoneChanged says "Not the same device"
 // in the language of msgs.
 //
 // A phone's status line: its connection over the network leads to a device
@@ -17297,7 +17871,7 @@ func (msgs Messages) GwStepConnected(phone string, task string) string {
 	return Catalog.Format(msgs.locale, "gwStepConnected", map[string]any{"phone": phone, "task": task})
 }
 
-// GwStepConnectedOwnScreen says "{step}, on the phone's own screen"
+// GwStepConnectedOwnScreen says "{step}, on the device's own screen"
 // in the language the app shows.
 //
 // A task's first step when the agent asked to work on the phone's own
@@ -17309,7 +17883,7 @@ func GwStepConnectedOwnScreen(step string) string {
 	return In(i18n.Locale()).GwStepConnectedOwnScreen(step)
 }
 
-// GwStepConnectedOwnScreen says "{step}, on the phone's own screen"
+// GwStepConnectedOwnScreen says "{step}, on the device's own screen"
 // in the language of msgs.
 //
 // A task's first step when the agent asked to work on the phone's own
@@ -17893,7 +18467,7 @@ func (msgs Messages) GwStepUnlockWindowNoPad() string {
 	return Catalog.Format(msgs.locale, "gwStepUnlockWindowNoPad", nil)
 }
 
-// GwStepUnlockWindowRestarted says "Did not unlock without asking: the phone has not been unlocked since it restarted, and that first unlock is yours"
+// GwStepUnlockWindowRestarted says "Did not unlock without asking: the device has not been unlocked since it restarted, and that first unlock is yours"
 // in the language the app shows.
 //
 // A step: an agent's step found the phone locked while unlock without
@@ -17904,7 +18478,7 @@ func (msgs Messages) GwStepUnlockWindowNoPad() string {
 // languages; in English the gateway's own words show.
 func GwStepUnlockWindowRestarted() string { return In(i18n.Locale()).GwStepUnlockWindowRestarted() }
 
-// GwStepUnlockWindowRestarted says "Did not unlock without asking: the phone has not been unlocked since it restarted, and that first unlock is yours"
+// GwStepUnlockWindowRestarted says "Did not unlock without asking: the device has not been unlocked since it restarted, and that first unlock is yours"
 // in the language of msgs.
 //
 // A step: an agent's step found the phone locked while unlock without
@@ -17917,7 +18491,7 @@ func (msgs Messages) GwStepUnlockWindowRestarted() string {
 	return Catalog.Format(msgs.locale, "gwStepUnlockWindowRestarted", nil)
 }
 
-// GwStepUnlockWindowWrongPIN says "Unlocking without asking failed: the phone did not accept the saved PIN. Unlock without asking has ended"
+// GwStepUnlockWindowWrongPIN says "Unlocking without asking failed: the device did not accept the saved PIN. Unlock without asking has ended"
 // in the language the app shows.
 //
 // A step: the phone refused the saved PIN that unlock without asking
@@ -17926,7 +18500,7 @@ func (msgs Messages) GwStepUnlockWindowRestarted() string {
 // gateway's own words show.
 func GwStepUnlockWindowWrongPIN() string { return In(i18n.Locale()).GwStepUnlockWindowWrongPIN() }
 
-// GwStepUnlockWindowWrongPIN says "Unlocking without asking failed: the phone did not accept the saved PIN. Unlock without asking has ended"
+// GwStepUnlockWindowWrongPIN says "Unlocking without asking failed: the device did not accept the saved PIN. Unlock without asking has ended"
 // in the language of msgs.
 //
 // A step: the phone refused the saved PIN that unlock without asking
@@ -18303,7 +18877,7 @@ func (msgs Messages) GwSetupLostTitle(phone string) string {
 	return Catalog.Format(msgs.locale, "gwSetupLostTitle", map[string]any{"phone": phone})
 }
 
-// GwUnlockDetail says "{agent} is waiting for the phone to unlock · {task}"
+// GwUnlockDetail says "{agent} is waiting for the device to unlock · {task}"
 // in the language the app shows.
 //
 // The second line of the unlock card. Shown only in other languages; in
@@ -18312,7 +18886,7 @@ func GwUnlockDetail(agent string, task string) string {
 	return In(i18n.Locale()).GwUnlockDetail(agent, task)
 }
 
-// GwUnlockDetail says "{agent} is waiting for the phone to unlock · {task}"
+// GwUnlockDetail says "{agent} is waiting for the device to unlock · {task}"
 // in the language of msgs.
 //
 // The second line of the unlock card. Shown only in other languages; in
@@ -19501,13 +20075,13 @@ func (msgs Messages) MenuActivity() string {
 	return Catalog.Format(msgs.locale, "menuActivity", nil)
 }
 
-// MenuAddPhone says "Add Phone…"
+// MenuAddPhone says "Add Device…"
 // in the language the app shows.
 //
 // Phones menu: opens Add phone (⌘N).
 func MenuAddPhone() string { return In(i18n.Locale()).MenuAddPhone() }
 
-// MenuAddPhone says "Add Phone…"
+// MenuAddPhone says "Add Device…"
 // in the language of msgs.
 //
 // Phones menu: opens Add phone (⌘N).
@@ -19515,13 +20089,13 @@ func (msgs Messages) MenuAddPhone() string {
 	return Catalog.Format(msgs.locale, "menuAddPhone", nil)
 }
 
-// MenuPhones says "Phones"
+// MenuPhones says "Devices"
 // in the language the app shows.
 //
 // The menu bar's menu of the app's pages and Stop all.
 func MenuPhones() string { return In(i18n.Locale()).MenuPhones() }
 
-// MenuPhones says "Phones"
+// MenuPhones says "Devices"
 // in the language of msgs.
 //
 // The menu bar's menu of the app's pages and Stop all.
@@ -19807,13 +20381,13 @@ func (msgs Messages) MirrorNoPicture(detail string) string {
 	return Catalog.Format(msgs.locale, "mirrorNoPicture", map[string]any{"detail": detail})
 }
 
-// MirrorOffline says "The phone went offline."
+// MirrorOffline says "The device went offline."
 // in the language the app shows.
 //
 // Over the mirror when the phone disconnected.
 func MirrorOffline() string { return In(i18n.Locale()).MirrorOffline() }
 
-// MirrorOffline says "The phone went offline."
+// MirrorOffline says "The device went offline."
 // in the language of msgs.
 //
 // Over the mirror when the phone disconnected.
@@ -19905,13 +20479,13 @@ func (msgs Messages) MirrorStreamEnded() string {
 	return Catalog.Format(msgs.locale, "mirrorStreamEnded", nil)
 }
 
-// MirrorUnsupported says "This phone has no live picture."
+// MirrorUnsupported says "This device has no live picture."
 // in the language the app shows.
 //
 // Over the mirror of a phone that cannot stream its screen.
 func MirrorUnsupported() string { return In(i18n.Locale()).MirrorUnsupported() }
 
-// MirrorUnsupported says "This phone has no live picture."
+// MirrorUnsupported says "This device has no live picture."
 // in the language of msgs.
 //
 // Over the mirror of a phone that cannot stream its screen.
@@ -20223,13 +20797,13 @@ func (msgs Messages) NeedsDone() string {
 	return Catalog.Format(msgs.locale, "needsDone", nil)
 }
 
-// NeedsDoneTooltip says "Hand the phone back to {agent}"
+// NeedsDoneTooltip says "Hand the device back to {agent}"
 // in the language the app shows.
 //
 // The tooltip of Done on a handoff card.
 func NeedsDoneTooltip(agent string) string { return In(i18n.Locale()).NeedsDoneTooltip(agent) }
 
-// NeedsDoneTooltip says "Hand the phone back to {agent}"
+// NeedsDoneTooltip says "Hand the device back to {agent}"
 // in the language of msgs.
 //
 // The tooltip of Done on a handoff card.
@@ -20255,7 +20829,7 @@ func (msgs Messages) NeedsFirstConnection() string {
 	return Catalog.Format(msgs.locale, "needsFirstConnection", nil)
 }
 
-// NeedsHandoffHowTo says "Do it on the phone and click Done, or take over to do it here."
+// NeedsHandoffHowTo says "Do it on the device and click Done, or take over to do it here."
 // in the language the app shows.
 //
 // A handoff card: the agent asked the person to do something on the phone
@@ -20263,7 +20837,7 @@ func (msgs Messages) NeedsFirstConnection() string {
 // buttons.
 func NeedsHandoffHowTo() string { return In(i18n.Locale()).NeedsHandoffHowTo() }
 
-// NeedsHandoffHowTo says "Do it on the phone and click Done, or take over to do it here."
+// NeedsHandoffHowTo says "Do it on the device and click Done, or take over to do it here."
 // in the language of msgs.
 //
 // A handoff card: the agent asked the person to do something on the phone
@@ -20273,7 +20847,7 @@ func (msgs Messages) NeedsHandoffHowTo() string {
 	return Catalog.Format(msgs.locale, "needsHandoffHowTo", nil)
 }
 
-// NeedsHandoffInControl says "You're in control. Click Done to hand the phone back to {agent}."
+// NeedsHandoffInControl says "You're in control. Click Done to hand the device back to {agent}."
 // in the language the app shows.
 //
 // A handoff card (the agent asked the person to do something on the phone,
@@ -20283,7 +20857,7 @@ func NeedsHandoffInControl(agent string) string {
 	return In(i18n.Locale()).NeedsHandoffInControl(agent)
 }
 
-// NeedsHandoffInControl says "You're in control. Click Done to hand the phone back to {agent}."
+// NeedsHandoffInControl says "You're in control. Click Done to hand the device back to {agent}."
 // in the language of msgs.
 //
 // A handoff card (the agent asked the person to do something on the phone,
@@ -20293,14 +20867,14 @@ func (msgs Messages) NeedsHandoffInControl(agent string) string {
 	return Catalog.Format(msgs.locale, "needsHandoffInControl", map[string]any{"agent": agent})
 }
 
-// NeedsHandoffLocked says "The phone is locked. {how}"
+// NeedsHandoffLocked says "The device is locked. {how}"
 // in the language the app shows.
 //
 // A handoff card on a locked phone that this computer cannot unlock. how is
 // a sentence that says how to unlock it, ending with needsThenClickDone.
 func NeedsHandoffLocked(how string) string { return In(i18n.Locale()).NeedsHandoffLocked(how) }
 
-// NeedsHandoffLocked says "The phone is locked. {how}"
+// NeedsHandoffLocked says "The device is locked. {how}"
 // in the language of msgs.
 //
 // A handoff card on a locked phone that this computer cannot unlock. how is
@@ -20309,7 +20883,7 @@ func (msgs Messages) NeedsHandoffLocked(how string) string {
 	return Catalog.Format(msgs.locale, "needsHandoffLocked", map[string]any{"how": how})
 }
 
-// NeedsHandoffLockedHere says "The phone is locked. Unlocking it here hands it back to {agent}. If you unlock it on the phone, click Done when you'r…"
+// NeedsHandoffLockedHere says "The device is locked. Unlocking it here hands it back to {agent}. If you unlock it on the device, click Done when you…"
 // in the language the app shows.
 //
 // A handoff card on a locked phone that this computer can unlock, under the
@@ -20318,7 +20892,7 @@ func NeedsHandoffLockedHere(agent string) string {
 	return In(i18n.Locale()).NeedsHandoffLockedHere(agent)
 }
 
-// NeedsHandoffLockedHere says "The phone is locked. Unlocking it here hands it back to {agent}. If you unlock it on the phone, click Done when you'r…"
+// NeedsHandoffLockedHere says "The device is locked. Unlocking it here hands it back to {agent}. If you unlock it on the device, click Done when you…"
 // in the language of msgs.
 //
 // A handoff card on a locked phone that this computer can unlock, under the
@@ -20327,7 +20901,7 @@ func (msgs Messages) NeedsHandoffLockedHere(agent string) string {
 	return Catalog.Format(msgs.locale, "needsHandoffLockedHere", map[string]any{"agent": agent})
 }
 
-// NeedsHandoffLockedHereThenDone says "The phone is locked. Unlock it here or on the phone, do what {agent} asked, then click Done."
+// NeedsHandoffLockedHereThenDone says "The device is locked. Unlock it here or on the device, do what {agent} asked, then click Done."
 // in the language the app shows.
 //
 // A handoff card on a locked phone that this computer can unlock, under the
@@ -20338,7 +20912,7 @@ func NeedsHandoffLockedHereThenDone(agent string) string {
 	return In(i18n.Locale()).NeedsHandoffLockedHereThenDone(agent)
 }
 
-// NeedsHandoffLockedHereThenDone says "The phone is locked. Unlock it here or on the phone, do what {agent} asked, then click Done."
+// NeedsHandoffLockedHereThenDone says "The device is locked. Unlock it here or on the device, do what {agent} asked, then click Done."
 // in the language of msgs.
 //
 // A handoff card on a locked phone that this computer can unlock, under the
@@ -20365,7 +20939,7 @@ func (msgs Messages) NeedsHandoffNotePlaceholder() string {
 	return Catalog.Format(msgs.locale, "needsHandoffNotePlaceholder", nil)
 }
 
-// NeedsHandoffSetup says "Do it as asked. Once the phone is ready, {agent} goes on by itself."
+// NeedsHandoffSetup says "Do it as asked. Once the device is ready, {agent} goes on by itself."
 // in the language the app shows.
 //
 // A handoff card, when the agent asked the person to do the setup step the
@@ -20374,7 +20948,7 @@ func (msgs Messages) NeedsHandoffNotePlaceholder() string {
 // once the phone is ready.
 func NeedsHandoffSetup(agent string) string { return In(i18n.Locale()).NeedsHandoffSetup(agent) }
 
-// NeedsHandoffSetup says "Do it as asked. Once the phone is ready, {agent} goes on by itself."
+// NeedsHandoffSetup says "Do it as asked. Once the device is ready, {agent} goes on by itself."
 // in the language of msgs.
 //
 // A handoff card, when the agent asked the person to do the setup step the
@@ -20581,14 +21155,14 @@ func (msgs Messages) NewPhoneTitle(phone string) string {
 	return Catalog.Format(msgs.locale, "newPhoneTitle", map[string]any{"phone": phone})
 }
 
-// NewPhoneUseNote says "Pinky then sets it up and connects to it, as with any phone you add."
+// NewPhoneUseNote says "Pinky then sets it up and connects to it, as with any device you add."
 // in the language the app shows.
 //
 // Under the Use and Ignore buttons of a new Android phone or emulator: what
 // Use does.
 func NewPhoneUseNote() string { return In(i18n.Locale()).NewPhoneUseNote() }
 
-// NewPhoneUseNote says "Pinky then sets it up and connects to it, as with any phone you add."
+// NewPhoneUseNote says "Pinky then sets it up and connects to it, as with any device you add."
 // in the language of msgs.
 //
 // Under the Use and Ignore buttons of a new Android phone or emulator: what
@@ -21517,7 +22091,7 @@ func (msgs Messages) PanelActionsLikeThis() string {
 	return Catalog.Format(msgs.locale, "panelActionsLikeThis", nil)
 }
 
-// PanelAgentAllowed says "{agent} can use your phones. Change what it may do in Settings › Agents."
+// PanelAgentAllowed says "{agent} can use your devices. Change what it may do in Settings › Agents."
 // in the language the app shows.
 //
 // The floating approval panel's confirmation under Allowed, after the
@@ -21525,7 +22099,7 @@ func (msgs Messages) PanelActionsLikeThis() string {
 // Settings section that lists the agents.
 func PanelAgentAllowed(agent string) string { return In(i18n.Locale()).PanelAgentAllowed(agent) }
 
-// PanelAgentAllowed says "{agent} can use your phones. Change what it may do in Settings › Agents."
+// PanelAgentAllowed says "{agent} can use your devices. Change what it may do in Settings › Agents."
 // in the language of msgs.
 //
 // The floating approval panel's confirmation under Allowed, after the
@@ -21535,14 +22109,14 @@ func (msgs Messages) PanelAgentAllowed(agent string) string {
 	return Catalog.Format(msgs.locale, "panelAgentAllowed", map[string]any{"agent": agent})
 }
 
-// PanelAgentDenied says "{agent} can't use your phones."
+// PanelAgentDenied says "{agent} can't use your devices."
 // in the language the app shows.
 //
 // The floating approval panel's confirmation under Denied, after the person
 // denied an agent's first connection.
 func PanelAgentDenied(agent string) string { return In(i18n.Locale()).PanelAgentDenied(agent) }
 
-// PanelAgentDenied says "{agent} can't use your phones."
+// PanelAgentDenied says "{agent} can't use your devices."
 // in the language of msgs.
 //
 // The floating approval panel's confirmation under Denied, after the person
@@ -22267,14 +22841,14 @@ func (msgs Messages) PhoneAboutTemperature(degrees string) string {
 	return Catalog.Format(msgs.locale, "phoneAboutTemperature", map[string]any{"degrees": degrees})
 }
 
-// PhoneAddPhone says "Add phone"
+// PhoneAddPhone says "Add device"
 // in the language the app shows.
 //
 // Primary button on the Phones page before any phone is added: opens Add
 // phone.
 func PhoneAddPhone() string { return In(i18n.Locale()).PhoneAddPhone() }
 
-// PhoneAddPhone says "Add phone"
+// PhoneAddPhone says "Add device"
 // in the language of msgs.
 //
 // Primary button on the Phones page before any phone is added: opens Add
@@ -22299,13 +22873,13 @@ func (msgs Messages) PhoneAgentScreen(agent string) string {
 	return Catalog.Format(msgs.locale, "phoneAgentScreen", map[string]any{"agent": agent})
 }
 
-// PhoneAllPhones says "All phones"
+// PhoneAllPhones says "All devices"
 // in the language the app shows.
 //
 // The Phones page's title when it shows every phone as live tiles.
 func PhoneAllPhones() string { return In(i18n.Locale()).PhoneAllPhones() }
 
-// PhoneAllPhones says "All phones"
+// PhoneAllPhones says "All devices"
 // in the language of msgs.
 //
 // The Phones page's title when it shows every phone as live tiles.
@@ -22339,14 +22913,14 @@ func (msgs Messages) PhoneAwayOff(name string) string {
 	return Catalog.Format(msgs.locale, "phoneAwayOff", map[string]any{"name": name})
 }
 
-// PhoneBackgroundDesc says "Agents use a hidden second screen, so the phone stays yours and can stay locked. From the next task."
+// PhoneBackgroundDesc says "Agents use a hidden second screen, so the device stays yours and can stay locked. From the next task."
 // in the language the app shows.
 //
 // Under Work in the background in ⋯ under the mirror: what the switch
 // does, and that it applies from the agent's next task.
 func PhoneBackgroundDesc() string { return In(i18n.Locale()).PhoneBackgroundDesc() }
 
-// PhoneBackgroundDesc says "Agents use a hidden second screen, so the phone stays yours and can stay locked. From the next task."
+// PhoneBackgroundDesc says "Agents use a hidden second screen, so the device stays yours and can stay locked. From the next task."
 // in the language of msgs.
 //
 // Under Work in the background in ⋯ under the mirror: what the switch
@@ -22355,14 +22929,14 @@ func (msgs Messages) PhoneBackgroundDesc() string {
 	return Catalog.Format(msgs.locale, "phoneBackgroundDesc", nil)
 }
 
-// PhoneBackgroundUnsupported says "This phone can't give agents a second screen."
+// PhoneBackgroundUnsupported says "This device can't give agents a second screen."
 // in the language the app shows.
 //
 // Under Work in the background in ⋯, when the phone can't do it (the
 // switch is disabled).
 func PhoneBackgroundUnsupported() string { return In(i18n.Locale()).PhoneBackgroundUnsupported() }
 
-// PhoneBackgroundUnsupported says "This phone can't give agents a second screen."
+// PhoneBackgroundUnsupported says "This device can't give agents a second screen."
 // in the language of msgs.
 //
 // Under Work in the background in ⋯, when the phone can't do it (the
@@ -22371,14 +22945,14 @@ func (msgs Messages) PhoneBackgroundUnsupported() string {
 	return Catalog.Format(msgs.locale, "phoneBackgroundUnsupported", nil)
 }
 
-// PhoneBannerHandBackHint says "Hand back to let agents use this phone again."
+// PhoneBannerHandBackHint says "Hand back to let agents use this device again."
 // in the language the app shows.
 //
 // The banner above the mirror, after the bold phoneBannerInControl, when no
 // agent waits: Hand back is the banner's button.
 func PhoneBannerHandBackHint() string { return In(i18n.Locale()).PhoneBannerHandBackHint() }
 
-// PhoneBannerHandBackHint says "Hand back to let agents use this phone again."
+// PhoneBannerHandBackHint says "Hand back to let agents use this device again."
 // in the language of msgs.
 //
 // The banner above the mirror, after the bold phoneBannerInControl, when no
@@ -22617,7 +23191,7 @@ func (msgs Messages) PhoneKeyRecents() string {
 	return Catalog.Format(msgs.locale, "phoneKeyRecents", nil)
 }
 
-// PhoneKeysAgentScreen says "{agent} works on its own screen. Show the phone's screen to use the phone."
+// PhoneKeysAgentScreen says "{agent} works on its own screen. Show the device's screen to use the device."
 // in the language the app shows.
 //
 // The tooltip of the disabled keys under the mirror while it shows the
@@ -22625,7 +23199,7 @@ func (msgs Messages) PhoneKeyRecents() string {
 // next to them.
 func PhoneKeysAgentScreen(agent string) string { return In(i18n.Locale()).PhoneKeysAgentScreen(agent) }
 
-// PhoneKeysAgentScreen says "{agent} works on its own screen. Show the phone's screen to use the phone."
+// PhoneKeysAgentScreen says "{agent} works on its own screen. Show the device's screen to use the device."
 // in the language of msgs.
 //
 // The tooltip of the disabled keys under the mirror while it shows the
@@ -22715,7 +23289,7 @@ func (msgs Messages) PhoneLockedWiFiTitle(phone string) string {
 	return Catalog.Format(msgs.locale, "phoneLockedWiFiTitle", map[string]any{"phone": phone})
 }
 
-// PhoneMoreControls says "More phone controls"
+// PhoneMoreControls says "More device controls"
 // in the language the app shows.
 //
 // The accessibility label and tooltip of the ⋯ button under the mirror,
@@ -22723,7 +23297,7 @@ func (msgs Messages) PhoneLockedWiFiTitle(phone string) string {
 // background.
 func PhoneMoreControls() string { return In(i18n.Locale()).PhoneMoreControls() }
 
-// PhoneMoreControls says "More phone controls"
+// PhoneMoreControls says "More device controls"
 // in the language of msgs.
 //
 // The accessibility label and tooltip of the ⋯ button under the mirror,
@@ -22813,13 +23387,13 @@ func (msgs Messages) PhoneNetworkOff(name string) string {
 	return Catalog.Format(msgs.locale, "phoneNetworkOff", map[string]any{"name": name})
 }
 
-// PhoneNoPhones says "No phones yet"
+// PhoneNoPhones says "No devices yet"
 // in the language the app shows.
 //
 // The Phones page before any phone is added, above the Add phone button.
 func PhoneNoPhones() string { return In(i18n.Locale()).PhoneNoPhones() }
 
-// PhoneNoPhones says "No phones yet"
+// PhoneNoPhones says "No devices yet"
 // in the language of msgs.
 //
 // The Phones page before any phone is added, above the Add phone button.
@@ -23043,13 +23617,13 @@ func (msgs Messages) PhoneOfflineCount(count int) string {
 	return Catalog.Format(msgs.locale, "phoneOfflineCount", map[string]any{"count": count})
 }
 
-// PhonePageTitle says "Phones"
+// PhonePageTitle says "Devices"
 // in the language the app shows.
 //
 // The Phones page's title before any phone is added.
 func PhonePageTitle() string { return In(i18n.Locale()).PhonePageTitle() }
 
-// PhonePageTitle says "Phones"
+// PhonePageTitle says "Devices"
 // in the language of msgs.
 //
 // The Phones page's title before any phone is added.
@@ -23119,14 +23693,14 @@ func (msgs Messages) PhonePausedTitle(phone string) string {
 	return Catalog.Format(msgs.locale, "phonePausedTitle", map[string]any{"phone": phone})
 }
 
-// PhonePhoneScreen says "Phone's screen"
+// PhonePhoneScreen says "Device's screen"
 // in the language the app shows.
 //
 // Choice of the switch under the mirror while an agent works on a hidden
 // second screen: the mirror shows the phone's own screen.
 func PhonePhoneScreen() string { return In(i18n.Locale()).PhonePhoneScreen() }
 
-// PhonePhoneScreen says "Phone's screen"
+// PhonePhoneScreen says "Device's screen"
 // in the language of msgs.
 //
 // Choice of the switch under the mirror while an agent works on a hidden
@@ -23195,6 +23769,72 @@ func PhoneRecordScreenTooltip() string { return In(i18n.Locale()).PhoneRecordScr
 // Privacy.
 func (msgs Messages) PhoneRecordScreenTooltip() string {
 	return Catalog.Format(msgs.locale, "phoneRecordScreenTooltip", nil)
+}
+
+// PhoneStreamResolution says "Stream resolution"
+// in the language the app shows.
+//
+// A row of ⋯ under the mirror of a remote Windows PC: the dropdown beside
+// it sets the resolution of the screen stream, so text is sharper at higher
+// values.
+func PhoneStreamResolution() string { return In(i18n.Locale()).PhoneStreamResolution() }
+
+// PhoneStreamResolution says "Stream resolution"
+// in the language of msgs.
+//
+// A row of ⋯ under the mirror of a remote Windows PC: the dropdown beside
+// it sets the resolution of the screen stream, so text is sharper at higher
+// values.
+func (msgs Messages) PhoneStreamResolution() string {
+	return Catalog.Format(msgs.locale, "phoneStreamResolution", nil)
+}
+
+// PhoneStreamResolutionCall says "change the stream resolution"
+// in the language the app shows.
+//
+// A verb phrase that completes the toast "Couldn't …: <error>" when
+// changing the stream resolution fails.
+func PhoneStreamResolutionCall() string { return In(i18n.Locale()).PhoneStreamResolutionCall() }
+
+// PhoneStreamResolutionCall says "change the stream resolution"
+// in the language of msgs.
+//
+// A verb phrase that completes the toast "Couldn't …: <error>" when
+// changing the stream resolution fails.
+func (msgs Messages) PhoneStreamResolutionCall() string {
+	return Catalog.Format(msgs.locale, "phoneStreamResolutionCall", nil)
+}
+
+// PhoneStreamResolutionDesc says "Higher values make text sharper but use more bandwidth."
+// in the language the app shows.
+//
+// Under Stream resolution in ⋯ under the mirror: what the choice trades
+// off.
+func PhoneStreamResolutionDesc() string { return In(i18n.Locale()).PhoneStreamResolutionDesc() }
+
+// PhoneStreamResolutionDesc says "Higher values make text sharper but use more bandwidth."
+// in the language of msgs.
+//
+// Under Stream resolution in ⋯ under the mirror: what the choice trades
+// off.
+func (msgs Messages) PhoneStreamResolutionDesc() string {
+	return Catalog.Format(msgs.locale, "phoneStreamResolutionDesc", nil)
+}
+
+// PhoneStreamResolutionNative says "Native (auto fit)"
+// in the language the app shows.
+//
+// The first option of the Stream resolution dropdown: keep the remote
+// monitor's full resolution.
+func PhoneStreamResolutionNative() string { return In(i18n.Locale()).PhoneStreamResolutionNative() }
+
+// PhoneStreamResolutionNative says "Native (auto fit)"
+// in the language of msgs.
+//
+// The first option of the Stream resolution dropdown: keep the remote
+// monitor's full resolution.
+func (msgs Messages) PhoneStreamResolutionNative() string {
+	return Catalog.Format(msgs.locale, "phoneStreamResolutionNative", nil)
 }
 
 // PhoneRotate says "Rotate"
@@ -23307,7 +23947,7 @@ func (msgs Messages) PhoneRotateReverseLandscape() string {
 	return Catalog.Format(msgs.locale, "phoneRotateReverseLandscape", nil)
 }
 
-// PhoneRotateTooltip says "Turning the screen needs Pinky on the iPhone. Settings › Phones says how to install it, or lets you choose it for t…"
+// PhoneRotateTooltip says "Turning the screen needs Pinky on the iPhone. Settings › Devices says how to install it, or lets you choose it for …"
 // in the language the app shows.
 //
 // The tooltip of the disabled Rotate item on an iPhone or iPad that cannot
@@ -23317,7 +23957,7 @@ func (msgs Messages) PhoneRotateReverseLandscape() string {
 // as connectionWDA. WebDriverAgent is a name.
 func PhoneRotateTooltip() string { return In(i18n.Locale()).PhoneRotateTooltip() }
 
-// PhoneRotateTooltip says "Turning the screen needs Pinky on the iPhone. Settings › Phones says how to install it, or lets you choose it for t…"
+// PhoneRotateTooltip says "Turning the screen needs Pinky on the iPhone. Settings › Devices says how to install it, or lets you choose it for …"
 // in the language of msgs.
 //
 // The tooltip of the disabled Rotate item on an iPhone or iPad that cannot
@@ -23539,14 +24179,14 @@ func (msgs Messages) PhoneSwitchHelperTask() string {
 	return Catalog.Format(msgs.locale, "phoneSwitchHelperTask", nil)
 }
 
-// PhoneTailnetAway says "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the phone is online."
+// PhoneTailnetAway says "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the device is online."
 // in the language the app shows.
 //
 // An offline phone's page, for a phone used away from home that does not
 // answer through Tailscale.
 func PhoneTailnetAway(name string) string { return In(i18n.Locale()).PhoneTailnetAway(name) }
 
-// PhoneTailnetAway says "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the phone is online."
+// PhoneTailnetAway says "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the device is online."
 // in the language of msgs.
 //
 // An offline phone's page, for a phone used away from home that does not
@@ -24781,14 +25421,14 @@ func (msgs Messages) RemoteNewTokenTitle() string {
 	return Catalog.Format(msgs.locale, "remoteNewTokenTitle", nil)
 }
 
-// RemoteOthersWarning says "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your phones."
+// RemoteOthersWarning says "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your devi…"
 // in the language the app shows.
 //
 // Settings › Agents › Remote agents: a warning under the address when
 // other computers can reach it (0.0.0.0, a LAN address).
 func RemoteOthersWarning() string { return In(i18n.Locale()).RemoteOthersWarning() }
 
-// RemoteOthersWarning says "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your phones."
+// RemoteOthersWarning says "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your devi…"
 // in the language of msgs.
 //
 // Settings › Agents › Remote agents: a warning under the address when
@@ -25059,14 +25699,14 @@ func (msgs Messages) RemoteURLTitle() string {
 	return Catalog.Format(msgs.locale, "remoteURLTitle", nil)
 }
 
-// RemovePhoneAddBackAndroid says "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add phone."
+// RemovePhoneAddBackAndroid says "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add device."
 // in the language the app shows.
 //
 // In the Remove phone dialog, for an Android phone that is offline now: how
 // to add it back. Add phone is the sidebar's sidebarAddPhone.
 func RemovePhoneAddBackAndroid() string { return In(i18n.Locale()).RemovePhoneAddBackAndroid() }
 
-// RemovePhoneAddBackAndroid says "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add phone."
+// RemovePhoneAddBackAndroid says "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add device."
 // in the language of msgs.
 //
 // In the Remove phone dialog, for an Android phone that is offline now: how
@@ -25089,6 +25729,20 @@ func RemovePhoneAddBackIPhone() string { return In(i18n.Locale()).RemovePhoneAdd
 // it back.
 func (msgs Messages) RemovePhoneAddBackIPhone() string {
 	return Catalog.Format(msgs.locale, "removePhoneAddBackIPhone", nil)
+}
+
+// RemovePhoneAddBackWindows says "To add it back later, enter its control address, token and MJPEG URL again in Add device."
+// in the language the app shows.
+//
+// In the Remove phone dialog, for a remote Windows PC: how to add it back.
+func RemovePhoneAddBackWindows() string { return In(i18n.Locale()).RemovePhoneAddBackWindows() }
+
+// RemovePhoneAddBackWindows says "To add it back later, enter its control address, token and MJPEG URL again in Add device."
+// in the language of msgs.
+//
+// In the Remove phone dialog, for a remote Windows PC: how to add it back.
+func (msgs Messages) RemovePhoneAddBackWindows() string {
+	return Catalog.Format(msgs.locale, "removePhoneAddBackWindows", nil)
 }
 
 // RemovePhoneBusy says "Removing…"
@@ -25319,14 +25973,14 @@ func (msgs Messages) RemovePhoneHistoryStays() string {
 	return Catalog.Format(msgs.locale, "removePhoneHistoryStays", nil)
 }
 
-// RemovePhoneLink says "Remove this phone"
+// RemovePhoneLink says "Remove this device"
 // in the language the app shows.
 //
 // A link on the page of a phone that is offline or needs setup: it opens
 // the Remove phone dialog.
 func RemovePhoneLink() string { return In(i18n.Locale()).RemovePhoneLink() }
 
-// RemovePhoneLink says "Remove this phone"
+// RemovePhoneLink says "Remove this device"
 // in the language of msgs.
 //
 // A link on the page of a phone that is offline or needs setup: it opens
@@ -25335,14 +25989,14 @@ func (msgs Messages) RemovePhoneLink() string {
 	return Catalog.Format(msgs.locale, "removePhoneLink", nil)
 }
 
-// RemovePhoneMenu says "Remove this phone…"
+// RemovePhoneMenu says "Remove this device…"
 // in the language the app shows.
 //
 // A menu item in a phone's ⋯ menus and right-click menus: it opens the
 // Remove phone dialog.
 func RemovePhoneMenu() string { return In(i18n.Locale()).RemovePhoneMenu() }
 
-// RemovePhoneMenu says "Remove this phone…"
+// RemovePhoneMenu says "Remove this device…"
 // in the language of msgs.
 //
 // A menu item in a phone's ⋯ menus and right-click menus: it opens the
@@ -25399,14 +26053,14 @@ func (msgs Messages) RemovePhoneTitle(name string) string {
 	return Catalog.Format(msgs.locale, "removePhoneTitle", map[string]any{"name": name})
 }
 
-// RemovePhoneTrust says "The phone keeps trusting this computer, so other apps that use it are not affected."
+// RemovePhoneTrust says "The device keeps trusting this computer, so other apps that use it are not affected."
 // in the language the app shows.
 //
 // In the Remove phone dialog: Pinky does not unpair the phone from the
 // computer (USB debugging, wireless debugging, iPhone trust).
 func RemovePhoneTrust() string { return In(i18n.Locale()).RemovePhoneTrust() }
 
-// RemovePhoneTrust says "The phone keeps trusting this computer, so other apps that use it are not affected."
+// RemovePhoneTrust says "The device keeps trusting this computer, so other apps that use it are not affected."
 // in the language of msgs.
 //
 // In the Remove phone dialog: Pinky does not unpair the phone from the
@@ -25415,14 +26069,14 @@ func (msgs Messages) RemovePhoneTrust() string {
 	return Catalog.Format(msgs.locale, "removePhoneTrust", nil)
 }
 
-// RemovePhoneVirtual says "Pinky stops using it, even while it runs. To add it back, start or use it in Add phone › Virtual phone."
+// RemovePhoneVirtual says "Pinky stops using it, even while it runs. To add it back, start or use it in Add device › Virtual phone."
 // in the language the app shows.
 //
 // A note in the Remove phone dialog for an iOS Simulator or Android
 // emulator.
 func RemovePhoneVirtual() string { return In(i18n.Locale()).RemovePhoneVirtual() }
 
-// RemovePhoneVirtual says "Pinky stops using it, even while it runs. To add it back, start or use it in Add phone › Virtual phone."
+// RemovePhoneVirtual says "Pinky stops using it, even while it runs. To add it back, start or use it in Add device › Virtual phone."
 // in the language of msgs.
 //
 // A note in the Remove phone dialog for an iOS Simulator or Android
@@ -25833,14 +26487,14 @@ func (msgs Messages) RuleActionPayments() string {
 	return Catalog.Format(msgs.locale, "ruleActionPayments", nil)
 }
 
-// RuleActionPhoneSettings says "changing phone settings"
+// RuleActionPhoneSettings says "changing device settings"
 // in the language the app shows.
 //
 // What the Phone settings rule covers, inside
 // settingsSafetyAlwaysRemoveAgentItem.
 func RuleActionPhoneSettings() string { return In(i18n.Locale()).RuleActionPhoneSettings() }
 
-// RuleActionPhoneSettings says "changing phone settings"
+// RuleActionPhoneSettings says "changing device settings"
 // in the language of msgs.
 //
 // What the Phone settings rule covers, inside
@@ -26231,7 +26885,7 @@ func (msgs Messages) RuleSettingsChanges() string {
 	return Catalog.Format(msgs.locale, "ruleSettingsChanges", nil)
 }
 
-// RuleSettingsPhone says "Phone settings"
+// RuleSettingsPhone says "Device settings"
 // in the language the app shows.
 //
 // The name of the built-in rule that asks before an agent changes a phone's
@@ -26239,7 +26893,7 @@ func (msgs Messages) RuleSettingsChanges() string {
 // simulated location, or an app's language.
 func RuleSettingsPhone() string { return In(i18n.Locale()).RuleSettingsPhone() }
 
-// RuleSettingsPhone says "Phone settings"
+// RuleSettingsPhone says "Device settings"
 // in the language of msgs.
 //
 // The name of the built-in rule that asks before an agent changes a phone's
@@ -26601,14 +27255,14 @@ func (msgs Messages) SettingsAdvancedIntro() string {
 	return Catalog.Format(msgs.locale, "settingsAdvancedIntro", nil)
 }
 
-// SettingsAdvancedNoPhones says "No phones connected."
+// SettingsAdvancedNoPhones says "No devices connected."
 // in the language the app shows.
 //
 // Settings › Advanced, in Developer mode: the line under Backends when no
 // phone is connected.
 func SettingsAdvancedNoPhones() string { return In(i18n.Locale()).SettingsAdvancedNoPhones() }
 
-// SettingsAdvancedNoPhones says "No phones connected."
+// SettingsAdvancedNoPhones says "No devices connected."
 // in the language of msgs.
 //
 // Settings › Advanced, in Developer mode: the line under Backends when no
@@ -26861,14 +27515,14 @@ func (msgs Messages) SettingsAgentsAppsMissing() string {
 	return Catalog.Format(msgs.locale, "settingsAgentsAppsMissing", nil)
 }
 
-// SettingsAgentsAppsNone says "No app on your phones matches."
+// SettingsAgentsAppsNone says "No app on your devices matches."
 // in the language the app shows.
 //
 // In place of the list of apps to tick under "Only the apps I choose", when
 // what is typed in the field above it matches no app.
 func SettingsAgentsAppsNone() string { return In(i18n.Locale()).SettingsAgentsAppsNone() }
 
-// SettingsAgentsAppsNone says "No app on your phones matches."
+// SettingsAgentsAppsNone says "No app on your devices matches."
 // in the language of msgs.
 //
 // In place of the list of apps to tick under "Only the apps I choose", when
@@ -26991,7 +27645,7 @@ func (msgs Messages) SettingsAgentsNone() string {
 	return Catalog.Format(msgs.locale, "settingsAgentsNone", nil)
 }
 
-// SettingsAgentsNoneYet says "No agent has used Pinky yet. Ask one you connected below to do something on your phone."
+// SettingsAgentsNoneYet says "No agent has used Pinky yet. Ask one you connected below to do something on your device."
 // in the language the app shows.
 //
 // Settings › Agents: in place of the list while no agent has connected to
@@ -26999,7 +27653,7 @@ func (msgs Messages) SettingsAgentsNone() string {
 // Pinky).
 func SettingsAgentsNoneYet() string { return In(i18n.Locale()).SettingsAgentsNoneYet() }
 
-// SettingsAgentsNoneYet says "No agent has used Pinky yet. Ask one you connected below to do something on your phone."
+// SettingsAgentsNoneYet says "No agent has used Pinky yet. Ask one you connected below to do something on your device."
 // in the language of msgs.
 //
 // Settings › Agents: in place of the list while no agent has connected to
@@ -27401,13 +28055,13 @@ func (msgs Messages) SettingsAskCostDescTokens() string {
 	return Catalog.Format(msgs.locale, "settingsAskCostDescTokens", nil)
 }
 
-// SettingsAskIntro says "Give Pinky a task at the top of Tasks and it does it on the phone by itself, with an AI model you choose. Your rules,…"
+// SettingsAskIntro says "Give Pinky a task at the top of Tasks and it does it on the device by itself, with an AI model you choose. Your rules…"
 // in the language the app shows.
 //
 // Settings › Agents › Ask Pinky: the line under its title.
 func SettingsAskIntro() string { return In(i18n.Locale()).SettingsAskIntro() }
 
-// SettingsAskIntro says "Give Pinky a task at the top of Tasks and it does it on the phone by itself, with an AI model you choose. Your rules,…"
+// SettingsAskIntro says "Give Pinky a task at the top of Tasks and it does it on the device by itself, with an AI model you choose. Your rules…"
 // in the language of msgs.
 //
 // Settings › Agents › Ask Pinky: the line under its title.
@@ -27979,13 +28633,13 @@ func (msgs Messages) SettingsAskSteps() string {
 	return Catalog.Format(msgs.locale, "settingsAskSteps", nil)
 }
 
-// SettingsAskStepsDesc says "Each action on the phone is a step."
+// SettingsAskStepsDesc says "Each action on the device is a step."
 // in the language the app shows.
 //
 // Settings › Agents › Ask Pinky: the line under settingsAskSteps.
 func SettingsAskStepsDesc() string { return In(i18n.Locale()).SettingsAskStepsDesc() }
 
-// SettingsAskStepsDesc says "Each action on the phone is a step."
+// SettingsAskStepsDesc says "Each action on the device is a step."
 // in the language of msgs.
 //
 // Settings › Agents › Ask Pinky: the line under settingsAskSteps.
@@ -28499,7 +29153,7 @@ func (msgs Messages) SettingsMemoryDeleteAll() string {
 	return Catalog.Format(msgs.locale, "settingsMemoryDeleteAll", nil)
 }
 
-// SettingsMemoryDeleteAllMessage says "Every note on this computer is deleted. The phones keep theirs."
+// SettingsMemoryDeleteAllMessage says "Every note on this computer is deleted. The devices keep theirs."
 // in the language the app shows.
 //
 // Settings › Agents › Memory: the message of the dialog before Delete
@@ -28508,7 +29162,7 @@ func SettingsMemoryDeleteAllMessage() string {
 	return In(i18n.Locale()).SettingsMemoryDeleteAllMessage()
 }
 
-// SettingsMemoryDeleteAllMessage says "Every note on this computer is deleted. The phones keep theirs."
+// SettingsMemoryDeleteAllMessage says "Every note on this computer is deleted. The devices keep theirs."
 // in the language of msgs.
 //
 // Settings › Agents › Memory: the message of the dialog before Delete
@@ -28653,13 +29307,13 @@ func (msgs Messages) SettingsPageTitle() string {
 	return Catalog.Format(msgs.locale, "settingsPageTitle", nil)
 }
 
-// SettingsPhonesAdd says "Add phone"
+// SettingsPhonesAdd says "Add device"
 // in the language the app shows.
 //
 // Settings › Phones: the button under the list that opens Add phone.
 func SettingsPhonesAdd() string { return In(i18n.Locale()).SettingsPhonesAdd() }
 
-// SettingsPhonesAdd says "Add phone"
+// SettingsPhonesAdd says "Add device"
 // in the language of msgs.
 //
 // Settings › Phones: the button under the list that opens Add phone.
@@ -28761,13 +29415,13 @@ func (msgs Messages) SettingsPhonesFound() string {
 	return Catalog.Format(msgs.locale, "settingsPhonesFound", nil)
 }
 
-// SettingsPhonesIntro says "Phones this computer can reach."
+// SettingsPhonesIntro says "Devices this computer can reach."
 // in the language the app shows.
 //
 // Settings › Phones: the line under the page title.
 func SettingsPhonesIntro() string { return In(i18n.Locale()).SettingsPhonesIntro() }
 
-// SettingsPhonesIntro says "Phones this computer can reach."
+// SettingsPhonesIntro says "Devices this computer can reach."
 // in the language of msgs.
 //
 // Settings › Phones: the line under the page title.
@@ -28793,7 +29447,7 @@ func (msgs Messages) SettingsPhonesNeedsSetup() string {
 	return Catalog.Format(msgs.locale, "settingsPhonesNeedsSetup", nil)
 }
 
-// SettingsPhonesNew says "New phone"
+// SettingsPhonesNew says "New device"
 // in the language the app shows.
 //
 // Settings › Phones: the status of an Android phone or emulator Pinky has
@@ -28801,7 +29455,7 @@ func (msgs Messages) SettingsPhonesNeedsSetup() string {
 // follow it.
 func SettingsPhonesNew() string { return In(i18n.Locale()).SettingsPhonesNew() }
 
-// SettingsPhonesNew says "New phone"
+// SettingsPhonesNew says "New device"
 // in the language of msgs.
 //
 // Settings › Phones: the status of an Android phone or emulator Pinky has
@@ -28811,13 +29465,13 @@ func (msgs Messages) SettingsPhonesNew() string {
 	return Catalog.Format(msgs.locale, "settingsPhonesNew", nil)
 }
 
-// SettingsPhonesNone says "No phones yet."
+// SettingsPhonesNone says "No devices yet."
 // in the language the app shows.
 //
 // Settings › Phones: in place of the list while no phone is known.
 func SettingsPhonesNone() string { return In(i18n.Locale()).SettingsPhonesNone() }
 
-// SettingsPhonesNone says "No phones yet."
+// SettingsPhonesNone says "No devices yet."
 // in the language of msgs.
 //
 // Settings › Phones: in place of the list while no phone is known.
@@ -30483,7 +31137,7 @@ func (msgs Messages) SettingsSafetyAppLabel() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyAppLabel", nil)
 }
 
-// SettingsSafetyAppNoMatch says "No app on your phones is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app f…"
+// SettingsSafetyAppNoMatch says "No app on your devices is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app …"
 // in the language the app shows.
 //
 // Settings › Safety › Add app: a warning under the field when what the
@@ -30493,7 +31147,7 @@ func SettingsSafetyAppNoMatch(name string) string {
 	return In(i18n.Locale()).SettingsSafetyAppNoMatch(name)
 }
 
-// SettingsSafetyAppNoMatch says "No app on your phones is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app f…"
+// SettingsSafetyAppNoMatch says "No app on your devices is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app …"
 // in the language of msgs.
 //
 // Settings › Safety › Add app: a warning under the field when what the
@@ -30519,14 +31173,14 @@ func (msgs Messages) SettingsSafetyAppPlaceholder() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyAppPlaceholder", nil)
 }
 
-// SettingsSafetyAppsLoading says "Looking for the apps on your phones…"
+// SettingsSafetyAppsLoading says "Looking for the apps on your devices…"
 // in the language the app shows.
 //
 // Settings › Safety › Add app: under the field while Pinky lists the
 // apps on the connected phones.
 func SettingsSafetyAppsLoading() string { return In(i18n.Locale()).SettingsSafetyAppsLoading() }
 
-// SettingsSafetyAppsLoading says "Looking for the apps on your phones…"
+// SettingsSafetyAppsLoading says "Looking for the apps on your devices…"
 // in the language of msgs.
 //
 // Settings › Safety › Add app: under the field while Pinky lists the
@@ -30551,14 +31205,14 @@ func (msgs Messages) SettingsSafetyAppsMore(count int) string {
 	return Catalog.Format(msgs.locale, "settingsSafetyAppsMore", map[string]any{"count": count})
 }
 
-// SettingsSafetyAppsNoPhone says "Connect a phone to pick from its apps, or type the app's exact name or package."
+// SettingsSafetyAppsNoPhone says "Connect a device to pick from its apps, or type the app's exact name or package."
 // in the language the app shows.
 //
 // Settings › Safety › Add app: under the field when no connected phone
 // could list its apps.
 func SettingsSafetyAppsNoPhone() string { return In(i18n.Locale()).SettingsSafetyAppsNoPhone() }
 
-// SettingsSafetyAppsNoPhone says "Connect a phone to pick from its apps, or type the app's exact name or package."
+// SettingsSafetyAppsNoPhone says "Connect a device to pick from its apps, or type the app's exact name or package."
 // in the language of msgs.
 //
 // Settings › Safety › Add app: under the field when no connected phone
@@ -30567,14 +31221,14 @@ func (msgs Messages) SettingsSafetyAppsNoPhone() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyAppsNoPhone", nil)
 }
 
-// SettingsSafetyAppsOnPhones says "On your phones"
+// SettingsSafetyAppsOnPhones says "On your devices"
 // in the language the app shows.
 //
 // Settings › Safety › Add app: the heading of the apps on the connected
 // phones that match what is typed, which the person can click to block.
 func SettingsSafetyAppsOnPhones() string { return In(i18n.Locale()).SettingsSafetyAppsOnPhones() }
 
-// SettingsSafetyAppsOnPhones says "On your phones"
+// SettingsSafetyAppsOnPhones says "On your devices"
 // in the language of msgs.
 //
 // Settings › Safety › Add app: the heading of the apps on the connected
@@ -30749,7 +31403,7 @@ func (msgs Messages) SettingsSafetyVirtualCredentialsDesc() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyVirtualCredentialsDesc", nil)
 }
 
-// SettingsSafetyPhoneCredentials says "Allow passwords on phones"
+// SettingsSafetyPhoneCredentials says "Allow passwords on devices"
 // in the language the app shows.
 //
 // Settings › Safety: the switch that lets agents type passwords and
@@ -30759,7 +31413,7 @@ func SettingsSafetyPhoneCredentials() string {
 	return In(i18n.Locale()).SettingsSafetyPhoneCredentials()
 }
 
-// SettingsSafetyPhoneCredentials says "Allow passwords on phones"
+// SettingsSafetyPhoneCredentials says "Allow passwords on devices"
 // in the language of msgs.
 //
 // Settings › Safety: the switch that lets agents type passwords and
@@ -30769,7 +31423,7 @@ func (msgs Messages) SettingsSafetyPhoneCredentials() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyPhoneCredentials", nil)
 }
 
-// SettingsSafetyPhoneCredentialsDesc says "Agents may type passwords and one-time codes their task gives them on your phones, to sign in with test accounts. Pin…"
+// SettingsSafetyPhoneCredentialsDesc says "Agents may type passwords and one-time codes their task gives them on your devices, to sign in with test accounts. Pi…"
 // in the language the app shows.
 //
 // Settings › Safety: the line under Allow passwords on phones. Phones
@@ -30780,7 +31434,7 @@ func SettingsSafetyPhoneCredentialsDesc() string {
 	return In(i18n.Locale()).SettingsSafetyPhoneCredentialsDesc()
 }
 
-// SettingsSafetyPhoneCredentialsDesc says "Agents may type passwords and one-time codes their task gives them on your phones, to sign in with test accounts. Pin…"
+// SettingsSafetyPhoneCredentialsDesc says "Agents may type passwords and one-time codes their task gives them on your devices, to sign in with test accounts. Pi…"
 // in the language of msgs.
 //
 // Settings › Safety: the line under Allow passwords on phones. Phones
@@ -30791,13 +31445,13 @@ func (msgs Messages) SettingsSafetyPhoneCredentialsDesc() string {
 	return Catalog.Format(msgs.locale, "settingsSafetyPhoneCredentialsDesc", nil)
 }
 
-// SettingsSafetyIntro says "Pinky checks every action before it reaches the phone. Agents can't change these settings."
+// SettingsSafetyIntro says "Pinky checks every action before it reaches the device. Agents can't change these settings."
 // in the language the app shows.
 //
 // Settings › Safety: the line under the page title.
 func SettingsSafetyIntro() string { return In(i18n.Locale()).SettingsSafetyIntro() }
 
-// SettingsSafetyIntro says "Pinky checks every action before it reaches the phone. Agents can't change these settings."
+// SettingsSafetyIntro says "Pinky checks every action before it reaches the device. Agents can't change these settings."
 // in the language of msgs.
 //
 // Settings › Safety: the line under the page title.
@@ -31159,7 +31813,7 @@ func (msgs Messages) SettingsSafetyUnblockApp(app string) string {
 	return Catalog.Format(msgs.locale, "settingsSafetyUnblockApp", map[string]any{"app": app})
 }
 
-// SettingsSafetyUnlockDescMac says "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Phones."
+// SettingsSafetyUnlockDescMac says "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Devices."
 // in the language the app shows.
 //
 // Settings › Safety, on a Mac: the line under Unlock from this computer.
@@ -31167,7 +31821,7 @@ func (msgs Messages) SettingsSafetyUnblockApp(app string) string {
 // entered.
 func SettingsSafetyUnlockDescMac() string { return In(i18n.Locale()).SettingsSafetyUnlockDescMac() }
 
-// SettingsSafetyUnlockDescMac says "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Phones."
+// SettingsSafetyUnlockDescMac says "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Devices."
 // in the language of msgs.
 //
 // Settings › Safety, on a Mac: the line under Unlock from this computer.
@@ -31263,7 +31917,7 @@ func (msgs Messages) SettingsSectionAgents() string {
 	return Catalog.Format(msgs.locale, "settingsSectionAgents", nil)
 }
 
-// SettingsSectionPhones says "Phones"
+// SettingsSectionPhones says "Devices"
 // in the language the app shows.
 //
 // Settings: the section of the phones this computer can reach. Its tab on
@@ -31271,7 +31925,7 @@ func (msgs Messages) SettingsSectionAgents() string {
 // phones.
 func SettingsSectionPhones() string { return In(i18n.Locale()).SettingsSectionPhones() }
 
-// SettingsSectionPhones says "Phones"
+// SettingsSectionPhones says "Devices"
 // in the language of msgs.
 //
 // Settings: the section of the phones this computer can reach. Its tab on
@@ -31483,13 +32137,13 @@ func (msgs Messages) SidebarActivity() string {
 	return Catalog.Format(msgs.locale, "sidebarActivity", nil)
 }
 
-// SidebarAddPhone says "Add phone"
+// SidebarAddPhone says "Add device"
 // in the language the app shows.
 //
 // The sidebar row that opens Add phone.
 func SidebarAddPhone() string { return In(i18n.Locale()).SidebarAddPhone() }
 
-// SidebarAddPhone says "Add phone"
+// SidebarAddPhone says "Add device"
 // in the language of msgs.
 //
 // The sidebar row that opens Add phone.
@@ -31497,13 +32151,13 @@ func (msgs Messages) SidebarAddPhone() string {
 	return Catalog.Format(msgs.locale, "sidebarAddPhone", nil)
 }
 
-// SidebarAllPhones says "All phones"
+// SidebarAllPhones says "All devices"
 // in the language the app shows.
 //
 // The sidebar row that shows every phone at once, as live tiles.
 func SidebarAllPhones() string { return In(i18n.Locale()).SidebarAllPhones() }
 
-// SidebarAllPhones says "All phones"
+// SidebarAllPhones says "All devices"
 // in the language of msgs.
 //
 // The sidebar row that shows every phone at once, as live tiles.
@@ -31529,13 +32183,13 @@ func (msgs Messages) SidebarPhoneRow(name string, status string) string {
 	return Catalog.Format(msgs.locale, "sidebarPhoneRow", map[string]any{"name": name, "status": status})
 }
 
-// SidebarPhones says "Phones"
+// SidebarPhones says "Devices"
 // in the language the app shows.
 //
 // The sidebar's heading above the list of phones.
 func SidebarPhones() string { return In(i18n.Locale()).SidebarPhones() }
 
-// SidebarPhones says "Phones"
+// SidebarPhones says "Devices"
 // in the language of msgs.
 //
 // The sidebar's heading above the list of phones.
@@ -31791,13 +32445,13 @@ func (msgs Messages) StepPhoneBusy() string {
 	return Catalog.Format(msgs.locale, "stepPhoneBusy", nil)
 }
 
-// StepPhoneLocked says "The phone was locked"
+// StepPhoneLocked says "The device was locked"
 // in the language the app shows.
 //
 // The second line of a step that failed because the phone was locked.
 func StepPhoneLocked() string { return In(i18n.Locale()).StepPhoneLocked() }
 
-// StepPhoneLocked says "The phone was locked"
+// StepPhoneLocked says "The device was locked"
 // in the language of msgs.
 //
 // The second line of a step that failed because the phone was locked.
@@ -31805,7 +32459,7 @@ func (msgs Messages) StepPhoneLocked() string {
 	return Catalog.Format(msgs.locale, "stepPhoneLocked", nil)
 }
 
-// StepPhoneNeedsSetup says "The phone needed setup first"
+// StepPhoneNeedsSetup says "The device needed setup first"
 // in the language the app shows.
 //
 // The second line of a step that was not done because the phone waited for
@@ -31813,7 +32467,7 @@ func (msgs Messages) StepPhoneLocked() string {
 // debugging.
 func StepPhoneNeedsSetup() string { return In(i18n.Locale()).StepPhoneNeedsSetup() }
 
-// StepPhoneNeedsSetup says "The phone needed setup first"
+// StepPhoneNeedsSetup says "The device needed setup first"
 // in the language of msgs.
 //
 // The second line of a step that was not done because the phone waited for
@@ -31823,13 +32477,13 @@ func (msgs Messages) StepPhoneNeedsSetup() string {
 	return Catalog.Format(msgs.locale, "stepPhoneNeedsSetup", nil)
 }
 
-// StepPhoneOffline says "The phone went offline"
+// StepPhoneOffline says "The device went offline"
 // in the language the app shows.
 //
 // The second line of a step that failed because the phone went offline.
 func StepPhoneOffline() string { return In(i18n.Locale()).StepPhoneOffline() }
 
-// StepPhoneOffline says "The phone went offline"
+// StepPhoneOffline says "The device went offline"
 // in the language of msgs.
 //
 // The second line of a step that failed because the phone went offline.
@@ -32551,13 +33205,13 @@ func (msgs Messages) TasksNoToolCalls() string {
 	return Catalog.Format(msgs.locale, "tasksNoToolCalls", nil)
 }
 
-// TasksNone says "No tasks running. Ask your agent to use a phone."
+// TasksNone says "No tasks running. Ask your agent to use a device."
 // in the language the app shows.
 //
 // In place of the Tasks list when no agent is working on any phone.
 func TasksNone() string { return In(i18n.Locale()).TasksNone() }
 
-// TasksNone says "No tasks running. Ask your agent to use a phone."
+// TasksNone says "No tasks running. Ask your agent to use a device."
 // in the language of msgs.
 //
 // In place of the Tasks list when no agent is working on any phone.
@@ -32865,14 +33519,14 @@ func (msgs Messages) TasksStatusLocked() string {
 	return Catalog.Format(msgs.locale, "tasksStatusLocked", nil)
 }
 
-// TasksStatusNeedsSetup says "Phone needs setup"
+// TasksStatusNeedsSetup says "Device needs setup"
 // in the language the app shows.
 //
 // A task card's status, next to a dot: the phone waits for a setup step
 // (such as trusting the computer) before the agent can use it.
 func TasksStatusNeedsSetup() string { return In(i18n.Locale()).TasksStatusNeedsSetup() }
 
-// TasksStatusNeedsSetup says "Phone needs setup"
+// TasksStatusNeedsSetup says "Device needs setup"
 // in the language of msgs.
 //
 // A task card's status, next to a dot: the phone waits for a setup step
@@ -33137,13 +33791,13 @@ func (msgs Messages) TelShareUsage() string {
 	return Catalog.Format(msgs.locale, "telShareUsage", nil)
 }
 
-// TelShareUsageDesc says "Counts such as tasks run, tools used and phones connected, about once a day, and where Pinky's code stopped after a c…"
+// TelShareUsageDesc says "Counts such as tasks run, tools used and devices connected, about once a day, and where Pinky's code stopped after a …"
 // in the language the app shows.
 //
 // Under telShareUsage: what is sent and what never is.
 func TelShareUsageDesc() string { return In(i18n.Locale()).TelShareUsageDesc() }
 
-// TelShareUsageDesc says "Counts such as tasks run, tools used and phones connected, about once a day, and where Pinky's code stopped after a c…"
+// TelShareUsageDesc says "Counts such as tasks run, tools used and devices connected, about once a day, and where Pinky's code stopped after a …"
 // in the language of msgs.
 //
 // Under telShareUsage: what is sent and what never is.
@@ -33323,14 +33977,14 @@ func (msgs Messages) UnlockBusy() string {
 	return Catalog.Format(msgs.locale, "unlockBusy", nil)
 }
 
-// UnlockCallWhat says "unlock the phone"
+// UnlockCallWhat says "unlock the device"
 // in the language the app shows.
 //
 // Fills "Couldn't …: <error>", a notice when unlocking a phone fails: a
 // verb phrase.
 func UnlockCallWhat() string { return In(i18n.Locale()).UnlockCallWhat() }
 
-// UnlockCallWhat says "unlock the phone"
+// UnlockCallWhat says "unlock the device"
 // in the language of msgs.
 //
 // Fills "Couldn't …: <error>", a notice when unlocking a phone fails: a
@@ -33403,14 +34057,14 @@ func (msgs Messages) UnlockErrMicrosoftAccount(name string) string {
 	return Catalog.Format(msgs.locale, "unlockErrMicrosoftAccount", map[string]any{"name": name})
 }
 
-// UnlockErrNoPIN says "No PIN is saved for {name}. Save it in Settings › Phones."
+// UnlockErrNoPIN says "No PIN is saved for {name}. Save it in Settings › Devices."
 // in the language the app shows.
 //
 // A notice when unlocking failed because no PIN is saved for the phone.
 // name is the phone's name.
 func UnlockErrNoPIN(name string) string { return In(i18n.Locale()).UnlockErrNoPIN(name) }
 
-// UnlockErrNoPIN says "No PIN is saved for {name}. Save it in Settings › Phones."
+// UnlockErrNoPIN says "No PIN is saved for {name}. Save it in Settings › Devices."
 // in the language of msgs.
 //
 // A notice when unlocking failed because no PIN is saved for the phone.
@@ -33707,14 +34361,14 @@ func (msgs Messages) UnlockOrOnPhone() string {
 	return Catalog.Format(msgs.locale, "unlockOrOnPhone", nil)
 }
 
-// UnlockPitchMac says "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the phone…"
+// UnlockPitchMac says "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the devic…"
 // in the language the app shows.
 //
 // macOS: the locked phone's card when no PIN is saved for it, above the
 // button Save PIN…. The card is in a narrow side panel.
 func UnlockPitchMac() string { return In(i18n.Locale()).UnlockPitchMac() }
 
-// UnlockPitchMac says "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the phone…"
+// UnlockPitchMac says "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the devic…"
 // in the language of msgs.
 //
 // macOS: the locked phone's card when no PIN is saved for it, above the
@@ -33723,14 +34377,14 @@ func (msgs Messages) UnlockPitchMac() string {
 	return Catalog.Format(msgs.locale, "unlockPitchMac", nil)
 }
 
-// UnlockPitchOther says "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the phone up."
+// UnlockPitchOther says "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the device up."
 // in the language the app shows.
 //
 // Linux: the locked phone's card when no PIN is saved for it, above the
 // button Save PIN…. The card is in a narrow side panel.
 func UnlockPitchOther() string { return In(i18n.Locale()).UnlockPitchOther() }
 
-// UnlockPitchOther says "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the phone up."
+// UnlockPitchOther says "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the device up."
 // in the language of msgs.
 //
 // Linux: the locked phone's card when no PIN is saved for it, above the
@@ -33863,14 +34517,14 @@ func (msgs Messages) UnlockWindowConfirming() string {
 	return Catalog.Format(msgs.locale, "unlockWindowConfirming", nil)
 }
 
-// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 24 hours. Agents never see the PIN."
+// UnlockWindowDesc says "Confirm once, and Pinky unlocks the device for agents' tasks for up to 24 hours. Agents never see the PIN."
 // in the language the app shows.
 //
 // Under the switch Unlock without asking (unlockWindowTitle), in Settings
 // › Phones and in the ⋯ menu under a phone's mirror, while it is off.
 func UnlockWindowDesc() string { return In(i18n.Locale()).UnlockWindowDesc() }
 
-// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 24 hours. Agents never see the PIN."
+// UnlockWindowDesc says "Confirm once, and Pinky unlocks the device for agents' tasks for up to 24 hours. Agents never see the PIN."
 // in the language of msgs.
 //
 // Under the switch Unlock without asking (unlockWindowTitle), in Settings
@@ -34033,14 +34687,14 @@ func (msgs Messages) UnlockWindowMinutes(minutes string) string {
 	return Catalog.Format(msgs.locale, "unlockWindowMinutes", map[string]any{"minutes": minutes})
 }
 
-// UnlockWindowNoPIN says "Save the phone's PIN first."
+// UnlockWindowNoPIN says "Save the device's PIN first."
 // in the language the app shows.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
 // on: no PIN is saved for the phone.
 func UnlockWindowNoPIN() string { return In(i18n.Locale()).UnlockWindowNoPIN() }
 
-// UnlockWindowNoPIN says "Save the phone's PIN first."
+// UnlockWindowNoPIN says "Save the device's PIN first."
 // in the language of msgs.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
@@ -34049,7 +34703,7 @@ func (msgs Messages) UnlockWindowNoPIN() string {
 	return Catalog.Format(msgs.locale, "unlockWindowNoPIN", nil)
 }
 
-// UnlockWindowNoUnlock says "This phone can't be unlocked from this computer."
+// UnlockWindowNoUnlock says "This device can't be unlocked from this computer."
 // in the language the app shows.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
@@ -34057,7 +34711,7 @@ func (msgs Messages) UnlockWindowNoPIN() string {
 // this phone.
 func UnlockWindowNoUnlock() string { return In(i18n.Locale()).UnlockWindowNoUnlock() }
 
-// UnlockWindowNoUnlock says "This phone can't be unlocked from this computer."
+// UnlockWindowNoUnlock says "This device can't be unlocked from this computer."
 // in the language of msgs.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
@@ -34183,7 +34837,7 @@ func (msgs Messages) UnlockWindowWholeHours(hours string) string {
 	return Catalog.Format(msgs.locale, "unlockWindowWholeHours", map[string]any{"hours": hours})
 }
 
-// UnlockWindowWrongPIN says "The phone didn't accept the saved PIN. Unlock it on the phone, or update its PIN, first."
+// UnlockWindowWrongPIN says "The device didn't accept the saved PIN. Unlock it on the device, or update its PIN, first."
 // in the language the app shows.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
@@ -34191,7 +34845,7 @@ func (msgs Messages) UnlockWindowWholeHours(hours string) string {
 // by itself until the phone was unlocked or its PIN changed.
 func UnlockWindowWrongPIN() string { return In(i18n.Locale()).UnlockWindowWrongPIN() }
 
-// UnlockWindowWrongPIN says "The phone didn't accept the saved PIN. Unlock it on the phone, or update its PIN, first."
+// UnlockWindowWrongPIN says "The device didn't accept the saved PIN. Unlock it on the device, or update its PIN, first."
 // in the language of msgs.
 //
 // Why the switch Unlock without asking (unlockWindowTitle) cannot be turned
@@ -35261,14 +35915,14 @@ func (msgs Messages) UpdateNewsOnPhone(phone string) string {
 	return Catalog.Format(msgs.locale, "updateNewsOnPhone", map[string]any{"phone": phone})
 }
 
-// UpdateNewsOnPhones says "{count, plural, one {On # phone} other {On # phones}}"
+// UpdateNewsOnPhones says "{count, plural, one {On # device} other {On # devices}}"
 // in the language the app shows.
 //
 // The What's new card's second line after Pinky on the phone was updated on
 // several phones.
 func UpdateNewsOnPhones(count int) string { return In(i18n.Locale()).UpdateNewsOnPhones(count) }
 
-// UpdateNewsOnPhones says "{count, plural, one {On # phone} other {On # phones}}"
+// UpdateNewsOnPhones says "{count, plural, one {On # device} other {On # devices}}"
 // in the language of msgs.
 //
 // The What's new card's second line after Pinky on the phone was updated on
@@ -35749,14 +36403,14 @@ func (msgs Messages) UpdateWhereUnsigned() string {
 	return Catalog.Format(msgs.locale, "updateWhereUnsigned", nil)
 }
 
-// WebApprovalsTooMany says "At most {count} phones can answer approvals. Remove one first."
+// WebApprovalsTooMany says "At most {count} devices can answer approvals. Remove one first."
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: a toast when the person allows
 // another phone while the most are added.
 func WebApprovalsTooMany(count int) string { return In(i18n.Locale()).WebApprovalsTooMany(count) }
 
-// WebApprovalsTooMany says "At most {count} phones can answer approvals. Remove one first."
+// WebApprovalsTooMany says "At most {count} devices can answer approvals. Remove one first."
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: a toast when the person allows
@@ -35781,14 +36435,14 @@ func (msgs Messages) WebApprovalsToggle() string {
 	return Catalog.Format(msgs.locale, "webApprovalsToggle", nil)
 }
 
-// WebApprovalsDesc says "Allow or deny a held step from your phone, through Tailscale. Each answer asks for Face ID, a fingerprint or the phon…"
+// WebApprovalsDesc says "Allow or deny a held step from your device, through Tailscale. Each answer asks for Face ID, a fingerprint or the dev…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the line under the switch Answer
 // approvals in the browser.
 func WebApprovalsDesc() string { return In(i18n.Locale()).WebApprovalsDesc() }
 
-// WebApprovalsDesc says "Allow or deny a held step from your phone, through Tailscale. Each answer asks for Face ID, a fingerprint or the phon…"
+// WebApprovalsDesc says "Allow or deny a held step from your device, through Tailscale. Each answer asks for Face ID, a fingerprint or the dev…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the line under the switch Answer
@@ -35813,14 +36467,14 @@ func (msgs Messages) WebApprovalsNeedsTailnet() string {
 	return Catalog.Format(msgs.locale, "webApprovalsNeedsTailnet", nil)
 }
 
-// WebApprovalsAdd says "Add a phone"
+// WebApprovalsAdd says "Add a device"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the row that makes a link to open on
 // the phone that should answer approvals.
 func WebApprovalsAdd() string { return In(i18n.Locale()).WebApprovalsAdd() }
 
-// WebApprovalsAdd says "Add a phone"
+// WebApprovalsAdd says "Add a device"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the row that makes a link to open on
@@ -35829,13 +36483,13 @@ func (msgs Messages) WebApprovalsAdd() string {
 	return Catalog.Format(msgs.locale, "webApprovalsAdd", nil)
 }
 
-// WebApprovalsAddDesc says "Makes a link to open on your phone. It works once, for 5 minutes."
+// WebApprovalsAddDesc says "Makes a link to open on your device. It works once, for 5 minutes."
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the line under Add a phone.
 func WebApprovalsAddDesc() string { return In(i18n.Locale()).WebApprovalsAddDesc() }
 
-// WebApprovalsAddDesc says "Makes a link to open on your phone. It works once, for 5 minutes."
+// WebApprovalsAddDesc says "Makes a link to open on your device. It works once, for 5 minutes."
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the line under Add a phone.
@@ -35859,14 +36513,14 @@ func (msgs Messages) WebApprovalsAddButton() string {
 	return Catalog.Format(msgs.locale, "webApprovalsAddButton", nil)
 }
 
-// WebApprovalsLink says "Link for your phone"
+// WebApprovalsLink says "Link for your device"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the row with the link that adds a
 // phone, once made.
 func WebApprovalsLink() string { return In(i18n.Locale()).WebApprovalsLink() }
 
-// WebApprovalsLink says "Link for your phone"
+// WebApprovalsLink says "Link for your device"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the row with the link that adds a
@@ -35875,13 +36529,13 @@ func (msgs Messages) WebApprovalsLink() string {
 	return Catalog.Format(msgs.locale, "webApprovalsLink", nil)
 }
 
-// WebApprovalsLinkDesc says "Open it on your phone, then come back here to allow it."
+// WebApprovalsLinkDesc says "Open it on your device, then come back here to allow it."
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the line under Link for your phone.
 func WebApprovalsLinkDesc() string { return In(i18n.Locale()).WebApprovalsLinkDesc() }
 
-// WebApprovalsLinkDesc says "Open it on your phone, then come back here to allow it."
+// WebApprovalsLinkDesc says "Open it on your device, then come back here to allow it."
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the line under Link for your phone.
@@ -35907,7 +36561,7 @@ func (msgs Messages) WebApprovalsRequest() string {
 	return Catalog.Format(msgs.locale, "webApprovalsRequest", nil)
 }
 
-// WebApprovalsRequestDesc says "{browser} · {login}. Allow it only if your phone shows this code:"
+// WebApprovalsRequestDesc says "{browser} · {login}. Allow it only if your device shows this code:"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the line under A browser asks to
@@ -35917,7 +36571,7 @@ func WebApprovalsRequestDesc(browser string, login string) string {
 	return In(i18n.Locale()).WebApprovalsRequestDesc(browser, login)
 }
 
-// WebApprovalsRequestDesc says "{browser} · {login}. Allow it only if your phone shows this code:"
+// WebApprovalsRequestDesc says "{browser} · {login}. Allow it only if your device shows this code:"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the line under A browser asks to
@@ -35943,7 +36597,7 @@ func (msgs Messages) WebApprovalsUnknownBrowser() string {
 	return Catalog.Format(msgs.locale, "webApprovalsUnknownBrowser", nil)
 }
 
-// WebApprovalsWhich says "Which phone is this browser on?"
+// WebApprovalsWhich says "Which device is this browser on?"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: in a request to answer approvals, the
@@ -35951,7 +36605,7 @@ func (msgs Messages) WebApprovalsUnknownBrowser() string {
 // person picks one before Allow.
 func WebApprovalsWhich() string { return In(i18n.Locale()).WebApprovalsWhich() }
 
-// WebApprovalsWhich says "Which phone is this browser on?"
+// WebApprovalsWhich says "Which device is this browser on?"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: in a request to answer approvals, the
@@ -35961,14 +36615,14 @@ func (msgs Messages) WebApprovalsWhich() string {
 	return Catalog.Format(msgs.locale, "webApprovalsWhich", nil)
 }
 
-// WebApprovalsWhichDesc says "While an agent uses that phone, and for 30 seconds after, Pinky refuses answers from it: whoever drives the phone cou…"
+// WebApprovalsWhichDesc says "While an agent uses that device, and for 30 seconds after, Pinky refuses answers from it: whoever drives the device c…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: under webApprovalsWhich, why Pinky
 // asks.
 func WebApprovalsWhichDesc() string { return In(i18n.Locale()).WebApprovalsWhichDesc() }
 
-// WebApprovalsWhichDesc says "While an agent uses that phone, and for 30 seconds after, Pinky refuses answers from it: whoever drives the phone cou…"
+// WebApprovalsWhichDesc says "While an agent uses that device, and for 30 seconds after, Pinky refuses answers from it: whoever drives the device c…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: under webApprovalsWhich, why Pinky
@@ -36009,7 +36663,7 @@ func (msgs Messages) WebApprovalsOther() string {
 	return Catalog.Format(msgs.locale, "webApprovalsOther", nil)
 }
 
-// WebApprovalsOtherIPhone says "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that phone, choose it: otherwis…"
+// WebApprovalsOtherIPhone says "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that device, choose it: otherwi…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: a warning under webApprovalsWhich
@@ -36017,7 +36671,7 @@ func (msgs Messages) WebApprovalsOther() string {
 // on an iPhone while an iPhone is connected.
 func WebApprovalsOtherIPhone() string { return In(i18n.Locale()).WebApprovalsOtherIPhone() }
 
-// WebApprovalsOtherIPhone says "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that phone, choose it: otherwis…"
+// WebApprovalsOtherIPhone says "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that device, choose it: otherwi…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: a warning under webApprovalsWhich
@@ -36027,14 +36681,14 @@ func (msgs Messages) WebApprovalsOtherIPhone() string {
 	return Catalog.Format(msgs.locale, "webApprovalsOtherIPhone", nil)
 }
 
-// WebApprovalsOtherAndroid says "This browser says it runs on an Android phone, and an Android phone is connected to Pinky. If it is that phone, choos…"
+// WebApprovalsOtherAndroid says "This browser says it runs on an Android device, and an Android device is connected to Pinky. If it is that device, ch…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: as webApprovalsOtherIPhone, for
 // Android.
 func WebApprovalsOtherAndroid() string { return In(i18n.Locale()).WebApprovalsOtherAndroid() }
 
-// WebApprovalsOtherAndroid says "This browser says it runs on an Android phone, and an Android phone is connected to Pinky. If it is that phone, choos…"
+// WebApprovalsOtherAndroid says "This browser says it runs on an Android device, and an Android device is connected to Pinky. If it is that device, ch…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: as webApprovalsOtherIPhone, for
@@ -36043,14 +36697,14 @@ func (msgs Messages) WebApprovalsOtherAndroid() string {
 	return Catalog.Format(msgs.locale, "webApprovalsOtherAndroid", nil)
 }
 
-// WebApprovalsNoDevice says "That phone is no longer connected to Pinky. Choose again."
+// WebApprovalsNoDevice says "That device is no longer connected to Pinky. Choose again."
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: a toast when the phone chosen in
 // webApprovalsWhich went away before Allow.
 func WebApprovalsNoDevice() string { return In(i18n.Locale()).WebApprovalsNoDevice() }
 
-// WebApprovalsNoDevice says "That phone is no longer connected to Pinky. Choose again."
+// WebApprovalsNoDevice says "That device is no longer connected to Pinky. Choose again."
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: a toast when the phone chosen in
@@ -36075,14 +36729,14 @@ func (msgs Messages) WebApprovalsAllow() string {
 	return Catalog.Format(msgs.locale, "webApprovalsAllow", nil)
 }
 
-// WebApprovalsCopyLink says "Copy the link for your phone"
+// WebApprovalsCopyLink says "Copy the link for your device"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the accessible name of the copy
 // button on the row Link for your phone.
 func WebApprovalsCopyLink() string { return In(i18n.Locale()).WebApprovalsCopyLink() }
 
-// WebApprovalsCopyLink says "Copy the link for your phone"
+// WebApprovalsCopyLink says "Copy the link for your device"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the accessible name of the copy
@@ -36105,14 +36759,14 @@ func (msgs Messages) WebApprovalsDeny() string {
 	return Catalog.Format(msgs.locale, "webApprovalsDeny", nil)
 }
 
-// WebApprovalsPhones says "Phones that answer approvals"
+// WebApprovalsPhones says "Devices that answer approvals"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the title of the list of browsers
 // added to answer approvals.
 func WebApprovalsPhones() string { return In(i18n.Locale()).WebApprovalsPhones() }
 
-// WebApprovalsPhones says "Phones that answer approvals"
+// WebApprovalsPhones says "Devices that answer approvals"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the title of the list of browsers
@@ -36191,13 +36845,13 @@ func (msgs Messages) WebApprovalsRemove() string {
 	return Catalog.Format(msgs.locale, "webApprovalsRemove", nil)
 }
 
-// WebApprovalsRemoved says "The phone can no longer answer approvals"
+// WebApprovalsRemoved says "The device can no longer answer approvals"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: a toast after Remove.
 func WebApprovalsRemoved() string { return In(i18n.Locale()).WebApprovalsRemoved() }
 
-// WebApprovalsRemoved says "The phone can no longer answer approvals"
+// WebApprovalsRemoved says "The device can no longer answer approvals"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: a toast after Remove.
@@ -36235,13 +36889,13 @@ func (msgs Messages) WebApprovalsPageTailnet() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageTailnet", nil)
 }
 
-// WebApprovalsPageNotAdded says "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Phones › Web mirror and click…"
+// WebApprovalsPageNotAdded says "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Devices › Web mirror and clic…"
 // in the language the app shows.
 //
 // The approvals page in a browser that was not added.
 func WebApprovalsPageNotAdded() string { return In(i18n.Locale()).WebApprovalsPageNotAdded() }
 
-// WebApprovalsPageNotAdded says "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Phones › Web mirror and click…"
+// WebApprovalsPageNotAdded says "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Devices › Web mirror and clic…"
 // in the language of msgs.
 //
 // The approvals page in a browser that was not added.
@@ -36263,13 +36917,13 @@ func (msgs Messages) WebApprovalsPageNoPasskeys() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageNoPasskeys", nil)
 }
 
-// WebApprovalsPageAddTitle says "Answer Pinky's approvals on this phone"
+// WebApprovalsPageAddTitle says "Answer Pinky's approvals on this device"
 // in the language the app shows.
 //
 // The approvals page opened with the link that adds a phone: its title.
 func WebApprovalsPageAddTitle() string { return In(i18n.Locale()).WebApprovalsPageAddTitle() }
 
-// WebApprovalsPageAddTitle says "Answer Pinky's approvals on this phone"
+// WebApprovalsPageAddTitle says "Answer Pinky's approvals on this device"
 // in the language of msgs.
 //
 // The approvals page opened with the link that adds a phone: its title.
@@ -36277,14 +36931,14 @@ func (msgs Messages) WebApprovalsPageAddTitle() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageAddTitle", nil)
 }
 
-// WebApprovalsPageAddBody says "The phone keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer."
+// WebApprovalsPageAddBody says "The device keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer."
 // in the language the app shows.
 //
 // The approvals page opened with the link that adds a phone: the text under
 // its title.
 func WebApprovalsPageAddBody() string { return In(i18n.Locale()).WebApprovalsPageAddBody() }
 
-// WebApprovalsPageAddBody says "The phone keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer."
+// WebApprovalsPageAddBody says "The device keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer."
 // in the language of msgs.
 //
 // The approvals page opened with the link that adds a phone: the text under
@@ -36293,13 +36947,13 @@ func (msgs Messages) WebApprovalsPageAddBody() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageAddBody", nil)
 }
 
-// WebApprovalsPageAddButton says "Add this phone"
+// WebApprovalsPageAddButton says "Add this device"
 // in the language the app shows.
 //
 // The approvals page: the button that makes the passkey.
 func WebApprovalsPageAddButton() string { return In(i18n.Locale()).WebApprovalsPageAddButton() }
 
-// WebApprovalsPageAddButton says "Add this phone"
+// WebApprovalsPageAddButton says "Add this device"
 // in the language of msgs.
 //
 // The approvals page: the button that makes the passkey.
@@ -36383,13 +37037,13 @@ func (msgs Messages) WebApprovalsPageTurnedDown() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageTurnedDown", nil)
 }
 
-// WebApprovalsPageAdded says "This phone can answer approvals now. Keep this page open: approvals show here as they come."
+// WebApprovalsPageAdded says "This device can answer approvals now. Keep this page open: approvals show here as they come."
 // in the language the app shows.
 //
 // The approvals page right after the person allowed the phone.
 func WebApprovalsPageAdded() string { return In(i18n.Locale()).WebApprovalsPageAdded() }
 
-// WebApprovalsPageAdded says "This phone can answer approvals now. Keep this page open: approvals show here as they come."
+// WebApprovalsPageAdded says "This device can answer approvals now. Keep this page open: approvals show here as they come."
 // in the language of msgs.
 //
 // The approvals page right after the person allowed the phone.
@@ -36411,13 +37065,13 @@ func (msgs Messages) WebApprovalsPageNone() string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageNone", nil)
 }
 
-// WebApprovalsPageRemoved says "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › P…"
+// WebApprovalsPageRemoved says "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › D…"
 // in the language the app shows.
 //
 // The approvals page when its session no longer works.
 func WebApprovalsPageRemoved() string { return In(i18n.Locale()).WebApprovalsPageRemoved() }
 
-// WebApprovalsPageRemoved says "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › P…"
+// WebApprovalsPageRemoved says "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › D…"
 // in the language of msgs.
 //
 // The approvals page when its session no longer works.
@@ -36627,13 +37281,13 @@ func (msgs Messages) WebApprovalsPageRule(rule string) string {
 	return Catalog.Format(msgs.locale, "webApprovalsPageRule", map[string]any{"rule": rule})
 }
 
-// WebApprovalsPageBusy says "An agent is using this phone, or just did, so it can't answer approvals now. Answer on the computer or on another phone."
+// WebApprovalsPageBusy says "An agent is using this device, or just did, so it can't answer approvals now. Answer on the computer or on another de…"
 // in the language the app shows.
 //
 // The approvals page, on a phone Pinky drives, while an agent uses it.
 func WebApprovalsPageBusy() string { return In(i18n.Locale()).WebApprovalsPageBusy() }
 
-// WebApprovalsPageBusy says "An agent is using this phone, or just did, so it can't answer approvals now. Answer on the computer or on another phone."
+// WebApprovalsPageBusy says "An agent is using this device, or just did, so it can't answer approvals now. Answer on the computer or on another de…"
 // in the language of msgs.
 //
 // The approvals page, on a phone Pinky drives, while an agent uses it.
@@ -36739,14 +37393,14 @@ func (msgs Messages) WebMirrorControlTailnetLinkDesc() string {
 	return Catalog.Format(msgs.locale, "webMirrorControlTailnetLinkDesc", nil)
 }
 
-// WebMirrorControlToggle says "Let the browser use the phone"
+// WebMirrorControlToggle says "Let the browser use the device"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the switch that lets pages opened
 // with the control link use the phone.
 func WebMirrorControlToggle() string { return In(i18n.Locale()).WebMirrorControlToggle() }
 
-// WebMirrorControlToggle says "Let the browser use the phone"
+// WebMirrorControlToggle says "Let the browser use the device"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the switch that lets pages opened
@@ -36755,14 +37409,14 @@ func (msgs Messages) WebMirrorControlToggle() string {
 	return Catalog.Format(msgs.locale, "webMirrorControlToggle", nil)
 }
 
-// WebMirrorControlWarning says "Anyone with the control link can use the phone as you can, in any app, blocked apps included: Pinky's rules don't app…"
+// WebMirrorControlWarning says "Anyone with the control link can use the device as you can, in any app, blocked apps included: Pinky's rules don't ap…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the amber warning while control from
 // the browser is on.
 func WebMirrorControlWarning() string { return In(i18n.Locale()).WebMirrorControlWarning() }
 
-// WebMirrorControlWarning says "Anyone with the control link can use the phone as you can, in any app, blocked apps included: Pinky's rules don't app…"
+// WebMirrorControlWarning says "Anyone with the control link can use the device as you can, in any app, blocked apps included: Pinky's rules don't ap…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the amber warning while control from
@@ -36771,14 +37425,14 @@ func (msgs Messages) WebMirrorControlWarning() string {
 	return Catalog.Format(msgs.locale, "webMirrorControlWarning", nil)
 }
 
-// WebMirrorControllers says "{count, plural, one {# can use the phone} other {# can use the phone}}"
+// WebMirrorControllers says "{count, plural, one {# can use the device} other {# can use the device}}"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: after webMirrorViewers, how many of
 // those browsers can use the phone.
 func WebMirrorControllers(count int) string { return In(i18n.Locale()).WebMirrorControllers(count) }
 
-// WebMirrorControllers says "{count, plural, one {# can use the phone} other {# can use the phone}}"
+// WebMirrorControllers says "{count, plural, one {# can use the device} other {# can use the device}}"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: after webMirrorViewers, how many of
@@ -36801,14 +37455,14 @@ func (msgs Messages) WebMirrorPageBack() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageBack", nil)
 }
 
-// WebMirrorPageControlOff says "Using the phone from the browser is off. Turn it on in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageControlOff says "Using the device from the browser is off. Turn it on in Pinky: Settings › Devices › Web mirror."
 // in the language the app shows.
 //
 // The web mirror's page opened with the control link while control is off
 // in Settings.
 func WebMirrorPageControlOff() string { return In(i18n.Locale()).WebMirrorPageControlOff() }
 
-// WebMirrorPageControlOff says "Using the phone from the browser is off. Turn it on in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageControlOff says "Using the device from the browser is off. Turn it on in Pinky: Settings › Devices › Web mirror."
 // in the language of msgs.
 //
 // The web mirror's page opened with the control link while control is off
@@ -36863,7 +37517,7 @@ func (msgs Messages) WebMirrorPageInControl() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageInControl", nil)
 }
 
-// WebMirrorPageTailnetUser says "Through Tailscale, only the owner of the computer running Pinky can use the phone: sign in to Tailscale on this devic…"
+// WebMirrorPageTailnetUser says "Through Tailscale, only the owner of the computer running Pinky can use the device: sign in to Tailscale on this devi…"
 // in the language the app shows.
 //
 // The web mirror's page: the control link was opened through Tailscale
@@ -36871,7 +37525,7 @@ func (msgs Messages) WebMirrorPageInControl() string {
 // is Tailscale's word: keep it.
 func WebMirrorPageTailnetUser() string { return In(i18n.Locale()).WebMirrorPageTailnetUser() }
 
-// WebMirrorPageTailnetUser says "Through Tailscale, only the owner of the computer running Pinky can use the phone: sign in to Tailscale on this devic…"
+// WebMirrorPageTailnetUser says "Through Tailscale, only the owner of the computer running Pinky can use the device: sign in to Tailscale on this devi…"
 // in the language of msgs.
 //
 // The web mirror's page: the control link was opened through Tailscale
@@ -36949,14 +37603,14 @@ func (msgs Messages) WebMirrorFailed(error string) string {
 	return Catalog.Format(msgs.locale, "webMirrorFailed", map[string]any{"error": error})
 }
 
-// WebMirrorIntro says "Watch a phone's screen in a web browser, on this computer or on your other devices through Tailscale, and use the pho…"
+// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the de…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: under the heading webMirrorTitle,
 // what the web mirror is. Tailscale is a product name: keep it.
 func WebMirrorIntro() string { return In(i18n.Locale()).WebMirrorIntro() }
 
-// WebMirrorIntro says "Watch a phone's screen in a web browser, on this computer or on your other devices through Tailscale, and use the pho…"
+// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the de…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: under the heading webMirrorTitle,
@@ -37091,7 +37745,7 @@ func (msgs Messages) WebMirrorOpen() string {
 	return Catalog.Format(msgs.locale, "webMirrorOpen", nil)
 }
 
-// WebMirrorPageBadToken says "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageBadToken says "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Devices › Web mirror."
 // in the language the app shows.
 //
 // The web mirror's page in a browser: the link's key is wrong, as after New
@@ -37099,7 +37753,7 @@ func (msgs Messages) WebMirrorOpen() string {
 // it with the app's names.
 func WebMirrorPageBadToken() string { return In(i18n.Locale()).WebMirrorPageBadToken() }
 
-// WebMirrorPageBadToken says "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageBadToken says "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Devices › Web mirror."
 // in the language of msgs.
 //
 // The web mirror's page in a browser: the link's key is wrong, as after New
@@ -37123,14 +37777,14 @@ func (msgs Messages) WebMirrorPageConnecting() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageConnecting", nil)
 }
 
-// WebMirrorPageEnded says "The phone's picture stopped. Reconnecting…"
+// WebMirrorPageEnded says "The device's picture stopped. Reconnecting…"
 // in the language the app shows.
 //
 // The web mirror's page in a browser: the phone's video ended, as when the
 // phone was unplugged.
 func WebMirrorPageEnded() string { return In(i18n.Locale()).WebMirrorPageEnded() }
 
-// WebMirrorPageEnded says "The phone's picture stopped. Reconnecting…"
+// WebMirrorPageEnded says "The device's picture stopped. Reconnecting…"
 // in the language of msgs.
 //
 // The web mirror's page in a browser: the phone's video ended, as when the
@@ -37157,13 +37811,13 @@ func (msgs Messages) WebMirrorPageInsecure() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageInsecure", nil)
 }
 
-// WebMirrorPageNoPhone says "No phone is connected to Pinky. Waiting for one…"
+// WebMirrorPageNoPhone says "No device is connected to Pinky. Waiting for one…"
 // in the language the app shows.
 //
 // The web mirror's page in a browser: no phone is online.
 func WebMirrorPageNoPhone() string { return In(i18n.Locale()).WebMirrorPageNoPhone() }
 
-// WebMirrorPageNoPhone says "No phone is connected to Pinky. Waiting for one…"
+// WebMirrorPageNoPhone says "No device is connected to Pinky. Waiting for one…"
 // in the language of msgs.
 //
 // The web mirror's page in a browser: no phone is online.
@@ -37171,14 +37825,14 @@ func (msgs Messages) WebMirrorPageNoPhone() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageNoPhone", nil)
 }
 
-// WebMirrorPageNoToken says "This link has no key. Copy it again in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageNoToken says "This link has no key. Copy it again in Pinky: Settings › Devices › Web mirror."
 // in the language the app shows.
 //
 // The web mirror's page in a browser: opened without the key after the # of
 // the link.
 func WebMirrorPageNoToken() string { return In(i18n.Locale()).WebMirrorPageNoToken() }
 
-// WebMirrorPageNoToken says "This link has no key. Copy it again in Pinky: Settings › Phones › Web mirror."
+// WebMirrorPageNoToken says "This link has no key. Copy it again in Pinky: Settings › Devices › Web mirror."
 // in the language of msgs.
 //
 // The web mirror's page in a browser: opened without the key after the # of
@@ -37201,14 +37855,14 @@ func (msgs Messages) WebMirrorPageNoWebCodecs() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageNoWebCodecs", nil)
 }
 
-// WebMirrorPagePhone says "Phone"
+// WebMirrorPagePhone says "Device"
 // in the language the app shows.
 //
 // The web mirror's page in a browser: the accessibility label of the list
 // that picks which phone to show.
 func WebMirrorPagePhone() string { return In(i18n.Locale()).WebMirrorPagePhone() }
 
-// WebMirrorPagePhone says "Phone"
+// WebMirrorPagePhone says "Device"
 // in the language of msgs.
 //
 // The web mirror's page in a browser: the accessibility label of the list
@@ -37231,7 +37885,7 @@ func (msgs Messages) WebMirrorPageReconnecting() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageReconnecting", nil)
 }
 
-// WebMirrorPageStreamFailed says "Couldn't get the phone's picture: {detail}. Trying again…"
+// WebMirrorPageStreamFailed says "Couldn't get the device's picture: {detail}. Trying again…"
 // in the language the app shows.
 //
 // The web mirror's page in a browser: the phone's video did not open.
@@ -37240,7 +37894,7 @@ func WebMirrorPageStreamFailed(detail string) string {
 	return In(i18n.Locale()).WebMirrorPageStreamFailed(detail)
 }
 
-// WebMirrorPageStreamFailed says "Couldn't get the phone's picture: {detail}. Trying again…"
+// WebMirrorPageStreamFailed says "Couldn't get the device's picture: {detail}. Trying again…"
 // in the language of msgs.
 //
 // The web mirror's page in a browser: the phone's video did not open.
@@ -37249,13 +37903,13 @@ func (msgs Messages) WebMirrorPageStreamFailed(detail string) string {
 	return Catalog.Format(msgs.locale, "webMirrorPageStreamFailed", map[string]any{"detail": detail})
 }
 
-// WebMirrorPageTitle says "Phone screen · Pinky"
+// WebMirrorPageTitle says "Device screen · Pinky"
 // in the language the app shows.
 //
 // The web mirror's page: the browser tab's title.
 func WebMirrorPageTitle() string { return In(i18n.Locale()).WebMirrorPageTitle() }
 
-// WebMirrorPageTitle says "Phone screen · Pinky"
+// WebMirrorPageTitle says "Device screen · Pinky"
 // in the language of msgs.
 //
 // The web mirror's page: the browser tab's title.
@@ -37263,7 +37917,7 @@ func (msgs Messages) WebMirrorPageTitle() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageTitle", nil)
 }
 
-// WebMirrorPageUnsupported says "This browser can't decode the phone's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC."
+// WebMirrorPageUnsupported says "This browser can't decode the device's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC."
 // in the language the app shows.
 //
 // The web mirror's page in a browser that cannot decode the phone's codec.
@@ -37272,7 +37926,7 @@ func WebMirrorPageUnsupported(codec string) string {
 	return In(i18n.Locale()).WebMirrorPageUnsupported(codec)
 }
 
-// WebMirrorPageUnsupported says "This browser can't decode the phone's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC."
+// WebMirrorPageUnsupported says "This browser can't decode the device's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC."
 // in the language of msgs.
 //
 // The web mirror's page in a browser that cannot decode the phone's codec.
@@ -37379,14 +38033,14 @@ func (msgs Messages) WebMirrorTitle() string {
 	return Catalog.Format(msgs.locale, "webMirrorTitle", nil)
 }
 
-// WebMirrorToggle says "Show phones in a web browser"
+// WebMirrorToggle says "Show devices in a web browser"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the switch that turns the web mirror
 // on.
 func WebMirrorToggle() string { return In(i18n.Locale()).WebMirrorToggle() }
 
-// WebMirrorToggle says "Show phones in a web browser"
+// WebMirrorToggle says "Show devices in a web browser"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the switch that turns the web mirror
@@ -37411,14 +38065,14 @@ func (msgs Messages) WebMirrorViewers(count int) string {
 	return Catalog.Format(msgs.locale, "webMirrorViewers", map[string]any{"count": count})
 }
 
-// WebMirrorWarning says "Anyone with the link sees every phone connected to Pinky and everything on its screen, as Pinky's own mirror does, bl…"
+// WebMirrorWarning says "Anyone with the link sees every device connected to Pinky and everything on its screen, as Pinky's own mirror does, b…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: the amber warning while the web
 // mirror is on.
 func WebMirrorWarning() string { return In(i18n.Locale()).WebMirrorWarning() }
 
-// WebMirrorWarning says "Anyone with the link sees every phone connected to Pinky and everything on its screen, as Pinky's own mirror does, bl…"
+// WebMirrorWarning says "Anyone with the link sees every device connected to Pinky and everything on its screen, as Pinky's own mirror does, b…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: the amber warning while the web

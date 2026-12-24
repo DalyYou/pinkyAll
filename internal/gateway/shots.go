@@ -35,7 +35,11 @@ import (
 // read. In phone_batch the next step's input comes before any read, so the
 // steps in between have no pictures.
 //
-// A kept screenshot is written to history only once a step shows it.
+// A kept screenshot is written to history only once a step shows it. The
+// first one of a task is shown on its phone_connect step, so a task that
+// only reads the screen still has a picture in replay. A Windows task that
+// finishes with done also shows one on its phone_release step, since it has
+// no screen recording to replay.
 
 // shotState is where a background screenshot is.
 type shotState int
@@ -193,6 +197,84 @@ func (g *Gateway) keepShotLocked(d *device, p *bgShot) {
 		g.showShotLocked(p, u)
 	}
 	p.uses = nil
+	g.showConnectShotLocked(d, p)
+}
+
+// showConnectShotLocked shows the first kept screenshot of a task on its
+// phone_connect step, so a task that only reads the screen still has a
+// picture in the step-by-step replay. Later screenshots belong to the
+// action steps that use them. Callers hold g.mu.
+func (g *Gateway) showConnectShotLocked(d *device, p *bgShot) {
+	if !g.recording() || p == nil || d.lease == nil {
+		return
+	}
+	l := d.lease
+	idx := l.connectStep
+	if idx < 0 {
+		return
+	}
+	for i := range l.task.steps {
+		if l.task.steps[i].Index == idx {
+			if l.task.steps[i].Before == "" && l.task.steps[i].After == "" {
+				g.showShotLocked(p, shotUse{task: l.task, index: idx, after: true})
+			}
+			return
+		}
+	}
+}
+
+// finishShot returns a picture of the screen as the task leaves it, reusing
+// the device's kept screenshot when it still matches the last read, so a
+// Windows task's "Finished: done" step has a picture without a new capture
+// when the screen has not changed. It takes one shot otherwise.
+func (g *Gateway) finishShot(ctx context.Context, d *device) *bgShot {
+	if !g.recording() || d == nil {
+		return nil
+	}
+	g.mu.Lock()
+	s := d.last
+	g.mu.Unlock()
+	if s != nil {
+		if p := g.beforeShot(d, s); p != nil {
+			return p
+		}
+	}
+	if d.person || d.dev == nil {
+		return nil
+	}
+	if s == nil {
+		s, _ = g.observe(ctx, d, false)
+	}
+	if !recordableScreen(g.policy, s) {
+		return nil
+	}
+	g.mu.Lock()
+	dev, bg := g.screenOfLocked(d)
+	g.mu.Unlock()
+	if dev == nil {
+		return nil
+	}
+	img, err := g.shotOf(ctx, d, dev, bg)
+	if err != nil {
+		return nil
+	}
+	return g.keepImage(d, s, img, false)
+}
+
+// showFinishShotLocked shows p as the After picture of the task's last step.
+// Callers hold g.mu.
+func (g *Gateway) showFinishShotLocked(d *device, p *bgShot, t *task, index int) {
+	if !g.recording() || p == nil || d == nil || d.person {
+		return
+	}
+	for i := len(t.steps) - 1; i >= 0; i-- {
+		if t.steps[i].Index == index {
+			if t.steps[i].After == "" {
+				g.showShotLocked(p, shotUse{task: t, index: index, after: true})
+			}
+			return
+		}
+	}
 }
 
 func (g *Gateway) dropShotLocked(d *device, p *bgShot) {
@@ -277,6 +359,7 @@ func (g *Gateway) keepImage(d *device, s *screen.Screen, img image.Image, covere
 		g.dropShotLocked(d, q) // this one replaces it
 	}
 	d.kept = p
+	g.showConnectShotLocked(d, p)
 	return p
 }
 

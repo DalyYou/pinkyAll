@@ -18,6 +18,8 @@ import (
 	"github.com/DIYgod/pinky/internal/driver/android"
 	"github.com/DIYgod/pinky/internal/driver/android/adb"
 	"github.com/DIYgod/pinky/internal/driver/ios"
+	"github.com/DIYgod/pinky/internal/driver/ioswda"
+	"github.com/DIYgod/pinky/internal/driver/winremote"
 )
 
 // providerFactories builds the real device providers. The gateway itself
@@ -33,11 +35,36 @@ func platformFactories(android, iOS bool) []func(log *slog.Logger) (driver.Provi
 	}
 	if iOS {
 		f = append(f, newIOSProvider)
+		f = append(f, newIOSWDAProvider)
 		if runtime.GOOS == "darwin" {
 			f = append(f, newSimProvider)
 		}
 	}
+	// Remote Windows PCs are plain TCP/HTTP clients, enabled on every host OS.
+	f = append(f, newWinRemoteProvider)
 	return f
+}
+
+// newWinRemoteProvider lists the Windows PCs the person added through the
+// windows_remote TCP command server and MJPEG screen stream.
+func newWinRemoteProvider(log *slog.Logger) (driver.Provider, error) {
+	p := winremote.NewProvider("")
+	if dirs, err := api.DefaultDirs(); err == nil {
+		p.Path = filepath.Join(dirs.Data, "win-remote.json")
+	}
+	p.SetLogger(log)
+	return p, nil
+}
+
+// newIOSWDAProvider lists the iOS devices the person connected through a
+// WebDriverAgent URL on another machine. It needs no usbmuxd and no Xcode.
+func newIOSWDAProvider(log *slog.Logger) (driver.Provider, error) {
+	p := ioswda.NewProvider("")
+	if dirs, err := api.DefaultDirs(); err == nil {
+		p.Path = filepath.Join(dirs.Data, "ios-wda.json")
+	}
+	p.SetLogger(log)
+	return p, nil
 }
 
 // newSimProvider lists the iOS Simulators booted on this Mac as iPhones
@@ -191,6 +218,14 @@ func realProviders(log *slog.Logger) []driver.Provider {
 			}
 			if w, ok := op.Provider.(wifiProvider); ok {
 				p = &onlyWiFi{onlyProvider: op, wifi: w}
+			}
+			if w, ok := op.Provider.(driver.WDAConnector); ok {
+				// ioswda.Provider is only a Provider and a WDAConnector,
+				// so this wrapper does not hide the wifi or pairer ones.
+				p = &onlyWDA{onlyProvider: op, wda: w}
+			}
+			if w, ok := op.Provider.(driver.WinRemoteConnector); ok {
+				p = &onlyWin{onlyProvider: op, win: w}
 			}
 		}
 		out = append(out, p)
@@ -499,6 +534,59 @@ func (p *onlyWiFi) Forget(id string)      { p.wifi.Forget(id) }
 func (p *onlyWiFi) Remember(id string)    { p.wifi.Remember(id) }
 func (p *onlyWiFi) Disconnect(ctx context.Context, id string) error {
 	return p.wifi.Disconnect(ctx, id)
+}
+
+// onlyWDA passes a WDA connector on under PINKY_DEVICES, and checks that the
+// device it adds is one Pinky may use. It forwards the provider's Forgetter
+// too: onlyProvider embeds the Provider interface, which does not carry it.
+type onlyWDA struct {
+	*onlyProvider
+	wda driver.WDAConnector
+}
+
+func (p *onlyWDA) ConnectWDA(ctx context.Context, base, mjpeg string) (driver.Info, error) {
+	info, err := p.wda.ConnectWDA(ctx, base, mjpeg)
+	if err != nil {
+		return driver.Info{}, err
+	}
+	if !p.allowed(info.ID) {
+		return driver.Info{}, fmt.Errorf("%s is not among the phones this Pinky may use: %w", info.ID, driver.ErrNotFound)
+	}
+	return info, nil
+}
+
+func (p *onlyWDA) Forget(id string) { p.wda.(driver.Forgetter).Forget(id) }
+func (p *onlyWDA) Remember(id string) {
+	p.wda.(driver.Forgetter).Remember(id)
+}
+func (p *onlyWDA) Disconnect(ctx context.Context, id string) error {
+	return p.wda.(driver.Forgetter).Disconnect(ctx, id)
+}
+
+// onlyWin passes a Windows connector on under PINKY_DEVICES and forwards the
+// provider's Forgetter so removing a PC does not bring it back at restart.
+type onlyWin struct {
+	*onlyProvider
+	win driver.WinRemoteConnector
+}
+
+func (p *onlyWin) ConnectWin(ctx context.Context, control, token, mjpeg, signal, signalToken string) (driver.Info, error) {
+	info, err := p.win.ConnectWin(ctx, control, token, mjpeg, signal, signalToken)
+	if err != nil {
+		return driver.Info{}, err
+	}
+	if !p.allowed(info.ID) {
+		return driver.Info{}, fmt.Errorf("%s is not among the phones this Pinky may use: %w", info.ID, driver.ErrNotFound)
+	}
+	return info, nil
+}
+
+func (p *onlyWin) Forget(id string) { p.win.(driver.Forgetter).Forget(id) }
+func (p *onlyWin) Remember(id string) {
+	p.win.(driver.Forgetter).Remember(id)
+}
+func (p *onlyWin) Disconnect(ctx context.Context, id string) error {
+	return p.win.(driver.Forgetter).Disconnect(ctx, id)
 }
 
 // RestartDeviceService passes the restart of usbmuxd on, when the provider

@@ -14,7 +14,7 @@ import (
 
 // TestPhoneTasksCard says, once Pinky's app is on an Android phone, that
 // it can do tasks there by itself, with how to set it up, until Got it
-// puts the card away for every phone; Settings › Phones keeps saying so.
+// puts the card away for every phone; Settings › Devices keeps saying so.
 func TestPhoneTasksCard(t *testing.T) {
 	ta := newTestApp(t, fakeapi.Companion)
 	ta.sync()
@@ -44,12 +44,12 @@ func TestPhoneTasksCard(t *testing.T) {
 	ta.page, ta.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, "Tasks on the phone") || !hasText(tt, "Open Pinky on Pixel 9") || !hasText(tt, "How to set it up") {
-		t.Errorf("Settings › Phones: %q", tt.Texts())
+		t.Errorf("Settings › Devices: %q", tt.Texts())
 	}
 }
 
 // TestPhoneTasksScreenshots writes the card on the phone's page and the
-// row in Settings › Phones, in each language and theme, to the folder
+// row in Settings › Devices, in each language and theme, to the folder
 // PINKY_SCREENSHOTS names.
 func TestPhoneTasksScreenshots(t *testing.T) {
 	dir := os.Getenv("PINKY_SCREENSHOTS")

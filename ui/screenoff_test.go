@@ -46,7 +46,7 @@ func TestScreenOffMirror(t *testing.T) {
 	}
 }
 
-// TestScreenOffTile: the phone's tile in All phones says Screen off too.
+// TestScreenOffTile: the phone's tile in All devices says Screen off too.
 func TestScreenOffTile(t *testing.T) {
 	ta := newTestApp(t, fakeapi.Companion)
 	ta.waitFor(t, "the phone", func() bool { return len(ta.devices) > 0 })

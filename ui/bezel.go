@@ -22,11 +22,14 @@ const (
 	bezelAndroid bezelKind = iota
 	bezelIPhone
 	bezelIPad
+	bezelDesktop // a remote Windows PC: a plain landscape monitor, no phone shell
 )
 
 // bezelOf returns the kind of a device's bezel.
 func bezelOf(d gateway.DeviceView) bezelKind {
 	switch {
+	case d.Info.Platform == driver.Windows:
+		return bezelDesktop
 	case d.Info.Platform != driver.IOS:
 		return bezelAndroid
 	case strings.HasPrefix(d.Info.Model, "iPad"):
@@ -36,26 +39,30 @@ func bezelOf(d gateway.DeviceView) bezelKind {
 }
 
 // defaultAspect is a screen's width over its height before its picture
-// comes: a phone's usual portrait.
+// comes: a phone's usual portrait, a desktop's usual landscape.
 func (k bezelKind) defaultAspect() float32 {
 	switch k {
 	case bezelIPhone:
 		return 1206.0 / 2622
 	case bezelIPad:
 		return 1668.0 / 2388
+	case bezelDesktop:
+		return 16.0 / 9
 	}
 	return 9.0 / 20
 }
 
 // cornerShare is a screen's corner radius as a share of its short side,
 // after the prototype's phones: 42 for an iPhone's screen 282 wide, 38 for
-// an Android phone's 276.
+// an Android phone's 276. A desktop monitor has square corners.
 func (k bezelKind) cornerShare() float32 {
 	switch k {
 	case bezelIPhone:
 		return 0.15
 	case bezelIPad:
 		return 0.027
+	case bezelDesktop:
+		return 0
 	}
 	return 0.137
 }
@@ -63,6 +70,9 @@ func (k bezelKind) cornerShare() float32 {
 // bezelRadius returns the radius of a screen sw×sh DIPs, the right way up,
 // and of the bezel pad DIPs thick around it.
 func bezelRadius(k bezelKind, sw, sh, pad float32) (outer, inner float32) {
+	if k == bezelDesktop {
+		return 0, 0
+	}
 	inner = max(4, min(sw, sh)*k.cornerShare())
 	return inner + pad - 1, inner
 }

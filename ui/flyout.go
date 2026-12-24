@@ -84,6 +84,9 @@ func (a *app) flyoutHeight() int {
 		h += 26 + 36*n + flyNeedGap*(n-1)
 	}
 	h += 26 + 4 + 36*max(1, len(a.devices))
+	if len(a.devices) > 0 {
+		h += 26 * len(deviceGroups(a.devices)) // platform group headings
+	}
 	h += 13 + 36 // Open Pinky
 	if len(a.devices) > 0 {
 		h += 36 // Stop all
@@ -188,24 +191,28 @@ func (a *app) flyoutView(c *mg.Context) {
 		if len(a.devices) == 0 {
 			mg.Text(c, locales.FlyoutNoPhones()).FontSize(fsSmall).TextColor(p.ink2).Padding(8, 10)
 		}
-		for _, d := range a.devices {
-			d := d
-			row := flyRow(c.Key("d-" + d.Info.ID))
-			if d.Status != gateway.DeviceOffline && row.Clicked() {
-				if a.flyout != nil {
-					a.flyout.Close()
+		for _, g := range deviceGroups(a.devices) {
+			g := g
+			sec(g.title)
+			for _, d := range g.devs {
+				d := d
+				row := flyRow(c.Key("d-" + d.Info.ID))
+				if d.Status != gateway.DeviceOffline && row.Clicked() {
+					if a.flyout != nil {
+						a.flyout.Close()
+					}
+					a.selectPhone(d.Info.ID)
+					a.showMain()
 				}
-				a.selectPhone(d.Info.ID)
-				a.showMain()
+				row.Label(locales.FlyoutPhoneLabel(d.Info.Name, statusLine(d))).Children(func() {
+					statusDot(c, d)
+					name := mg.Text(c, d.Info.Name).FontWeight(fwSemibold).Shrink(0)
+					if d.Status == gateway.DeviceOffline {
+						name.TextColor(p.ink2)
+					}
+					mg.Text(c, statusLine(d)).FontSize(fsSmall).TextColor(p.ink2).Grow(1).MinWidth(0).SingleLine()
+				})
 			}
-			row.Label(locales.FlyoutPhoneLabel(d.Info.Name, statusLine(d))).Children(func() {
-				statusDot(c, d)
-				name := mg.Text(c, d.Info.Name).FontWeight(fwSemibold).Shrink(0)
-				if d.Status == gateway.DeviceOffline {
-					name.TextColor(p.ink2)
-				}
-				mg.Text(c, statusLine(d)).FontSize(fsSmall).TextColor(p.ink2).Grow(1).MinWidth(0).SingleLine()
-			})
 		}
 		mg.Spacer(c)
 		mg.Box(c).Height(1).Background(rule).Margin(6, 6)

@@ -27,7 +27,7 @@ func TestRotate(t *testing.T) {
 		rs := rotationsOf(d)
 		return rs[len(rs)-1].value
 	}
-	// An iPhone's screen never turns upside down; an iPad's does.
+	// An iDevice's screen never turns upside down; an iPad's does.
 	ipad := iphone
 	ipad.Info.Model = "iPad16,1"
 	if last(pixel) != driver.RotationAuto || last(iphone) != driver.RotationReverseLandscape || last(ipad) != driver.RotationUpsideDown {

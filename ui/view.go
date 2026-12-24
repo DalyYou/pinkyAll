@@ -182,32 +182,39 @@ func (a *app) sidebarPhones(c *mg.Context) {
 				mg.Text(c, locales.SidebarAllPhones()).FontSize(fsBody)
 			})
 		}
-		for _, d := range a.devices {
-			d := d
-			on := phones && a.sel == d.Info.ID
-			// A phone joining or leaving the list grows in or closes up.
-			row := phoneRow(c.Key(d.Info.ID), on).Transition(listRow())
-			if row.Clicked() {
-				a.selectPhone(d.Info.ID)
-			}
-			if on {
-				reveal(row, d.Info.ID)
-			}
-			row.ContextMenu(func(m *mg.Menu) { a.phoneMenu(m, d) })
-			row.MinHeight(44).Label(locales.SidebarPhoneRow(d.Info.Name, sidebarLine(d))).Children(func() {
-				statusDot(c, d)
-				mg.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
-					name := mg.Text(c, d.Info.Name).FontSize(fsBody).FontWeight(fwMedium).SingleLine()
-					if d.Status == gateway.DeviceOffline {
-						name.TextColor(p.ink2)
+		for _, g := range deviceGroups(a.devices) {
+			g := g
+			mg.Column(c.Key("group-" + g.name)).Gap(2).Children(func() {
+				mg.Text(c, g.title).FontSize(fsCaption).FontWeight(fwSemibold).TextColor(p.ink3).
+					Padding(sp1, rowInset, 2, rowInset)
+				for _, d := range g.devs {
+					d := d
+					on := phones && a.sel == d.Info.ID
+					// A phone joining or leaving the list grows in or closes up.
+					row := phoneRow(c.Key(d.Info.ID), on).Transition(listRow())
+					if row.Clicked() {
+						a.selectPhone(d.Info.ID)
 					}
-					// No empty second line: it would lift the name off the
-					// dot beside it.
-					if line := sidebarLine(d); line != "" {
-						textSwap(mg.Text(c, line).FontSize(fsCaption).TextColor(p.ink2).SingleLine())
+					if on {
+						reveal(row, d.Info.ID)
 					}
-				})
-				a.webMirrorBadge(c, d.Info.ID)
+					row.ContextMenu(func(m *mg.Menu) { a.phoneMenu(m, d) })
+					row.MinHeight(44).Label(locales.SidebarPhoneRow(d.Info.Name, sidebarLine(d))).Children(func() {
+						statusDot(c, d)
+						mg.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
+							name := mg.Text(c, d.Info.Name).FontSize(fsBody).FontWeight(fwMedium).SingleLine()
+							if d.Status == gateway.DeviceOffline {
+								name.TextColor(p.ink2)
+							}
+							// No empty second line: it would lift the name off the
+							// dot beside it.
+							if line := sidebarLine(d); line != "" {
+								textSwap(mg.Text(c, line).FontSize(fsCaption).TextColor(p.ink2).SingleLine())
+							}
+						})
+						a.webMirrorBadge(c, d.Info.ID)
+					})
+				}
 			})
 		}
 	})

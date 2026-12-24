@@ -119,7 +119,7 @@ func TestChineseScreenshots(t *testing.T) {
 	main(ta, "phone-note", pixel(ta))
 	shoot(ta, "panel-one", ta.panelView, pw, ph(ta), nil)
 
-	// Three phones, and All phones.
+	// Three phones, and All devices.
 	ta = newTestAppTimeout(t, fakeapi.ThreePhones, 10*time.Minute)
 	ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
 	main(ta, "phone-three", pixel(ta))
@@ -182,7 +182,7 @@ func TestChineseScreenshots(t *testing.T) {
 	ta.waitFor(t, "the task", func() bool { return ta.anyRunning() && len(ta.tasks[0].Steps) >= 2 })
 	main(ta, "background", func() { still(ta, "agent:pixel-9", "pixel-9", drawn, true) })
 
-	// Add phone: the choice, Android, pairing.
+	// Add device: the choice, Android, pairing.
 	ta = newTestAppWith(t, fakeapi.Options{Scenario: fakeapi.NoPhones, Speed: 1, PairDelay: -1})
 	ta.sync()
 	ta.page = pageAddPhone

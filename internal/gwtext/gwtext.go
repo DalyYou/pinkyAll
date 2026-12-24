@@ -29,9 +29,9 @@ func re(s string) *regexp.Regexp { return regexp.MustCompile(s) }
 
 // An action as describe words it, in the past tense.
 var (
-	reTapLabel   = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped) “(.*)”$`)
-	reTapAt      = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped) at (-?\d+),(-?\d+)$`)
-	reTapBare    = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped)$`)
+	reTapLabel   = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped|Right-clicked) “(.*)”$`)
+	reTapAt      = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped|Right-clicked) at (-?\d+),(-?\d+)$`)
+	reTapBare    = re(`^(Tapped|Long-pressed|Double-tapped|Triple-tapped|Right-clicked)$`)
 	reTyped      = re(`^Typed “(.*?)”(?: into “(.*)”)?( and submitted)?$`)
 	reSwipeIn    = re(`^Swiped (\S+) in “(.*)”$`)
 	reSwipeFrom  = re(`^Swiped from (-?\d+),(-?\d+) to (-?\d+),(-?\d+)$`)
@@ -264,6 +264,8 @@ func tapVerb(s string) string {
 		return "doubletap"
 	case "Triple-tapped":
 		return "tripletap"
+	case "Right-clicked":
+		return "rightclick"
 	}
 	return "tap"
 }
@@ -287,6 +289,14 @@ func (a action) done() string {
 			return locales.GwDidTripleTapAt(a.x, a.y)
 		}
 		return locales.GwDidTripleTapBare()
+	case "rightclick":
+		switch {
+		case a.into:
+			return locales.GwDidRightClick(a.label)
+		case a.placed:
+			return locales.GwDidRightClickAt(a.x, a.y)
+		}
+		return locales.GwDidRightClickBare()
 	case "tap", "longpress":
 		long := a.verb == "longpress"
 		switch {
@@ -377,6 +387,14 @@ func (a action) ask() string {
 			return locales.GwDoTripleTapAt(a.x, a.y)
 		}
 		return locales.GwDoTripleTapBare()
+	case "rightclick":
+		switch {
+		case a.into:
+			return locales.GwDoRightClick(a.label)
+		case a.placed:
+			return locales.GwDoRightClickAt(a.x, a.y)
+		}
+		return locales.GwDoRightClickBare()
 	case "tap", "longpress":
 		long := a.verb == "longpress"
 		switch {
@@ -833,7 +851,7 @@ var (
 	reLinkTitle   = re(`^Open “(.*)” in (.+)\?$`)
 	reOpenTitle   = re(`^Open (.+)\?$`)
 	reChangeTitle = re(`^Change “(.*)”\?$`)
-	reTapTitle    = re(`^(Tap|Long-press|Double-tap|Triple-tap|Type into|Swipe|Drag) “(.*)”\?$`)
+	reTapTitle    = re(`^(Tap|Long-press|Double-tap|Triple-tap|Right-click|Type into|Swipe|Drag) “(.*)”\?$`)
 	rePressTitle  = re(`^Press (\S+) in “(.*)”\?$`)
 	reAgentTitle  = re(`^Let (.+) use your phones\?$`)
 	reAskedTitle  = re(`^((?:Copy|Install|Update|Uninstall|Stop) .+|Read the logs of .+|Read the network traffic of .+|Read the request and response bodies in the network traffic of .+)\?$`)
@@ -867,6 +885,8 @@ func approvalText(s string) string {
 			return locales.GwAskDoubleTap(m[2])
 		case "Triple-tap":
 			return locales.GwAskTripleTap(m[2])
+		case "Right-click":
+			return locales.GwAskRightClick(m[2])
 		case "Type into":
 			return locales.GwAskTypeInto(m[2])
 		case "Drag":
@@ -918,7 +938,7 @@ func approvalText(s string) string {
 // itself ("Tap at 540,1200?", internal/gateway's question), each with
 // describe's past tense, which parseAction reads.
 var askedVerbs = map[string]string{
-	"Tap": "Tapped", "Long-press": "Long-pressed", "Double-tap": "Double-tapped", "Triple-tap": "Triple-tapped",
+	"Tap": "Tapped", "Long-press": "Long-pressed", "Double-tap": "Double-tapped", "Triple-tap": "Triple-tapped", "Right-click": "Right-clicked",
 	"Type": "Typed", "Swipe": "Swiped",
 	"Zoom": "Zoomed", "Turn": "Turned", "Drag": "Dragged", "Press": "Pressed",
 }

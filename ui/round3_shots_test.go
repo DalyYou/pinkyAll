@@ -142,7 +142,7 @@ func TestRound3Screenshots(t *testing.T) {
 	ta.pin.saved["pixel-9"] = true
 	shoot(ta, "unlock-touch-id", func() { still(ta, "pixel-9", "pixel-9", pixelShot, false) })
 
-	// Settings › Phones with a saved PIN and the background switch.
+	// Settings › Devices with a saved PIN and the background switch.
 	ta.page, ta.set.sec = pageSettings, secPhones
 	shoot(ta, "settings-phones", nil)
 

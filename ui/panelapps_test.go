@@ -28,7 +28,7 @@ func TestPanelAppsPickerKeepsButtons(t *testing.T) {
 	ga.waitFor(t, "the list of apps", func() bool {
 		panel.SetSize(ga.panelSize()) // as fitPanel sizes the window
 		panel.Frame()
-		return !hasText(panel, "Looking for the apps on your phones…")
+		return !hasText(panel, "Looking for the apps on your devices…")
 	})
 	panel.SetSize(ga.panelSize())
 	panel.Frame()

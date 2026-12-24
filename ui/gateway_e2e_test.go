@@ -199,7 +199,7 @@ func TestGatewayLunch(t *testing.T) {
 	// above the person's control.
 	ga.waitFor(t, "the agent to wait for the person", func() bool { _, ok := ga.handoffFor(pixel); return ok })
 	tt.Frame()
-	for _, want := range []string{"You're in control.", "Claude Code is paused.", "Hand back", "You're in control. Click Done to hand the phone back to Claude Code."} {
+	for _, want := range []string{"You're in control.", "Claude Code is paused.", "Hand back", "You're in control. Click Done to hand the device back to Claude Code."} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -451,7 +451,7 @@ func TestGatewayAgentAppsPicker(t *testing.T) {
 	}
 	ga.agents.find[n.ID] = "zzz"
 	frames()
-	if !hasText(tt, "No app on your phones matches.") {
+	if !hasText(tt, "No app on your devices matches.") {
 		t.Fatalf("nothing matches: %q", tt.Texts())
 	}
 	ga.agents.find[n.ID] = ""
@@ -486,7 +486,7 @@ func TestGatewayAgentAppsWait(t *testing.T) {
 	ga.agents.choice[n.ID] = string(gateway.ScopeApps) // as the menu sets it
 	frames()
 	// The field for typed names and the list both go by the name Apps.
-	const wait, noPhone = "Looking for the apps on your phones…", "Connect a phone to pick from its apps"
+	const wait, noPhone = "Looking for the apps on your devices…", "Connect a device to pick from its apps"
 	named := func() bool { return slices.Contains(tt.Texts(), "Apps") }
 	if named() || !hasText(tt, wait) {
 		t.Fatalf("while the apps are read: %q", tt.Texts())
@@ -616,7 +616,7 @@ func TestSettingsAgentAppsPicker(t *testing.T) {
 	// No phone lists its apps: the names are typed.
 	ga.apps.list = nil
 	change()
-	if hasText(tt, "apps chosen") || !hasText(tt, "Connect a phone to pick from its apps") {
+	if hasText(tt, "apps chosen") || !hasText(tt, "Connect a device to pick from its apps") {
 		t.Fatalf("no phone lists apps: %q", tt.Texts())
 	}
 	ga.agents.apps["Codex"] = "Tally"
@@ -634,7 +634,7 @@ func TestGatewayHandoff(t *testing.T) {
 		return ok
 	})
 	tt := mg.NewTester(ga.view, 1280, 820)
-	for _, want := range []string{"Sign in to Dinely, please", "Do it on the phone and click Done, or take over to do it here.", "Done", "Take over", "Decline", "Add a note"} {
+	for _, want := range []string{"Sign in to Dinely, please", "Do it on the device and click Done, or take over to do it here.", "Done", "Take over", "Decline", "Add a note"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -691,7 +691,7 @@ func TestGatewayLockedHandoff(t *testing.T) {
 	// The demo iPhone can be unlocked from the computer (driver.Unlocker),
 	// but no PIN is saved: the card offers to save one.
 	for _, want := range []string{"Unlock the phone, please",
-		"The phone is locked. Save the phone's PIN to unlock it from this computer, or unlock it on the phone, then click Done.",
+		"The device is locked. Save the phone's PIN to unlock it from this computer, or unlock it on the phone, then click Done.",
 		"Save PIN…", "Decline", "Done"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
@@ -743,7 +743,7 @@ func TestGatewayInControlWithoutTask(t *testing.T) {
 	ga.waitFor(t, "control", func() bool { return ga.device(pixel).Status == gateway.DeviceInControl })
 	ga.selectPhone(pixel)
 	tt := mg.NewTester(ga.view, 1280, 820)
-	if !hasText(tt, "Hand back to let agents use this phone again.") || hasText(tt, "is paused") {
+	if !hasText(tt, "Hand back to let agents use this device again.") || hasText(tt, "is paused") {
 		t.Errorf("banner reads %q", tt.Texts())
 	}
 	if err := tt.Click("Hand back"); err != nil {
@@ -754,7 +754,7 @@ func TestGatewayInControlWithoutTask(t *testing.T) {
 
 // TestGatewayInControlAfterTheAgentLeft: the person took over during a
 // task and the agent ended it. The phone stays theirs, "You're in control"
-// with no task, and both its page and All phones offer Hand back.
+// with no task, and both its page and All devices offer Hand back.
 func TestGatewayInControlAfterTheAgentLeft(t *testing.T) {
 	ga := newGatewayApp(t, true)
 	ga.waitFor(t, "the phones", func() bool { return ga.device(pixel).Status == gateway.DeviceIdle })
@@ -780,13 +780,13 @@ func TestGatewayInControlAfterTheAgentLeft(t *testing.T) {
 	}
 
 	tt := mg.NewTester(ga.view, 1280, 820)
-	if !hasText(tt, "You're in control.") || !hasText(tt, "Hand back to let agents use this phone again.") || hasText(tt, "is paused") {
+	if !hasText(tt, "You're in control.") || !hasText(tt, "Hand back to let agents use this device again.") || hasText(tt, "is paused") {
 		t.Errorf("banner reads %q", tt.Texts())
 	}
 	ga.sel = allPhones
 	tt.Frame()
 	if !hasText(tt, "You're in control") || !hasText(tt, "Hand back") {
-		t.Errorf("All phones: %q", tt.Texts())
+		t.Errorf("All devices: %q", tt.Texts())
 	}
 	ga.selectPhone(pixel)
 	tt.Frame()
@@ -994,7 +994,7 @@ func TestMirrorRetryKeepsError(t *testing.T) {
 		m := ga.mirrors[pixel]
 		return m != nil && m.state == "failed" && !m.opening
 	})
-	if !hasText(tt, "This phone has no live picture.") {
+	if !hasText(tt, "This device has no live picture.") {
 		t.Fatalf("no reason shown: %q", tt.Texts())
 	}
 	m := ga.mirrors[pixel]
@@ -1009,7 +1009,7 @@ func TestMirrorRetryKeepsError(t *testing.T) {
 	tt.Frame()
 	ga.waitFor(t, "the second failure", func() bool { return !m.opening })
 	tt.Frame()
-	if !hasText(tt, "This phone has no live picture.") || hasText(tt, "Connecting…") {
+	if !hasText(tt, "This device has no live picture.") || hasText(tt, "Connecting…") {
 		t.Errorf("after trying again: %q", tt.Texts())
 	}
 }
@@ -1051,7 +1051,7 @@ func TestGatewayRound3(t *testing.T) {
 	ga.page, ga.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, "Work in the background") || !hasText(tt, "Unlock from this computer") {
-		t.Errorf("Settings › Phones lacks controls the phones have: %q", tt.Texts())
+		t.Errorf("Settings › Devices lacks controls the phones have: %q", tt.Texts())
 	}
 
 	ga.page = pageActivity

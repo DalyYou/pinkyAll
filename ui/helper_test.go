@@ -738,7 +738,7 @@ func TestIPhoneHelperReminderGivesWay(t *testing.T) {
 }
 
 // TestIPhoneHelperRanOut: once the helper's signature ran out, the iPhone
-// needs setup, and its page, its checkup and Add phone say why in words,
+// needs setup, and its page, its checkup and Add device say why in words,
 // with how to install it again, not the driver's English or the steps of
 // preparing it.
 func TestIPhoneHelperRanOut(t *testing.T) {
@@ -784,10 +784,10 @@ func TestIPhoneHelperRanOut(t *testing.T) {
 	tt.Frame()
 	tt.Frame()
 	if !hasText(tt, ranOut) || hasText(tt, locales.AddPhoneIPhoneRetrying()) || !hasText(tt, locales.CheckHelperHow()) {
-		t.Errorf("Add phone › iPhone: %q", tt.Texts())
+		t.Errorf("Add device › iPhone: %q", tt.Texts())
 	}
 
-	// Chosen in Settings › Phones without the helper installed.
+	// Chosen in Settings › Devices without the helper installed.
 	ta.page = pagePhones
 	ta.api.SetIPhone(id, driver.Info{State: driver.StateNeedsSetup, Setup: driver.SetupInstallHelper, Detail: "Pinky is not installed on this iPhone."})
 	ta.sync()

@@ -87,6 +87,7 @@ type mirror struct {
 	wheel     *wheelGlide  // a mouse wheel's notches gliding the finger (mirrorwheel.go)
 	wheelSent [2]float64   // how far the finger has moved along wheel
 	wheelTick bool         // wheel's finger is gliding, a tick to come
+	winScrollY float64     // accumulated wheel notches for a desktop wheel gesture
 	pinch     *mirrorPinch // two fingers are down (mirrorpinch.go)
 	compose   string       // an input method's composition
 
@@ -1019,6 +1020,18 @@ func (a *app) mirrorInput(m *mirror, d gateway.DeviceView, ev mg.InputEvent) boo
 		}
 		a.call(id, locales.MirrorCallKey(name), func() error { return a.api.Key(id, k) })
 	}
+	// Desktop mirrors (Windows PC) inject a real mouse button click at the
+	// pointer; phones keep the "right click is Back, middle click is Home"
+	// convention.
+	mouseClick := func(button driver.MouseButton) bool {
+		mc, ok := a.api.(mouseClicker)
+		if !ok || d.Info.Platform != driver.Windows {
+			return false
+		}
+		pt := m.toPicture(toDevice(ev.X, ev.Y))
+		a.call(id, locales.MirrorCallTouch(), func() error { return mc.MouseClick(id, button, pt) })
+		return true
+	}
 	liftScroll := func() {
 		if m.scrolling {
 			m.scrolling = false
@@ -1039,9 +1052,13 @@ func (a *app) mirrorInput(m *mirror, d gateway.DeviceView, ev mg.InputEvent) boo
 			m.down = true
 			touch(driver.TouchDown, toDevice(ev.X, ev.Y))
 		case 1:
-			key(driver.KeyBack) // right click is Back
+			if !mouseClick(driver.MouseRight) {
+				key(driver.KeyBack) // right click is Back on phones
+			}
 		case 2:
-			key(driver.KeyHome) // middle click is Home
+			if !mouseClick(driver.MouseMiddle) {
+				key(driver.KeyHome) // middle click is Home on phones
+			}
 		}
 		return true
 	case mg.InputPointerMove:
@@ -1071,6 +1088,32 @@ func (a *app) mirrorInput(m *mirror, d gateway.DeviceView, ev mg.InputEvent) boo
 		}
 		return true
 	case mg.InputScroll:
+		if d.Info.Platform == driver.Windows {
+			if ms, ok := a.api.(mouseScroller); ok {
+				// A Windows desktop scrolls with the wheel, not a finger:
+				// TouchUp on this driver is a left click and would hit
+				// whatever button or taskbar tile is under the pointer.
+				m.winScrollY += wheelNotches(ev.DY, runtime.GOOS)
+				steps := int(math.Trunc(math.Abs(m.winScrollY)))
+				if steps > 0 {
+					sign := 1
+					if m.winScrollY < 0 {
+						sign = -1
+					}
+					m.winScrollY -= float64(sign * steps)
+					if steps > 5 {
+						steps = 5
+					}
+					pt := m.toPicture(toDevice(ev.X, ev.Y))
+					for i := 0; i < steps; i++ {
+						a.call(id, locales.MirrorCallTouch(), func() error {
+							return ms.MouseScroll(id, pt, 0, sign*99)
+						})
+					}
+				}
+				return true
+			}
+		}
 		if m.pinch == nil {
 			a.mirrorScroll(m, id, ev, toDevice, touch)
 		}

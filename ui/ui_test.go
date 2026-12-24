@@ -215,16 +215,16 @@ func TestThreePhonesAndAllPhones(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)
 	ta.sync()
 	tt := mg.NewTester(ta.view, 1280, 820)
-	for _, want := range []string{"All phones", "Pixel 9", "iPhone 17", "Galaxy S25", "Offline"} {
+	for _, want := range []string{"All devices", "Pixel 9", "iPhone 17", "Galaxy S25", "Offline"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in the sidebar: %q", want, tt.Texts())
 		}
 	}
-	if err := tt.Click("All phones"); err != nil {
+	if err := tt.Click("All devices"); err != nil {
 		t.Fatal(err)
 	}
 	if !hasText(tt, "2 connected · 1 offline") {
-		t.Errorf("All phones header: %q", tt.Texts())
+		t.Errorf("All devices header: %q", tt.Texts())
 	}
 	if err := tt.Click("Show Galaxy S25"); err != nil {
 		t.Fatal(err)
@@ -232,11 +232,11 @@ func TestThreePhonesAndAllPhones(t *testing.T) {
 	if !hasText(tt, "Galaxy S25 is offline") || !hasText(tt, "Last seen 2 days ago.") {
 		t.Errorf("offline phone: %q", tt.Texts())
 	}
-	// Back to one phone: All phones goes away.
+	// Back to one phone: All devices goes away.
 	ta.api.Play(fakeapi.OnePhone)
 	ta.sync()
 	tt.Frame()
-	if hasText(tt, "All phones") || ta.sel != "pixel-9" {
+	if hasText(tt, "All devices") || ta.sel != "pixel-9" {
 		t.Errorf("one phone: selection %q, texts %q", ta.sel, tt.Texts())
 	}
 }
@@ -274,11 +274,11 @@ func TestPagesRender(t *testing.T) {
 	if !ta.settings.DeveloperMode {
 		t.Fatal("Developer mode did not turn on")
 	}
-	if err := tt.Click("Add phone"); err != nil {
+	if err := tt.Click("Add device"); err != nil {
 		t.Fatal(err)
 	}
-	if !hasText(tt, "Which phone?") {
-		t.Errorf("Add phone: %q", tt.Texts())
+	if !hasText(tt, "Which device?") {
+		t.Errorf("Add device: %q", tt.Texts())
 	}
 	if err := tt.Click("Android"); err != nil {
 		t.Fatal(err)
@@ -287,7 +287,7 @@ func TestPagesRender(t *testing.T) {
 	ta.waitFor(t, "the new phone", func() bool { return len(ta.devices) == 4 })
 	tt.Frame()
 	if !hasText(tt, "Found Pixel 8a. Unlock it and tap Allow on the phone.") {
-		t.Errorf("Add phone after plugging in: %q", tt.Texts())
+		t.Errorf("Add device after plugging in: %q", tt.Texts())
 	}
 	ta.api.FinishSetup()
 	ta.waitFor(t, "the new phone online", func() bool { tt.Frame(); return ta.devices[3].Info.State == driver.StateOnline })
@@ -298,7 +298,7 @@ func TestPagesRender(t *testing.T) {
 	})
 	tt.Frame()
 	if !hasText(tt, "Everything works.") || hasText(tt, "Unlock it and tap Allow") {
-		t.Errorf("Add phone after the phone came online: %q", tt.Texts())
+		t.Errorf("Add device after the phone came online: %q", tt.Texts())
 	}
 }
 
@@ -353,7 +353,7 @@ func TestFlyout(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)
 	ta.waitFor(t, "an approval", func() bool { _, ok := ta.approval(); return ok })
 	tt := mg.NewTester(ta.flyoutView, 320, ta.flyoutHeight())
-	for _, want := range []string{"Needs you", "Pay $12.80", "Review", "Phones", "Galaxy S25", "Open Pinky", "Stop all"} {
+	for _, want := range []string{"Needs you", "Pay $12.80", "Review", "Devices", "Galaxy S25", "Open Pinky", "Stop all"} {
 		if !hasText(tt, want) {
 			t.Errorf("flyout lacks %q: %q", want, tt.Texts())
 		}

@@ -136,7 +136,7 @@ func TestPhonesThatNeedSetup(t *testing.T) {
 			locales.PhoneCheckupFix(), locales.PhoneSetUpIPhone()},
 			[]string{locales.PhoneOffline(iphone.Name), locales.PhoneReconnect(), iphone.Detail})
 
-		// All phones: both tiles say it, and neither counts as offline.
+		// All devices: both tiles say it, and neither counts as offline.
 		ga.sel = allPhones
 		tt.Frame()
 		tiles := 0
@@ -146,7 +146,7 @@ func TestPhonesThatNeedSetup(t *testing.T) {
 			}
 		}
 		if tiles < 4 || !hasText(tt, locales.PhoneConnected(2)) || hasText(tt, locales.PhoneOfflineCount(1)) {
-			t.Errorf("%s: All phones shows %d × %q: %q", lang, tiles, status, tt.Texts())
+			t.Errorf("%s: All devices shows %d × %q: %q", lang, tiles, status, tt.Texts())
 		}
 
 		// The menu bar flyout: a click on a phone shows its page.
@@ -177,7 +177,7 @@ func TestPhonesThatNeedSetup(t *testing.T) {
 	}
 	ga.chk.showing = ""
 
-	// Show the steps: Add phone › iPhone follows the iPhone.
+	// Show the steps: Add device › iPhone follows the iPhone.
 	ga.selectPhone(iphone.ID)
 	tt.Frame()
 	if err := tt.Click(locales.PhoneSetUpIPhone()); err != nil || ga.page != pageAddPhone || ga.add.focus != iphone.ID {
@@ -260,15 +260,15 @@ func TestIPhonePasscodeStep(t *testing.T) {
 		tt.Frame()
 		tt.Frame()
 		if !hasText(tt, want) || hasText(tt, locales.AddPhoneIPhoneStuck()) || hasText(tt, locales.AddPhoneIPhoneRetrying()) {
-			t.Errorf("%s: Add phone › iPhone: %q", lang, tt.Texts())
+			t.Errorf("%s: Add device › iPhone: %q", lang, tt.Texts())
 		}
-		english("Add phone")
+		english("Add device")
 	}
 }
 
 // TestIPhoneMediaInUseStep: while iOS will not mirror an iPhone because an
 // app on it uses the camera or microphone, the phone's page, its sidebar
-// row, the checkup and Add phone › iPhone say why and what to do, in the
+// row, the checkup and Add device › iPhone say why and what to do, in the
 // person's language, and that Pinky connects by itself: no step to set up,
 // nothing to fix in Pinky.
 func TestIPhoneMediaInUseStep(t *testing.T) {
@@ -325,9 +325,9 @@ func TestIPhoneMediaInUseStep(t *testing.T) {
 		tt.Frame()
 		if !hasText(tt, title) || !hasText(tt, text) || !hasText(tt, note) ||
 			hasText(tt, locales.AddPhoneIPhoneStuck()) || hasText(tt, locales.AddPhoneIPhoneRetrying()) {
-			t.Errorf("%s: Add phone › iPhone: %q", lang, tt.Texts())
+			t.Errorf("%s: Add device › iPhone: %q", lang, tt.Texts())
 		}
-		english("Add phone")
+		english("Add device")
 	}
 }
 
@@ -399,16 +399,16 @@ func TestAgentWaitsForSetupStep(t *testing.T) {
 }
 
 // TestIPhoneConnectionStep: an iPhone below iOS 27 set to connect through
-// CoreDevice says, in the person's language, that it needs another
-// connection, on its page, in its checkup and in Add phone, each with a
-// way to Settings › Phones, where the connection is chosen; not the
-// driver's English, the steps of Add phone, or a step Pinky retries.
+// CorePhone says, in the person's language, that it needs another
+// connection, on its page, in its checkup and in Add device, each with a
+// way to Settings › Devices, where the connection is chosen; not the
+// driver's English, the steps of Add device, or a step Pinky retries.
 func TestIPhoneConnectionStep(t *testing.T) {
 	ta := newTestAppWith(t, fakeapi.Options{Scenario: fakeapi.OnePhone, Speed: 50, HoldSetup: true})
 	ta.api.ConnectIPhone()
 	ta.waitFor(t, "the iPhone", func() bool { return len(ta.devices) > 1 })
 	id := ta.iphoneView(t).Info.ID
-	const detail = "Connecting without the helper needs iOS 27 or later; this iPhone runs iOS 18.6. Choose Automatic or WebDriverAgent in Settings > Phones."
+	const detail = "Connecting without the helper needs iOS 27 or later; this iPhone runs iOS 18.6. Choose Automatic or WebDriverAgent in Settings > Devices."
 	ta.api.SetIPhone(id, driver.Info{State: driver.StateNeedsSetup, Setup: driver.SetupConnection, Detail: detail, OSVersion: "18.6"})
 	ta.sync()
 	for _, lang := range testLanguages() {
@@ -447,8 +447,8 @@ func TestIPhoneConnectionStep(t *testing.T) {
 		ta.add.step, ta.add.focus = "iphone", id
 		tt.Frame()
 		tt.Frame()
-		check("Add phone › iPhone", hasText(tt, want) && !hasText(tt, locales.AddPhoneIPhoneStuck()) && !hasText(tt, locales.AddPhoneIPhoneRetrying()))
-		toSettings("Add phone › iPhone")
+		check("Add device › iPhone", hasText(tt, want) && !hasText(tt, locales.AddPhoneIPhoneStuck()) && !hasText(tt, locales.AddPhoneIPhoneRetrying()))
+		toSettings("Add device › iPhone")
 	}
 }
 

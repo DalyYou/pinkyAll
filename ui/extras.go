@@ -17,6 +17,7 @@ import (
 	"github.com/DIYgod/pinky/cmd/pinky/locales"
 	"github.com/DIYgod/pinky/internal/driver"
 	"github.com/DIYgod/pinky/internal/gateway"
+	"github.com/DIYgod/pinky/internal/screen"
 )
 
 // Methods the gateway has beyond gateway.API. The client checks for them
@@ -78,6 +79,16 @@ type (
 	// find on the network, at the address it shows.
 	wifiConnector interface {
 		ConnectWiFi(ctx context.Context, addr string) (driver.Info, error)
+	}
+	// wdaConnector adds an iPhone reached through a WebDriverAgent HTTP
+	// server on another machine.
+	wdaConnector interface {
+		ConnectWDA(ctx context.Context, base, mjpeg string) (driver.Info, error)
+	}
+	// winRemoteConnector adds a remote Windows PC reached through the
+	// windows_remote TCP command server and its MJPEG screen stream.
+	winRemoteConnector interface {
+		ConnectWin(ctx context.Context, control, token, mjpeg, signal, signalToken string) (driver.Info, error)
 	}
 	companionInstaller interface {
 		CompanionState(ctx context.Context, deviceID string) (driver.CompanionState, error)
@@ -142,6 +153,22 @@ type (
 	// client plays the others' files with recording.Open.
 	recordingPlayer interface {
 		OpenRecording(ctx context.Context, rec gateway.RecordingView, from time.Duration) (driver.Stream, error)
+	}
+	// streamResolutionSetter changes the encoded resolution of a device's
+	// live video, for the Resolution row of ⋯ under a remote PC's mirror.
+	streamResolutionSetter interface {
+		SetStreamResolution(deviceID, preset string) error
+		StreamResolution(deviceID string) string
+	}
+	// mouseClicker injects a desktop mouse button click on the mirror, e.g.
+	// right-click to open a context menu on a remote Windows PC.
+	mouseClicker interface {
+		MouseClick(deviceID string, button driver.MouseButton, p screen.Point) error
+	}
+	// mouseScroller injects a wheel gesture on the mirror of a desktop device,
+	// e.g. scrolling a remote Windows PC with the mouse wheel.
+	mouseScroller interface {
+		MouseScroll(deviceID string, p screen.Point, dx, dy int) error
 	}
 )
 

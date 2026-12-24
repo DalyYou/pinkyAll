@@ -15,7 +15,7 @@ import (
 // watching Devices for one it did not know when the step began; over
 // Wi-Fi the gateway's pairing says which phone paired.
 type addState struct {
-	step     string // "choose", "android", "qr", "address", "tailnet", "iphone", "virtual"
+	step     string // "choose", "android", "qr", "address", "tailnet", "iphone", "wda", "windows", "virtual"
 	known    map[string]bool
 	old      bool   // the older-iPhone path
 	oldPick  string // "helper" or "mirror"
@@ -83,6 +83,10 @@ func (a *app) addPhonePage(c *mg.Context) {
 						switch s.step {
 						case "qr", "address", "tailnet":
 							s.step = "android"
+						case "wda":
+							s.step = "iphone"
+						case "windows":
+							s.step = "choose"
 						default:
 							s.step, s.old, s.oldPick, s.since = "choose", false, "", time.Time{}
 						}
@@ -107,6 +111,10 @@ func (a *app) addPhonePage(c *mg.Context) {
 					a.addTailnet(c)
 				case "iphone":
 					a.addIPhone(c)
+				case "wda":
+					a.addWDA(c)
+				case "windows":
+					a.addWindows(c)
 				case "virtual":
 					a.addVirtual(c)
 				default:
@@ -156,6 +164,18 @@ func (a *app) addChoose(c *mg.Context) {
 		choice(icAndroid, "Android", locales.AddPhoneChooseAndroid(), "android")
 		choice(icIphone, "iPhone / iPad", locales.AddPhoneChooseIPhone(), "iphone")
 	})
+	// An iPhone with WebDriverAgent already running on another computer is
+	// added by its two URLs, without a cable or usbmuxd here.
+	if linkButton(c, locales.AddWDAEntry()).Clicked() {
+		s.step = "wda"
+		s.snapshot(a)
+	}
+	// A Windows PC running the windows_remote command and screen agents is
+	// added by its control address, token and MJPEG screen address.
+	if linkButton(c, locales.AddWindowsEntry()).Clicked() {
+		s.step = "windows"
+		s.snapshot(a)
+	}
 	if a.launcher() == nil {
 		return
 	}

@@ -70,6 +70,87 @@ func (g *Gateway) ConnectWiFi(ctx context.Context, addr string) (driver.Info, er
 	return driver.Info{}, ErrNoPairing
 }
 
+// ConnectWDA adds an iOS device reached by a WebDriverAgent HTTP server on
+// another machine, at base, with its MJPEG screen at mjpeg. The provider
+// keeps the two URLs; the gateway lists and opens the device as it does any
+// other. It is not on the API the agents use: only a client in this process
+// can add a phone.
+func (g *Gateway) ConnectWDA(ctx context.Context, base, mjpeg string) (driver.Info, error) {
+	for _, p := range g.opt.Providers {
+		if wc, ok := p.(driver.WDAConnector); ok {
+			info, err := wc.ConnectWDA(ctx, base, mjpeg)
+			if err == nil {
+				g.unremove(info.ID)
+				g.discover(ctx)
+			}
+			g.logPairing(ctx, "connect-wda", err)
+			return info, err
+		}
+	}
+	return driver.Info{}, ErrNoPairing
+}
+
+// ConnectWin adds a Windows PC reached through a TCP winapp command server
+// at control (host:port) with token, an MJPEG screen at mjpeg, and optionally
+// a signaling server at signal (with signalToken) for WebRTC mirroring and
+// DataChannel input. It is not on the API the agents use: only a client in
+// this process can add a PC.
+func (g *Gateway) ConnectWin(ctx context.Context, control, token, mjpeg, signal, signalToken string) (driver.Info, error) {
+	for _, p := range g.opt.Providers {
+		if wc, ok := p.(driver.WinRemoteConnector); ok {
+			info, err := wc.ConnectWin(ctx, control, token, mjpeg, signal, signalToken)
+			if err == nil {
+				g.unremove(info.ID)
+				g.discover(ctx)
+			}
+			g.logPairing(ctx, "connect-win", err)
+			return info, err
+		}
+	}
+	return driver.Info{}, ErrNoPairing
+}
+
+// SetStreamResolution changes the encoded resolution of a device's live screen
+// stream, e.g. a remote Windows PC's WebRTC screen track. preset must be one
+// of driver.StreamResolutionPresets. It is a display preference, not an agent
+// action: an agent's task keeps running, and the device remembers the choice.
+func (g *Gateway) SetStreamResolution(deviceID, preset string) error {
+	if !driver.ValidStreamResolutionPreset(preset) {
+		return fmt.Errorf("unknown stream resolution %q", preset)
+	}
+	d, err := g.device(deviceID)
+	if err != nil {
+		return err
+	}
+	dev := g.driverOf(d)
+	if dev == nil {
+		return driver.ErrOffline
+	}
+	sr, ok := dev.(driver.StreamResolutionSetter)
+	if !ok {
+		return fmt.Errorf("%s: %w", d.name(), driver.ErrUnsupported)
+	}
+	return sr.SetStreamResolution(context.Background(), preset)
+}
+
+// StreamResolution reports the stream resolution preset the person last chose
+// for a device, or "" when the device has no such control.
+func (g *Gateway) StreamResolution(deviceID string) string {
+	d, err := g.device(deviceID)
+	if err != nil {
+		return ""
+	}
+	dev := g.driverOf(d)
+	if dev == nil {
+		return ""
+	}
+	sr, ok := dev.(driver.StreamResolutionSetter)
+	if !ok {
+		return ""
+	}
+	return sr.StreamResolution()
+}
+
 // discoverOnPair looks for devices as soon as a pairing finishes, rather
 // than at the next discovery tick, and lets a phone the person removed
 // back on the list.

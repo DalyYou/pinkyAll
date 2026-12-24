@@ -342,7 +342,14 @@ func (s *wdaStart) stop() {
 }
 
 func OpenWDAURL(ctx context.Context, base, mjpeg string) (*WDADevice, error) {
-	return openWDA(ctx, driver.Info{ID: base, Platform: driver.IOS, Name: "WebDriverAgent", Connection: "usb", State: driver.StateOnline}, newWDAURL(base, mjpeg), goios.DeviceEntry{}, nil, nil)
+	return OpenWDAURLInfo(ctx, driver.Info{ID: base, Platform: driver.IOS, Name: "WebDriverAgent", Connection: "usb", State: driver.StateOnline}, base, mjpeg)
+}
+
+// OpenWDAURLInfo opens a WDA server at a URL with the Info the caller wants
+// the device to carry, so a remote one can say Connection:"remote" and have
+// its own name. openWDA sets the Backend; the rest is left as given.
+func OpenWDAURLInfo(ctx context.Context, info driver.Info, base, mjpeg string) (*WDADevice, error) {
+	return openWDA(ctx, info, newWDAURL(base, mjpeg), goios.DeviceEntry{}, nil, nil)
 }
 
 // Info implements driver.Device.

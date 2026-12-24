@@ -118,7 +118,11 @@ func (a *app) phoneCenter(c *mg.Context, d gateway.DeviceView) {
 	if d.Status == gateway.DeviceOffline || d.Info.State == driver.StateOffline {
 		mg.Column(c).AlignItems(mg.Center).Gap(sp2).Children(func() {
 			ic := offlineIcon(d)
-			mg.Box(c).Size(200, 420).Radius(32).Border(2, p.line2).Background(p.bg2).Center().Children(func() {
+			w, h, rad := float32(200), float32(420), float32(32)
+			if d.Info.Platform == driver.Windows {
+				w, h, rad = 320, 200, 4
+			}
+			mg.Box(c).Size(w, h).Radius(rad).Border(2, p.line2).Background(p.bg2).Center().Children(func() {
 				mg.Icon(c, ic).FontSize(iconHero).TextColor(p.ink3)
 			})
 			stateTitle(c, locales.PhoneOffline(d.Info.Name))
@@ -353,8 +357,10 @@ func (a *app) phoneCenter(c *mg.Context, d gateway.DeviceView) {
 			// Keys act on the phone's own screen, not the agent's.
 			off = locales.PhoneKeysAgentScreen(agentOrTheAgent(t))
 		}
-		a.phoneKeys(c, d, dockKey, off)
-		dockSeparator(c)
+		if d.Info.Platform != driver.Windows {
+			a.phoneKeys(c, d, dockKey, off)
+			dockSeparator(c)
+		}
 		a.moreControls(c, d, m)
 	})
 	if strip {
@@ -395,6 +401,9 @@ func (a *app) controlFor(d gateway.DeviceView, t *gateway.TaskView) (want contro
 // on Android, Home on an iPhone or iPad. off, when set, turns them off and
 // says why.
 func (a *app) phoneKeys(c *mg.Context, d gateway.DeviceView, size float32, off string) {
+	if d.Info.Platform == driver.Windows {
+		return // a PC has no Android/iOS navigation keys
+	}
 	p := pal(c)
 	key := func(ic *mg.SVG, label string, k driver.Key) {
 		b := mg.ButtonBase(c).Size(size, size-4).Radius(rControl).Center().Label(label).Tooltip(label)
@@ -519,6 +528,7 @@ func (a *app) moreControls(c *mg.Context, d gateway.DeviceView, m *mirror) {
 		a.phoneWiFiMenu(c, d, func() { open = false })
 		menuItem(c, icVideo, locales.PhoneRecordScreen(), p.ink3).Disabled(true).Tooltip(locales.PhoneRecordScreenTooltip())
 		a.rotateMenu(c, d, func() { open = false })
+		a.resolutionMenu(c, d)
 		mg.Box(c).Height(1).Background(p.line).Margin(6, 4)
 		mg.Row(c).Gap(sp3).Padding(sp2, 10).AlignItems(mg.Center).Children(func() {
 			ink := p.ink
@@ -608,31 +618,42 @@ func tileColumns(room float32, phones int) (n int, width float32) {
 	return n, max(width, tileMinWidth)
 }
 
-// allPhonesGrid shows a tile per phone, live or with its last picture
-// (tileStill); a click selects it. The
-// tiles sit in columns centered in the room between the sidebar and the
-// right panel, a last row that is not full starting in the first column,
-// and scroll under the page's header when there are more than the window
-// shows. Phones that all fit in one row are centered in it.
+// allPhonesGrid shows a tile per device, live or with its last picture
+// (tileStill); a click selects it. Devices are grouped as Android, iOS and
+// Windows, each with its own heading and columns centered in the room between
+// the sidebar and the right panel, and scroll under the page's header when
+// there are more than the window shows.
 func (a *app) allPhonesGrid(c *mg.Context) {
 	// The room is known from the window, as for the phone's mirror: the
 	// sidebar and the right panel have fixed widths.
 	w, _ := c.Size()
-	cols, width := tileColumns(w-sidebarWidth-rightPanelWidth-2*gridPad, len(a.devices))
-	tracks := make([]mg.Track, cols)
-	for i := range tracks {
-		tracks[i] = mg.Fixed(width)
-	}
+	room := w - sidebarWidth - rightPanelWidth - 2*gridPad
 	mg.Scroll(c).Grow(1).MinWidth(0).Padding(gridTop, gridPad, gridPad, gridPad).Label(locales.PhoneAllPhones()).
-		Children(func() { a.phoneTiles(c, tracks, width) })
+		Children(func() {
+			for i, g := range deviceGroups(a.devices) {
+				g := g
+				mg.Column(c.Key("group-" + g.name)).Gap(sp3).Children(func() {
+					if i > 0 {
+						mg.Box(c).Height(1).Background(pal(c).line).Margin(sp2, 0, 0, 0)
+					}
+					mg.Text(c, g.title).FontSize(fsTitle3).FontWeight(fwSemibold).Role(mg.RoleHeading).Padding(0, 2, 0, 2)
+					cols, width := tileColumns(room, len(g.devs))
+					tracks := make([]mg.Track, cols)
+					for j := range tracks {
+						tracks[j] = mg.Fixed(width)
+					}
+					a.phoneTiles(c, g.devs, tracks, width)
+				})
+			}
+		})
 }
 
-// phoneTiles are the tiles of All phones, one per phone, in the grid's
-// columns, width DIPs wide.
-func (a *app) phoneTiles(c *mg.Context, cols []mg.Track, width float32) {
+// phoneTiles are the tiles of one device group, in the grid's columns, width
+// DIPs wide.
+func (a *app) phoneTiles(c *mg.Context, devs []gateway.DeviceView, cols []mg.Track, width float32) {
 	p := pal(c)
 	mg.Grid(c).ColumnTracks(cols...).Gap(tileGap).Justify(mg.Center).Children(func() {
-		for _, d := range a.devices {
+		for _, d := range devs {
 			d := d
 			t := a.taskOf(d.Info.ID)
 			asks := d.Status == gateway.DeviceNeedsYou || d.Status == gateway.DeviceNeedsSetup || a.isLocked(d)
@@ -846,10 +867,12 @@ func stateDetail(c *mg.Context, text string) mg.Element {
 // last seen over the network.
 func offlineIcon(d gateway.DeviceView) *mg.SVG {
 	switch {
-	case d.Info.Virtual:
+	case d.Info.Virtual, d.Info.Platform == driver.Windows:
 		return icMonitor
 	case d.Info.Connection == "usb":
 		return icCable
+	case d.Info.Connection == "remote":
+		return icWifi
 	}
 	return icWifiOff
 }

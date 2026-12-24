@@ -20,6 +20,8 @@ var (
 	_ rulesEditor            = (*gateway.Gateway)(nil)
 	_ fileProblemLister      = (*gateway.Gateway)(nil)
 	_ pairer                 = (*gateway.Gateway)(nil)
+	_ wdaConnector           = (*gateway.Gateway)(nil)
+	_ winRemoteConnector     = (*gateway.Gateway)(nil)
 	_ companionInstaller     = (*gateway.Gateway)(nil)
 	_ backgroundSetter       = (*gateway.Gateway)(nil)
 	_ unlockWindower         = (*gateway.Gateway)(nil)
@@ -37,6 +39,9 @@ var (
 	_ foundChooser           = (*gateway.Gateway)(nil)
 	_ deviceServiceRestarter = (*gateway.Gateway)(nil)
 	_ serverRestarter        = (*gateway.Gateway)(nil)
+	_ streamResolutionSetter = (*gateway.Gateway)(nil)
+	_ mouseClicker           = (*gateway.Gateway)(nil)
+	_ mouseScroller          = (*gateway.Gateway)(nil)
 
 	_ mediaPather            = (*fakeapi.API)(nil)
 	_ agentLister            = (*fakeapi.API)(nil)
@@ -48,6 +53,8 @@ var (
 	_ rulesEditor            = (*fakeapi.API)(nil)
 	_ fileProblemLister      = (*fakeapi.API)(nil)
 	_ pairer                 = (*fakeapi.API)(nil)
+	_ wdaConnector           = (*fakeapi.API)(nil)
+	_ winRemoteConnector     = (*fakeapi.API)(nil)
 	_ hostChecker            = (*fakeapi.API)(nil)
 	_ hostChecker            = (*gateway.Gateway)(nil)
 	_ diskImageDownloader    = (*fakeapi.API)(nil)
@@ -69,8 +76,11 @@ var (
 	_ foundChooser           = (*fakeapi.API)(nil)
 	_ deviceServiceRestarter = (*fakeapi.API)(nil)
 	_ serverRestarter        = (*fakeapi.API)(nil)
+	_ streamResolutionSetter = (*fakeapi.API)(nil)
+	_ mouseClicker           = (*fakeapi.API)(nil)
+	_ mouseScroller          = (*fakeapi.API)(nil)
 
-	// Add phone › Android's restart of the adb server, with no phone yet.
+	// Add device › Android's restart of the adb server, with no phone yet.
 	_ platformServerRestarter = (*gateway.Gateway)(nil)
 	_ platformServerRestarter = (*fakeapi.API)(nil)
 )

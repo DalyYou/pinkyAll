@@ -286,7 +286,7 @@ func TestPhoneWindowStates(t *testing.T) {
 		t.Error("Close kept the offline phone's window")
 	}
 
-	if err := tt.Click("All phones"); err != nil {
+	if err := tt.Click("All devices"); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.RightClick("Show iPhone 17"); err != nil { // its tile

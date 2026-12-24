@@ -1972,3 +1972,20 @@ That cannot go through `universalhidservice`. Read off the developer disk image 
 Text that must not touch the pasteboard can already go in through Pinky on the iPhone, where XCTest types it ("Typing through the helper", above).
 
 To look again: attach the cryptex image in `/Library/Developer/DeveloperDiskImages/iOS_DDI/Restore` (the `.dmg` with a `.cryptex_info` in `Firmware`) read-only, with `hdiutil attach -readonly -nobrowse -mountpoint <an empty folder> <image>`. The daemon is `usr/libexec/dtuhidd`, its man page `usr/share/man/man1/dtuhidd.1`; `nm -u` lists its imports and `codesign -d --entitlements -` its entitlements. Detach the image afterwards.
+
+## Connecting an iPhone through WebDriverAgent on another computer (2026-12-22)
+
+An iPhone does not have to be plugged into the computer running Pinky. When it is plugged into another machine (a Windows box at `192.168.2.101`, for instance) with WebDriverAgent running and its ports forwarded, Pinky can drive it as a plain HTTP client: no `usbmuxd`, no tunnel and no Xcode signing on this computer. Add phone has a link under its Android and iPhone tiles, **Connect an iPhone through WDA on another computer**, which asks for two URLs:
+
+- the WebDriverAgent HTTP base, such as `http://192.168.2.101:8100`;
+- the MJPEG screen stream, such as `http://192.168.2.101:9100`.
+
+One machine can carry several iPhones this way: each gets its own pair of ports, and each is a separate phone in Pinky, keyed by its WDA base URL. Pinky keeps the pairs in `ios-wda.json` in its data folder, so they come back after a restart; **Remove this phone** drops a pair for good. The phone's page shows it as `iOS · WDA` and its connection as remote, so it can be told from a cable or Wi-Fi phone.
+
+The addresses are plain HTTP and carry no authentication. Only add phones this way on a network you trust: anyone who can reach the forwarded ports can drive the phone, and Pinky sends taps and screen data over them unencrypted. The gateway's own rules still apply: payments, sends and other risky steps wait for your click in Pinky, agents cannot approve themselves, and each run is recorded. Nothing is installed on this computer or on the iPhone by this path.
+
+This first version covers the screen, taps, swipes, typing, Home, launching apps by bundle id, screenshots and the live mirror. The MJPEG frames are decoded on this computer and re-encoded for the mirror as on other WDA phones, so settling and approval screenshots behave the same. The app list, installing or stopping apps, app logs and the phone's files are not available on a remote WDA phone: its driver has no installation proxy, application-management service or file channel, so those tools return an error. Screenshots, reports and recordings stay on this computer as they do for any phone.
+
+The path reuses the URL client that already drives the iOS Simulator (`openWDA` in `wda_device.go`): `newWDAURL` talks to the base URL with a normal `http.Client`, and `openMJPEG` reads the second URL. The provider added for it (`internal/driver/ioswda`) only lists the saved URLs and opens them; it needs no device entry from `usbmuxd`.
+
+When a phone is added, Pinky asks WDA once for its name (`/wda/deviceInfo`, then `/wda/device/info`) and saves it with the address. The phone list shows the WDA name with the address's host and port, such as `iPhone (192.168.2.101:8100)`, so several phones that WDA all names `iPhone` — even on different Windows machines using the same WDA port — are still told apart. The name stays even when the phone is offline; if WDA returns no name, Pinky falls back to `iOS (WDA) (192.168.2.101:8100)`. Re-adding the same address refreshes the saved name.

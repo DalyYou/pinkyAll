@@ -349,11 +349,13 @@ async function configure(m) {
   closeDecoder();
   const cfg = {
     codec: m.codec,
-    description: b64(m.description),
     codedWidth: m.width,
     codedHeight: m.height,
     optimizeForLatency: true,
   };
+  // H.264 and HEVC need an avcC/hvcC description; VP8 frames carry their
+  // own dimensions and need none.
+  if (m.description) cfg.description = b64(m.description);
   let ok = false;
   try {
     ok = (await VideoDecoder.isConfigSupported(cfg)).supported;
@@ -361,7 +363,7 @@ async function configure(m) {
     ok = false;
   }
   if (!ok) {
-    const kind = m.codec.startsWith("avc") ? "H.264" : "HEVC (H.265)";
+    const kind = m.codec.startsWith("vp8") ? "VP8" : m.codec.startsWith("avc") ? "H.264" : "HEVC (H.265)";
     return fail(t("unsupported", { codec: kind }));
   }
   config = cfg;
@@ -399,7 +401,8 @@ function onDecodeError() {
 
 // A picture: a flags byte (bit 0 a key frame, bits 1–2 the quarter turns
 // clockwise that put it upright), its time in microseconds (8 bytes, big
-// endian), then its NAL units, each after a four-byte length.
+// endian), then the chunk: length-prefixed NAL units for H.264/HEVC, or a
+// complete VP8 frame.
 function onPicture(buf) {
   if (!decoder || decoder.state !== "configured") {
     missed = true;

@@ -30,9 +30,9 @@ type DecoderOptions struct {
 	ConvertThreads int
 }
 
-// Decoder decodes one H.264 or HEVC stream of Annex B packets and converts
-// its pictures to RGBA (Convert) or copies their Y′CbCr planes for a UI
-// that converts them as it draws (ConvertYUV). It is not safe for
+// Decoder decodes one H.264, HEVC or VP8 stream of encoded packets and
+// converts its pictures to RGBA (Convert) or copies their Y′CbCr planes for a
+// UI that converts them as it draws (ConvertYUV). It is not safe for
 // concurrent use: a mirror runs it on its own goroutine.
 type Decoder struct {
 	l        *lib
@@ -88,6 +88,8 @@ func NewDecoder(codec driver.Codec, opt DecoderOptions) (*Decoder, error) {
 		name = "h264"
 	case driver.HEVC:
 		name = "hevc"
+	case driver.VP8:
+		name = "vp8"
 	default:
 		return nil, fmt.Errorf("video: unsupported codec %q", codec)
 	}
@@ -109,7 +111,10 @@ func NewDecoder(codec driver.Codec, opt DecoderOptions) (*Decoder, error) {
 	l.av_opt_set(d.ctx, "flags", "+low_delay", 0)
 	l.av_opt_set(d.ctx, "flags2", "+fast", 0)
 
-	if !opt.Software && os.Getenv("PINKY_VIDEO_SOFTWARE") == "" {
+	// VP8 has no hardware config on Windows (d3d11va) and is decoded in
+	// software by the web viewer too; skip initHardware so it never picks a
+	// hardware path that could stall or artifact.
+	if codec != driver.VP8 && !opt.Software && os.Getenv("PINKY_VIDEO_SOFTWARE") == "" {
 		d.initHardware(c) // falls back to software on any error
 	}
 	if r := l.avcodec_open2(d.ctx, c, nil); r < 0 {

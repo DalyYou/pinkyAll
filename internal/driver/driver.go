@@ -23,6 +23,7 @@ type Platform string
 const (
 	Android Platform = "android"
 	IOS     Platform = "ios"
+	Windows Platform = "windows"
 )
 
 // State is a device's connection state.
@@ -465,13 +466,14 @@ type Codec string
 const (
 	H264 Codec = "h264"
 	HEVC Codec = "hevc"
+	VP8  Codec = "vp8"
 )
 
 // Packet is one encoded unit of the video stream.
 type Packet struct {
-	Data     []byte // Annex B
+	Data     []byte // Annex B (H264/HEVC), or one complete VP8 frame
 	PTS      time.Duration
-	Config   bool // codec configuration (SPS/PPS/VPS)
+	Config   bool // codec configuration (SPS/PPS/VPS); VP8 has none
 	KeyFrame bool
 	// Turn is how many quarter turns clockwise put the picture the right
 	// way up, 0 to 3. Most streams are upright and leave it 0; an iPhone or
@@ -514,6 +516,60 @@ const (
 // screen size (iOS pads its video) convert to screen pixels themselves.
 type Toucher interface {
 	Touch(ctx context.Context, a TouchAction, p screen.Point) error
+}
+
+// MouseButton is a desktop mouse button injected on the mirror.
+type MouseButton string
+
+// Mouse buttons, matching input_bridge.py's mouse_click button values.
+const (
+	MouseLeft   MouseButton = "left"
+	MouseRight  MouseButton = "right"
+	MouseMiddle MouseButton = "middle"
+)
+
+// MouseClicker injects a single mouse button click for desktop devices, e.g.
+// right-click to open a context menu. The point is in the pixels of the picture
+// the device's Stream sends, like Toucher.
+type MouseClicker interface {
+	MouseClick(ctx context.Context, button MouseButton, p screen.Point) error
+}
+
+// MouseScroller injects a wheel gesture for desktop devices, e.g. scrolling a
+// Windows PC's mirror with the mouse wheel instead of simulating a finger.
+// The point is in the pixels of the picture the device's Stream sends, like
+// MouseClicker. dx and dy are scroll amounts in DIPs, with dy > 0 scrolling
+// down and dx > 0 scrolling right.
+type MouseScroller interface {
+	MouseScroll(ctx context.Context, p screen.Point, dx, dy int) error
+}
+
+// StreamResolutionPresets are the output-size choices a remote Windows PC's
+// screen agent accepts via control/set_resolution, in the order the client
+// offers them. "native" keeps the monitor's full resolution; the others cap
+// the encoded width and height while keeping the aspect ratio.
+var StreamResolutionPresets = []string{
+	"native", "1920x1080", "1600x900", "1366x768", "1280x720",
+	"1024x576", "854x480", "640x360",
+}
+
+// ValidStreamResolutionPreset reports whether preset is one of
+// StreamResolutionPresets.
+func ValidStreamResolutionPreset(preset string) bool {
+	for _, p := range StreamResolutionPresets {
+		if p == preset {
+			return true
+		}
+	}
+	return false
+}
+
+// StreamResolutionSetter changes the encoded resolution of a device's live
+// video stream, e.g. a remote Windows PC's WebRTC screen track, and reports
+// the preset the person last chose.
+type StreamResolutionSetter interface {
+	SetStreamResolution(ctx context.Context, preset string) error
+	StreamResolution() string
 }
 
 // PersonWatcher reports input the person makes on the phone itself, so the
@@ -1387,6 +1443,21 @@ type PairingProgress struct {
 // phone once it is online.
 type WiFiConnector interface {
 	ConnectWiFi(ctx context.Context, addr string) (Info, error)
+}
+
+// WDAConnector adds an iOS device reached by a WebDriverAgent HTTP server
+// at base and its MJPEG screen at mjpeg, both on another machine (a phone
+// plugged into a Windows box, with its ports forwarded). The gateway adds
+// the device once it answers; the driver is a plain HTTP client, with no
+// tunnel, usbmuxd or signing on this computer.
+type WDAConnector interface {
+	ConnectWDA(ctx context.Context, base, mjpeg string) (Info, error)
+}
+
+// WinRemoteConnector adds a Windows PC reached through a TCP command server
+// (control, running winapp) and an HTTP MJPEG screen stream on the LAN.
+type WinRemoteConnector interface {
+	ConnectWin(ctx context.Context, control, token, mjpeg, signal, signalToken string) (Info, error)
 }
 
 // Phones away from the computer's network. A Tailnet provider reaches

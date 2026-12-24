@@ -356,7 +356,7 @@ func TestAskPinkyAboutTheScreen(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if len(fp.started) != 1 || !fp.started[0].extra.Screen || fp.started[0].task != "Explain what the phone shows." {
+	if len(fp.started) != 1 || !fp.started[0].extra.Screen || fp.started[0].task != "Explain what the device shows." {
 		t.Fatalf("started %+v", fp.started)
 	}
 	fp.Stop(ta.devices[0].Info.ID)
@@ -465,7 +465,7 @@ func TestCheckText(t *testing.T) {
 	}
 }
 
-// The box's phone on All phones is the one chosen in it.
+// The box's phone on All devices is the one chosen in it.
 func TestAskPinkyAllPhones(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)
 	fp := newFakePilot()
@@ -486,8 +486,8 @@ func TestAskPinkyAllPhones(t *testing.T) {
 	ta.selectPhone(allPhones)
 	tt := mg.NewTester(ta.view, 1280, 820)
 	frameUntil(t, ta, tt, "Start")
-	if _, ok := tt.Access("Phone"); !ok {
-		t.Fatalf("no phone menu on All phones: %q", tt.Texts())
+	if _, ok := tt.Access(locales.AskPhone()); !ok {
+		t.Fatalf("no device menu on All devices: %q", tt.Texts())
 	}
 	var second string
 	for _, d := range ta.devices[1:] {

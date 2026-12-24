@@ -82,6 +82,11 @@ func removeNotes(d *gateway.DeviceView, platform driver.Platform) []string {
 	listed := d != nil && d.Status != gateway.DeviceOffline && d.Info.State != driver.StateOffline
 	var notes []string
 	switch {
+	case listed && platform == driver.Windows:
+		notes = append(notes, locales.RemovePhoneAddBackWindows())
+	case listed && d.Info.Connection == "remote":
+		// A WDA phone on another computer has no cable here to unplug.
+		notes = append(notes, locales.RemovePhoneAddBackIPhone())
 	case listed && d.Info.Connection != "wifi":
 		notes = append(notes, locales.RemovePhoneCable())
 	case listed && platform == driver.IOS:

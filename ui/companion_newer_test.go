@@ -113,7 +113,7 @@ func TestCompanionReinstallInPlaceSaysDataKept(t *testing.T) {
 	}
 }
 
-// TestCompanionLineAndCheckupForNewerElsewhere: Settings › Phones and the
+// TestCompanionLineAndCheckupForNewerElsewhere: Settings › Devices and the
 // checkup say that the app is a newer build signed with another key, and the
 // checkup offers no button, as nothing Pinky does replaces it.
 func TestCompanionLineAndCheckupForNewerElsewhere(t *testing.T) {

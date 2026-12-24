@@ -71,7 +71,7 @@ func (ta *testApp) openWindowNow(t *testing.T, length time.Duration) {
 }
 
 // TestUnlockWindowOpenAndEnd turns unlock without asking on in Settings ›
-// Phones: the lengths show, 4 hours has the gateway open the window, and
+// Devices: the lengths show, 4 hours has the gateway open the window, and
 // the switch says until when and how long is left. The strip under the
 // mirror says it too, and its End ends the window.
 func TestUnlockWindowOpenAndEnd(t *testing.T) {
@@ -109,7 +109,7 @@ func TestUnlockWindowOpenAndEnd(t *testing.T) {
 	}
 	tt.Frame()
 	if want := locales.UnlockWindowUntil("18:30", "4 h"); !hasText(tt, want) {
-		t.Errorf("Settings › Phones does not say %q: %q", want, tt.Texts())
+		t.Errorf("Settings › Devices does not say %q: %q", want, tt.Texts())
 	}
 	if sw := uwSwitch(t, tt); !sw.Checked || sw.Disabled {
 		t.Errorf("the switch is %+v while the window is open", sw)
@@ -236,7 +236,7 @@ func TestUnlockWindowTomorrow(t *testing.T) {
 	}
 	tt.Frame()
 	if want := locales.UnlockWindowUntil(tomorrow, leftWords(24*60)); !hasText(tt, want) {
-		t.Errorf("Settings › Phones does not say %q: %q", want, tt.Texts())
+		t.Errorf("Settings › Devices does not say %q: %q", want, tt.Texts())
 	}
 	clockAt(t, wallTime(2026, 11, 27, 9, 30))
 	tt.Frame()
@@ -337,7 +337,7 @@ func TestUnlockWindowConfirm(t *testing.T) {
 // TestUnlockWindowNeeds: the switch is off, takes no flip and says why
 // while Unlock from this computer is off, the system keeps no PINs, the
 // phone's PIN is not saved, or the phone refused it. A phone that Pinky
-// cannot unlock from here has no row in Settings › Phones, and its row in
+// cannot unlock from here has no row in Settings › Devices, and its row in
 // ⋯ says so.
 func TestUnlockWindowNeeds(t *testing.T) {
 	ta := newWindowApp(t)
@@ -375,7 +375,7 @@ func TestUnlockWindowNeeds(t *testing.T) {
 	ta.devices[0] = d
 	tt.Frame()
 	if _, ok := tt.AccessByRole(mg.RoleSwitch, locales.UnlockWindowTitle()); ok {
-		t.Errorf("Settings › Phones offers it for a phone Pinky cannot unlock from here: %q", tt.Texts())
+		t.Errorf("Settings › Devices offers it for a phone Pinky cannot unlock from here: %q", tt.Texts())
 	}
 	ta.selectPhone(uwPhone)
 	tt.Frame()
@@ -556,7 +556,7 @@ func TestUnlockWindowNeedsTheGateway(t *testing.T) {
 	tt := mg.NewTester(ta.view, 1280, 820)
 	tt.Frame()
 	if hasText(tt, locales.UnlockWindowTitle()) {
-		t.Errorf("Settings › Phones has it: %q", tt.Texts())
+		t.Errorf("Settings › Devices has it: %q", tt.Texts())
 	}
 	ta.selectPhone(uwPhone)
 	tt.Frame()

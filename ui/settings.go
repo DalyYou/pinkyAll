@@ -381,11 +381,15 @@ func (a *app) settingsPhones(c *mg.Context) {
 				})
 			})
 		}
-		for _, d := range a.devices {
-			d := d
-			// Each phone is a group: its name and state, then what can be
-			// set for it, then Checkup and Remove at its foot.
-			group(c.Key(d.Info.ID)).Label(d.Info.Name).Children(func() {
+		for _, g := range deviceGroups(a.devices) {
+			g := g
+			mg.Text(c, g.title).FontSize(fsTitle3).FontWeight(fwSemibold).Role(mg.RoleHeading).
+				Label(g.title).Padding(sp2, 0, sp1, 0)
+			for _, d := range g.devs {
+				d := d
+				// Each phone is a group: its name and state, then what can be
+				// set for it, then Checkup and Remove at its foot.
+				group(c.Key(d.Info.ID)).Label(d.Info.Name).Children(func() {
 				if waitsForUse(d) {
 					// Found on Wi-Fi, or new: nothing to set until the
 					// person says it is theirs (wifi.go).
@@ -453,6 +457,7 @@ func (a *app) settingsPhones(c *mg.Context) {
 					}
 				})
 			})
+			}
 		}
 	})
 	mg.Row(c).Children(func() {

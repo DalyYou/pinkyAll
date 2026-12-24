@@ -31,7 +31,7 @@ func stillMirror(ta *testApp, id string, img image.Image) *mirror {
 	return m
 }
 
-// phoneBoxes are where the Phone screen draws the phone and its banner.
+// phoneBoxes are where the Device screen draws the phone and its banner.
 type phoneBoxes struct {
 	fig, screen mg.Rect // the phone with its bezel, and its screen
 	text, hand  mg.Rect // the banner's words and Hand back
@@ -39,7 +39,7 @@ type phoneBoxes struct {
 	banner      bool
 }
 
-// findPhone finds the Phone screen's parts for the phone named name.
+// findPhone finds the Device screen's parts for the phone named name.
 func findPhone(t *testing.T, tt *mg.Tester, name string) phoneBoxes {
 	t.Helper()
 	var b phoneBoxes
@@ -390,7 +390,7 @@ func fakePinPad(t *testing.T, w, h int, scale float32, zh bool) image.Image {
 // TestControlBannerScreenshots draws the banner above the mirror and the
 // lock giving way under the pointer into $PINKY_SCREENSHOTS, in light and
 // dark, in each of the client's languages: mirror-bar-<lang>-<theme>.png has
-// the Phone screen's middle in four states side by side (in control; a
+// the Device screen's middle in four states side by side (in control; a
 // handoff's "Your turn"; locked; locked with the pointer on the mirror), and
 // takeover-<theme>.png the whole window in control, in English. The mirrors
 // show pages drawn in the test.
@@ -468,7 +468,7 @@ func TestControlBannerScreenshots(t *testing.T) {
 			if lang == "en" {
 				write("takeover-"+theme(dark)+".png", shots[0])
 			}
-			// The middle of the Phone screen, around the phone and its
+			// The middle of the Device screen, around the phone and its
 			// banner, below the header.
 			crop := image.Rect(340*scale, 58*scale, 840*scale, 820*scale)
 			gap := 24 * scale

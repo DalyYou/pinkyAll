@@ -12,7 +12,7 @@ import (
 	"github.com/DIYgod/pinky/ui/fakeapi"
 )
 
-// TestCheckupScreenshots draws Add phone's Android steps for every brand,
+// TestCheckupScreenshots draws Add device's Android steps for every brand,
 // and checkups, in each of the client's languages, into
 // $PINKY_SCREENSHOTS:
 //
@@ -44,7 +44,7 @@ func TestCheckupScreenshots(t *testing.T) {
 		}
 		inLanguage(t, lang)
 
-		// Add phone › Android, for each brand, before the phone shows up.
+		// Add device › Android, for each brand, before the phone shows up.
 		ta := newTestAppWith(t, fakeapi.Options{Scenario: fakeapi.NoPhones, Speed: 50, HoldSetup: true})
 		ta.sync()
 		ta.page = pageAddPhone

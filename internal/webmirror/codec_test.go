@@ -152,6 +152,59 @@ func lengthPrefixed(nals ...[]byte) []byte {
 	return b
 }
 
+func vp8KeyFrame(w, h int) []byte {
+	f := make([]byte, 10)
+	f[3], f[4], f[5] = 0x9d, 0x01, 0x2a
+	binary.LittleEndian.PutUint16(f[6:8], uint16(w))
+	binary.LittleEndian.PutUint16(f[8:10], uint16(h))
+	return f
+}
+
+func TestConvertVP8(t *testing.T) {
+	c := &converter{codec: driver.VP8}
+	delta := []byte{0x11, 0x00, 0x00}
+
+	// A delta frame before any key frame cannot be decoded.
+	if _, _, err := c.convert(driver.Packet{Data: delta}); !errors.Is(err, errNoConfig) {
+		t.Fatalf("delta first: err %v, want errNoConfig", err)
+	}
+
+	key := vp8KeyFrame(1280, 720)
+	cfg, chunk, err := c.convert(driver.Packet{Data: key, KeyFrame: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg == nil || cfg.Codec != "vp8" || cfg.Description != nil || cfg.Width != 1280 || cfg.Height != 720 {
+		t.Fatalf("config %+v, want vp8 1280x720 with no description", cfg)
+	}
+	if !bytes.Equal(chunk, key) {
+		t.Errorf("chunk %x, want the frame unchanged %x", chunk, key)
+	}
+
+	// A delta frame and another key frame of the same size pass through
+	// without a new configuration.
+	if cfg, chunk, err = c.convert(driver.Packet{Data: delta}); err != nil || cfg != nil || !bytes.Equal(chunk, delta) {
+		t.Fatalf("delta: cfg=%+v chunk=%x err=%v", cfg, chunk, err)
+	}
+	key2 := append([]byte(nil), key...)
+	key2[0] = 0x10
+	if cfg, chunk, err = c.convert(driver.Packet{Data: key2, KeyFrame: true}); err != nil || cfg != nil || !bytes.Equal(chunk, key2) {
+		t.Fatalf("same-size key: cfg=%+v chunk=%x err=%v", cfg, chunk, err)
+	}
+
+	// A key frame with new dimensions emits a new configuration.
+	big := vp8KeyFrame(1920, 1080)
+	if cfg, chunk, err = c.convert(driver.Packet{Data: big, KeyFrame: true}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg == nil || cfg.Codec != "vp8" || cfg.Width != 1920 || cfg.Height != 1080 {
+		t.Fatalf("resized config %+v, want vp8 1920x1080", cfg)
+	}
+	if !bytes.Equal(chunk, big) {
+		t.Errorf("resized chunk %x, want %x", chunk, big)
+	}
+}
+
 func TestFrameMessage(t *testing.T) {
 	m := frameMessage(driver.Packet{KeyFrame: true, Turn: 3, PTS: 1500 * time.Millisecond}, []byte{7, 8})
 	if m[0] != 1|3<<1 {

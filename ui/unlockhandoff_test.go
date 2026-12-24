@@ -31,8 +31,8 @@ func TestLockedHandoffSaysWhatUnlockingDoes(t *testing.T) {
 		ends      bool
 		want, not string
 	}{
-		{false, "The phone is locked. Unlock it here or on the phone, do what Claude Code asked, then click Done.", "hands it back"},
-		{true, "The phone is locked. Unlocking it here hands it back to Claude Code.", "do what Claude Code asked"},
+		{false, "The device is locked. Unlock it here or on the device, do what Claude Code asked, then click Done.", "hands it back"},
+		{true, "The device is locked. Unlocking it here hands it back to Claude Code.", "do what Claude Code asked"},
 	} {
 		n.EndsOnUnlock = c.ends
 		tt := mg.NewTester(func(ctx *mg.Context) { ta.handoffControls(ctx, n) }, 420, 400)

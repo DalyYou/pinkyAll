@@ -102,8 +102,9 @@ type tapIn struct {
 	Ref       int  `json:"ref,omitempty" jsonschema:"The element's ref from the latest screen: 15 for [15]."`
 	X         *int `json:"x,omitempty" jsonschema:"With y, tap at a point in screen pixels instead of a ref, for things without one."`
 	Y         *int `json:"y,omitempty" jsonschema:"With x, tap at a point in screen pixels."`
-	LongPress bool `json:"long_press,omitempty" jsonschema:"Press and hold."`
-	Count     *int `json:"count,omitempty" jsonschema:"Tap this many times in quick succession, 1 to 3; default 1. 2 is a double tap (zoom in a map or photo, like a post, the iPhone's Type to Siri at the bottom of the screen), 3 a triple tap. The taps go out as one gesture and are judged and approved as one tap at that place. Not with long_press."`
+	LongPress bool   `json:"long_press,omitempty" jsonschema:"Press and hold."`
+	Button    string `json:"button,omitempty" jsonschema:"Right-click on a desktop device such as a Windows PC: right. Opens a context menu there; not with long_press or count."`
+	Count     *int   `json:"count,omitempty" jsonschema:"Tap this many times in quick succession, 1 to 3; default 1. 2 is a double tap (zoom in a map or photo, like a post, the iPhone's Type to Siri at the bottom of the screen), 3 a triple tap. The taps go out as one gesture and are judged and approved as one tap at that place. Not with long_press or button."`
 }
 
 type typeIn struct {
@@ -175,6 +176,7 @@ type batchStep struct {
 	X          *int       `json:"x,omitempty" jsonschema:"As in phone_tap and phone_pinch."`
 	Y          *int       `json:"y,omitempty" jsonschema:"As in phone_tap and phone_pinch."`
 	LongPress  bool       `json:"long_press,omitempty" jsonschema:"As in phone_tap."`
+	Button     string     `json:"button,omitempty" jsonschema:"As in phone_tap."`
 	Count      *int       `json:"count,omitempty" jsonschema:"As in phone_tap."`
 	Text       string     `json:"text,omitempty" jsonschema:"As in phone_type; for wait_for, the text to wait for, as in phone_wait_for."`
 	Any        []string   `json:"any,omitempty" jsonschema:"For wait_for, as in phone_wait_for."`
@@ -495,11 +497,11 @@ func (s *Server) addTools(srv *sdk.Server, remote bool) {
 		})
 
 	sdk.AddTool(srv, &sdk.Tool{Name: "phone_tap", Title: "Tap",
-		Description: "Tap an element by ref, or a point by x and y; count: 2 or 3 double- or triple-taps it. Waits for the screen to settle and returns what changed. " +
+		Description: "Tap an element by ref, or a point by x and y; count: 2 or 3 double- or triple-taps it. On a desktop device such as a Windows PC, button: \"right\" right-clicks to open a context menu (not with long_press or count). Waits for the screen to settle and returns what changed. " +
 			"Taps the person's rules ask about wait for their approval (payments by default; they may also choose sends, orders, deletions and other commits): up to 45 s, then approval_pending with an approval_id to repeat the call with.",
-		InputSchema: schema[tapIn](func(p map[string]*jsonschema.Schema) { nonNull(p, "x", "y"); patchSettle(p); patchCount(p) }), Annotations: acting},
+		InputSchema: schema[tapIn](func(p map[string]*jsonschema.Schema) { nonNull(p, "x", "y"); patchSettle(p); patchCount(p); enum(p["button"], "right") }), Annotations: acting},
 		func(ctx context.Context, req *sdk.CallToolRequest, in tapIn) (*sdk.CallToolResult, any, error) {
-			a := gateway.Action{Tool: "tap", Ref: in.Ref, LongPress: in.LongPress, Settle: settleArg(in.SettleMS)}
+			a := gateway.Action{Tool: "tap", Ref: in.Ref, LongPress: in.LongPress, Button: in.Button, Settle: settleArg(in.SettleMS)}
 			if res := pointArg(in.X, in.Y, &a.Point); res != nil {
 				return res, nil, nil
 			}
@@ -614,6 +616,7 @@ func (s *Server) addTools(srv *sdk.Server, remote bool) {
 			nonNull(item.Properties, "x", "y", "any", "area")
 			enum(item.Properties["key"], gateway.KeyNames()...)
 			enum(item.Properties["role"], gateway.RoleNames()...)
+			enum(item.Properties["button"], "right")
 			bounds(item.Properties["max_swipes"], 1, gateway.MaxUntilSwipes)
 			bounds(item.Properties["timeout_ms"], 0, 45000)
 			texts := gateway.MaxWaitTexts
@@ -624,7 +627,7 @@ func (s *Server) addTools(srv *sdk.Server, remote bool) {
 		func(ctx context.Context, req *sdk.CallToolRequest, in batchIn) (*sdk.CallToolResult, any, error) {
 			br := gateway.BatchRequest{Call: gateway.Call{Device: strings.TrimSpace(in.Device), Intent: in.Intent, Progress: progress(ctx, req)}}
 			for _, st := range in.Steps {
-				a := gateway.Action{Tool: strings.TrimPrefix(st.Tool, "phone_"), Ref: st.Ref, LongPress: st.LongPress, Text: st.Text,
+				a := gateway.Action{Tool: strings.TrimPrefix(st.Tool, "phone_"), Ref: st.Ref, LongPress: st.LongPress, Button: st.Button, Text: st.Text,
 					Append: st.Append, Submit: st.Submit, Direction: strings.ToLower(st.Direction), From: st.From.screen(), To: st.To.screen(),
 					DurationMS: st.DurationMS, Scale: st.Scale, Rotation: st.Rotation, Via: waypoints(st.Via), HoldMS: st.HoldMS, PauseMS: st.PauseMS, Key: st.Key, App: st.App, Language: st.Language, Region: st.Region, Intent: st.Intent, ApprovalID: st.ApprovalID,
 					Settle: settleArg(st.SettleMS),

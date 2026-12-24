@@ -48,7 +48,7 @@ func TestTileStill(t *testing.T) {
 	}
 }
 
-// TestAllPhonesIPhoneStill: All phones shows an iPhone live while its task
+// TestAllPhonesIPhoneStill: All devices shows an iPhone live while its task
 // runs, then holds its last picture and lets its stream go, so that the
 // phone can lock; its own page opens the stream again. The Android
 // phone's tile stays live throughout.
@@ -113,7 +113,7 @@ func TestAllPhonesIPhoneStill(t *testing.T) {
 		t.Fatalf("iPhone 17's still opened its stream again: %s", m.state)
 	}
 
-	// Its own page is live again, and back on All phones it holds.
+	// Its own page is live again, and back on All devices it holds.
 	ta.selectPhone(iphone)
 	ta.frameUntil(t, tt, "iPhone 17's page live", func() bool {
 		return m.state == "playing" && m.player != nil && streaming(iphone)
@@ -123,7 +123,7 @@ func TestAllPhonesIPhoneStill(t *testing.T) {
 		return ta.mirrors[iphone] == m && m.state == "still" && !streaming(iphone)
 	})
 
-	// Another page lets go of the streams; the still stays for All phones.
+	// Another page lets go of the streams; the still stays for All devices.
 	ta.selectPhone(pixel)
 	ta.page = pageActivity
 	ta.frameUntil(t, tt, "the streams closed", func() bool { return !streaming(iphone) && !streaming(pixel) })

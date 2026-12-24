@@ -833,7 +833,10 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 		}
 		if req.OwnScreen && g.useOwnScreen(l) {
 			// The person sees the task change screens, and why.
-			g.addStep(l, connectStep(d.name(), title, req, true))
+			idx := g.addStep(l, connectStep(d.name(), title, req, true))
+			g.mu.Lock()
+			l.connectStep = idx
+			g.mu.Unlock()
 			g.emit(Event{Kind: EventTasks, DeviceID: d.id, TaskID: l.task.id})
 		}
 		if res, note := g.taskConnection(ctx, l, way); res != nil {
@@ -855,7 +858,10 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 	own := req.OwnScreen && g.useOwnScreen(l)
 	if !continued {
 		// A task that continues has its connection among its steps.
-		g.addStep(l, connectStep(d.name(), title, req, own))
+		idx := g.addStep(l, connectStep(d.name(), title, req, own))
+		g.mu.Lock()
+		l.connectStep = idx
+		g.mu.Unlock()
 	}
 	g.emit(Event{Kind: EventTasks, DeviceID: d.id, TaskID: l.task.id})
 	g.emit(Event{Kind: EventDevices, DeviceID: d.id})
@@ -973,7 +979,7 @@ func (g *Gateway) newLeaseLocked(s *Session, d *device, title string, apps []str
 			deviceName: d.name(), state: TaskWorking, started: now}
 	}
 	l := &lease{id: history.NewID("l_"), session: s, dev: d, task: t, created: now, lastUsed: now,
-		apps: append([]string(nil), apps...), grants: map[string]bool{}}
+		apps: append([]string(nil), apps...), grants: map[string]bool{}, connectStep: -1}
 	l.ctx, l.cancel = context.WithCancel(g.ctx)
 	// A watch-only agent watches the phone's own screen; a background
 	// display would show it nothing.
@@ -1583,6 +1589,20 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 		answer = out
 	}
 	give := answer.Decision.Allows()
+	// Windows has no screen recording to replay, so a task that ends with
+	// done shows a picture of its final screen on the release step. Android
+	// and iPhone have their recording and need none.
+	finishShots := map[*lease]*bgShot{}
+	if outcome == OutcomeDone && g.recording() {
+		for _, l := range ls {
+			if l.dev.info.Platform != driver.Windows {
+				continue
+			}
+			if p := g.finishShot(ctx, l.dev); p != nil {
+				finishShots[l] = p
+			}
+		}
+	}
 	g.mu.Lock()
 	var names []string
 	var exports []taskExport
@@ -1603,8 +1623,11 @@ func (s *Session) Release(ctx context.Context, req ReleaseRequest) *Result {
 				Text: text, Status: string(StatusSettled), At: time.Now()}, "", "")
 			exports = append(exports, e)
 		}
-		g.addStepLocked(l.task, StepView{Tool: "phone_release", Args: argsJSON(map[string]any{"outcome": outcome, "summary": req.Summary}),
+		idx := g.addStepLocked(l.task, StepView{Tool: "phone_release", Args: argsJSON(map[string]any{"outcome": outcome, "summary": req.Summary}),
 			Text: "Finished: " + outcome, Status: string(StatusSettled), At: time.Now()}, "", "")
+		if p := finishShots[l]; p != nil {
+			g.showFinishShotLocked(l.dev, p, l.task, idx)
+		}
 		g.endLeaseLocked(l, outcome, req.Summary)
 	}
 	g.mu.Unlock()

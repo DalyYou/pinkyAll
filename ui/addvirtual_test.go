@@ -14,7 +14,7 @@ import (
 	"github.com/DIYgod/pinky/ui/fakeapi"
 )
 
-// addVirtualApp opens Add phone on a Mac, on a fake whose virtual phones
+// addVirtualApp opens Add device on a Mac, on a fake whose virtual phones
 // wait for BootVirtual once started.
 func addVirtualApp(t *testing.T) (*testApp, *mg.Tester) {
 	old := guideOS
@@ -27,7 +27,7 @@ func addVirtualApp(t *testing.T) (*testApp, *mg.Tester) {
 	return ta, mg.NewTester(ta.view, 1280, 820)
 }
 
-// TestAddVirtualPhone starts a Simulator from Add phone › Virtual phone:
+// TestAddVirtualPhone starts a Simulator from Add device › Virtual phone:
 // it shows Starting… until it runs, then Open takes the person to it; Shut
 // down takes it offline, and its page starts it again.
 func TestAddVirtualPhone(t *testing.T) {
@@ -66,7 +66,7 @@ func TestAddVirtualPhone(t *testing.T) {
 	tt.Frame()
 	mustHave(t, tt, "iPhone · Simulator")
 
-	// Shut down from Add phone: the phone goes offline and can start again.
+	// Shut down from Add device: the phone goes offline and can start again.
 	ta.page = pageAddPhone
 	ta.add.step = "virtual"
 	tt.Frame()
@@ -138,7 +138,7 @@ func TestAddVirtualFails(t *testing.T) {
 
 // TestAddVirtualQuitWhileStarting: a virtual phone that quits while it
 // boots, as an emulator that crashed, stops showing Starting… and says
-// why, in Add phone and on its page, until it starts again.
+// why, in Add device and on its page, until it starts again.
 func TestAddVirtualQuitWhileStarting(t *testing.T) {
 	ta, tt := addVirtualApp(t)
 	ta.add.step = "virtual"
@@ -247,7 +247,7 @@ func TestVirtualLines(t *testing.T) {
 			t.Errorf("got %q, want %q", c.got, c.want)
 		}
 	}
-	if notes := removeNotes(&emu, driver.Android); len(notes) != 1 || !strings.Contains(notes[0], "Add phone › Virtual phone") {
+	if notes := removeNotes(&emu, driver.Android); len(notes) != 1 || !strings.Contains(notes[0], "Add device › Virtual phone") {
 		t.Errorf("remove notes %q", notes)
 	}
 }

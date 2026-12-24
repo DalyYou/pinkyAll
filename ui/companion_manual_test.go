@@ -15,7 +15,7 @@ import (
 // TestCompanionManual: a phone that does not let Pinky turn the app's
 // service on (vivo's OriginOS 6, GitHub issue #94) gets words that say so
 // and where the person turns it on, and no Turn on button, on its card, in
-// its checkup and on its line in Settings › Phones.
+// its checkup and on its line in Settings › Devices.
 func TestCompanionManual(t *testing.T) {
 	ta := newTestApp(t, fakeapi.Companion)
 	ta.api.SetCompanion("pixel-9", driver.CompanionManual)
@@ -39,7 +39,7 @@ func TestCompanionManual(t *testing.T) {
 
 	// The checkup says the same, with the way to the switch on vivo's
 	// phones, and the card then has it too.
-	if err := tt.Click("More phone controls"); err != nil {
+	if err := tt.Click("More device controls"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -62,7 +62,7 @@ func TestCompanionManual(t *testing.T) {
 	ta.page, ta.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, locales.CompanionLineManual()) {
-		t.Errorf("Settings › Phones: %q", tt.Texts())
+		t.Errorf("Settings › Devices: %q", tt.Texts())
 	}
 }
 
@@ -100,7 +100,7 @@ func TestCompanionInstallOnAPhoneThatIgnoresTheChange(t *testing.T) {
 }
 
 // TestCompanionManualOn: once the person turned the service on on such a
-// phone, the checkup and Settings › Phones say that it stays on until they
+// phone, the checkup and Settings › Devices say that it stays on until they
 // turn it off on the phone, and that the phone's apps can see it; the card
 // offers nothing.
 func TestCompanionManualOn(t *testing.T) {
@@ -120,7 +120,7 @@ func TestCompanionManualOn(t *testing.T) {
 		}
 	}
 
-	if err := tt.Click("More phone controls"); err != nil {
+	if err := tt.Click("More device controls"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -135,6 +135,6 @@ func TestCompanionManualOn(t *testing.T) {
 	ta.page, ta.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, locales.CompanionLineManualOn()) {
-		t.Errorf("Settings › Phones: %q", tt.Texts())
+		t.Errorf("Settings › Devices: %q", tt.Texts())
 	}
 }

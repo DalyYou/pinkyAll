@@ -41,3 +41,5 @@ android/standalone/local.properties
 /.claude/
 .idea/
 .vscode/
+
+mydocs/

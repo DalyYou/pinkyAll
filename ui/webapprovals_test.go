@@ -113,19 +113,19 @@ func TestWebApprovalsSettings(t *testing.T) {
 	ta, fa := webApprovalsApp(t)
 	tt := mg.NewTester(ta.view, 1280, 2600)
 	ta.waitFor(t, "the switch", func() bool { tt.Frame(); return hasText(tt, "Answer approvals in the browser") })
-	if hasText(tt, "Add a phone") {
-		t.Fatal("Add a phone shows while the switch is off")
+	if hasText(tt, "Add a device") {
+		t.Fatal("Add a device shows while the switch is off")
 	}
 	ta.settings.WebApprovals = true
-	ta.waitFor(t, "Add a phone", func() bool { tt.Frame(); return hasText(tt, "Make a link") })
+	ta.waitFor(t, "Add a device", func() bool { tt.Frame(); return hasText(tt, "Make a link") })
 	if err := tt.Click("Make a link"); err != nil {
 		t.Fatal(err)
 	}
-	ta.waitFor(t, "the link", func() bool { tt.Frame(); return hasText(tt, "Link for your phone") })
+	ta.waitFor(t, "the link", func() bool { tt.Frame(); return hasText(tt, "Link for your device") })
 	if hasText(tt, "PAIRTOKEN") {
 		t.Fatal("the link's token is on screen")
 	}
-	if err := tt.Click("Copy the link for your phone"); err != nil {
+	if err := tt.Click("Copy the link for your device"); err != nil {
 		t.Fatal(err)
 	}
 	if got := tt.Clipboard(); got != "https://macbook.tail1234.ts.net:8443/approvals#pair=PAIRTOKEN" {
@@ -134,12 +134,12 @@ func TestWebApprovalsSettings(t *testing.T) {
 
 	fa.request()
 	ta.waitFor(t, "the request", func() bool { tt.Frame(); return hasText(tt, "A browser asks to answer approvals") })
-	if !hasText(tt, "iPhone · Safari · alex@example.com. Allow it only if your phone shows this code:") || !hasText(tt, "482 913") ||
-		hasText(tt, "Link for your phone") {
+	if !hasText(tt, "iPhone · Safari · alex@example.com. Allow it only if your device shows this code:") || !hasText(tt, "482 913") ||
+		hasText(tt, "Link for your device") {
 		t.Fatalf("request: %q", tt.Texts())
 	}
 	// No Allow until the person says which phone the browser is on.
-	if slices.Contains(tt.Texts(), "Allow") || !hasText(tt, "Which phone is this browser on?") {
+	if slices.Contains(tt.Texts(), "Allow") || !hasText(tt, "Which device is this browser on?") {
 		t.Fatalf("Allow before the phone is chosen: %q", tt.Texts())
 	}
 	if err := tt.Click("Choose…"); err != nil {
@@ -180,12 +180,12 @@ func TestWebApprovalsSettings(t *testing.T) {
 // A browser that says it runs on an Android phone, said to be on another
 // device while an Android phone is connected: Settings warns that it may
 // be that phone, whose agent could then answer.
-func TestWebApprovalsOtherDevice(t *testing.T) {
+func TestWebApprovalsOtherPhone(t *testing.T) {
 	ta, fa := webApprovalsApp(t)
 	ta.settings.WebApprovals = true
 	fa.requestFrom("Android · Chrome")
 	tt := mg.NewTester(ta.view, 1280, 2600)
-	ta.waitFor(t, "the request", func() bool { tt.Frame(); return hasText(tt, "Which phone is this browser on?") })
+	ta.waitFor(t, "the request", func() bool { tt.Frame(); return hasText(tt, "Which device is this browser on?") })
 	if err := tt.Click("Choose…"); err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestWebApprovalsOtherDevice(t *testing.T) {
 	tt.Key(0, mg.KeyEnter)
 	ta.waitFor(t, "the warning", func() bool {
 		tt.Frame()
-		return hasText(tt, "This browser says it runs on an Android phone, and an Android phone is connected to Pinky.")
+		return hasText(tt, "This browser says it runs on an Android device, and an Android device is connected to Pinky.")
 	})
 	if got := ta.webMirror.approvalPick["req1"]; got != webApprovalsOther {
 		t.Fatalf("kept %q", got)
@@ -210,7 +210,7 @@ func TestWebApprovalsOtherDevice(t *testing.T) {
 	}
 }
 
-// TestWebApprovalsScreenshots writes Settings › Phones › Web mirror with a
+// TestWebApprovalsScreenshots writes Settings › Devices › Web mirror with a
 // request to answer approvals, in each language and theme, to the folder
 // PINKY_SCREENSHOTS names.
 func TestWebApprovalsScreenshots(t *testing.T) {

@@ -96,6 +96,7 @@ func featuresOf(dev driver.Device) Features {
 	_, f.Companion = dev.(driver.CompanionInstaller)
 	_, f.Pinch = dev.(driver.MultiToucher)
 	f.Rotate = hasSwitch(dev, driver.SwitchRotation)
+	_, f.Resolution = dev.(driver.StreamResolutionSetter)
 	return f
 }
 

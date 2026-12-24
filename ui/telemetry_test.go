@@ -120,7 +120,7 @@ func TestPrivacySettings(t *testing.T) {
 	if err := tt.Click("Show what's shared"); err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"What Pinky shares", `"install_id"`, `"runs.started": 1`, "never include what is on your phones' screens"} {
+	for _, want := range []string{"What Pinky shares", `"install_id"`, `"runs.started": 1`, "never include what is on your devices' screens"} {
 		if !hasText(tt, want) {
 			t.Errorf("no %q in %q", want, tt.Texts())
 		}
@@ -218,13 +218,13 @@ func TestFeedbackWithoutDiagnostics(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Type("Please add one.")
-	if err := tt.Click("Attach diagnostics: versions, settings, phone models and Pinky's recent logs"); err != nil {
+	if err := tt.Click("Attach diagnostics: versions, settings, device models and Pinky's recent logs"); err != nil {
 		t.Fatal(err)
 	}
 	if err := tt.Click("Copy feedback"); err != nil {
 		t.Fatal(err)
 	}
-	if got := tt.Clipboard(); !strings.HasPrefix(got, "Dark icon\n\nPlease add one.") || strings.Contains(got, "Phones (") {
+	if got := tt.Clipboard(); !strings.HasPrefix(got, "Dark icon\n\nPlease add one.") || strings.Contains(got, "Devices (") {
 		t.Fatalf("clipboard %q", got)
 	}
 	if err := tt.Click("Open on GitHub"); err != nil {

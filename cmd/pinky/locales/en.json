@@ -54,7 +54,7 @@
   "@schedDelete": {
     "description": "Scheduled task dialog: deletes the scheduled task."
   },
-  "schedDesktopNote": "Scheduled tasks run while Pinky is open on this computer, also with its window closed. A time missed while Pinky is quit or the computer sleeps is skipped and reported; one the phone is busy for waits up to 15 minutes. Nobody watches a scheduled run: Pinky never pays in it, and a step that needs your approval waits for you as usual.",
+  "schedDesktopNote": "Scheduled tasks run while Pinky is open on this computer, also with its window closed. A time missed while Pinky is quit or the computer sleeps is skipped and reported; one the device is busy for waits up to 15 minutes. Nobody watches a scheduled run: Pinky never pays in it, and a step that needs your approval waits for you as usual.",
   "@schedDesktopNote": {
     "description": "Scheduled task dialog: the note at the bottom on when scheduled tasks run on this computer and what Pinky does in a run nobody watches."
   },
@@ -70,7 +70,7 @@
   "@schedErrNoDays": {
     "description": "Scheduled task dialog: why it cannot be saved: On certain days without a day."
   },
-  "schedErrNoPhone": "Choose a phone.",
+  "schedErrNoPhone": "Choose a device.",
   "@schedErrNoPhone": {
     "description": "Scheduled task dialog: why it cannot be saved: no phone."
   },
@@ -272,7 +272,7 @@
       }
     }
   },
-  "schedSkipNoPhone": "The phone is no longer in Pinky.",
+  "schedSkipNoPhone": "The device is no longer in Pinky.",
   "@schedSkipNoPhone": {
     "description": "A scheduled task's skipped run: its phone was removed from Pinky."
   },
@@ -726,7 +726,7 @@
   "@addPhoneChooseIPhone": {
     "description": "Add phone, first step: under \"iPhone / iPad\" on its card, which iOS versions work."
   },
-  "addPhoneChooseTitle": "Which phone?",
+  "addPhoneChooseTitle": "Which device?",
   "@addPhoneChooseTitle": {
     "description": "Add phone, first step: the heading above two cards to pick from, Android and iPhone / iPad."
   },
@@ -880,7 +880,7 @@
   "@addPhoneIPhoneNoImageMac": {
     "description": "Add phone › iPhone, under the preparation step when this computer has no developer disk image (Apple's add-on that gives a phone its developer services; it comes with Xcode): the text on a Mac."
   },
-  "addPhoneIPhoneNoImageLegacy": "Current Xcode does not include an iOS 16 developer disk image. In Add phone › iPhone, choose Download to get a matching image and signature from the third-party mirror; Pinky checks both files before using them.",
+  "addPhoneIPhoneNoImageLegacy": "Current Xcode does not include an iOS 16 developer disk image. In Add device › iPhone, choose Download to get a matching image and signature from the third-party mirror; Pinky checks both files before using them.",
   "@addPhoneIPhoneNoImageLegacy": {
     "description": "Add phone › iPhone and the phone's page when an iOS 16 phone needs a developer disk image. The download offer follows on the Add phone page; current Xcode has no iOS 16 DeviceSupport image."
   },
@@ -1114,7 +1114,7 @@
   "@addPhoneIPhoneUsbmuxdStopped": {
     "description": "Add phone › iPhone, the step list: under the plug-in step on Linux, when no iPhone showed up for a while and usbmuxd is installed but not running. The command stays as it is."
   },
-  "addPhoneLabel": "Add phone",
+  "addPhoneLabel": "Add device",
   "@addPhoneLabel": {
     "description": "Add phone: the accessibility label of the wizard's card, which walks the person through adding a phone."
   },
@@ -1319,6 +1319,106 @@
   "addVirtualUse": "Use",
   "@addVirtualUse": {
     "description": "Add phone › Virtual phone: the button next to a running Simulator or emulator that is not one of Pinky's phones, as when the person removed it; makes it one again."
+  },
+  "addWDAConnect": "Connect",
+  "@addWDAConnect": {
+    "description": "Add phone › Connect via WDA URL: the button that adds the iPhone at the two URLs typed."
+  },
+  "addWDAConnectBusy": "Connecting…",
+  "@addWDAConnectBusy": {
+    "description": "Add phone › Connect via WDA URL: shown next to the spinner while Pinky checks the two URLs and adds the iPhone."
+  },
+  "addWDAConnectDetail": "Enter the two addresses an iPhone on another computer is forwarded to: WebDriverAgent's HTTP port and its MJPEG screen port. Nothing is installed on this computer and no cable is needed; use only on a network you trust, as the addresses are not encrypted.",
+  "@addWDAConnectDetail": {
+    "description": "Add phone › Connect via WDA URL: the line under the heading. WDA and MJPEG are protocol names and stay as they are."
+  },
+  "addWDAConnectDone": "Connected to {name} via WDA",
+  "@addWDAConnectDone": {
+    "description": "Add phone › Connect via WDA URL: a notice once the iPhone was added; its page opens. name is the phone's name."
+  },
+  "addWDAConnectDonePhone": "Connected to the iPhone via WDA",
+  "@addWDAConnectDonePhone": {
+    "description": "Add phone › Connect via WDA URL: a notice once the iPhone was added, when its name is unknown."
+  },
+  "addWDAConnectTitle": "Connect via WDA URL",
+  "@addWDAConnectTitle": {
+    "description": "Add phone › Connect via WDA URL: the heading of the step that adds an iPhone through a WebDriverAgent server on another computer."
+  },
+  "addWDAEntry": "Connect an iPhone through WDA on another computer",
+  "@addWDAEntry": {
+    "description": "Add phone: a link under the Android and iPhone tiles that opens Connect via WDA URL, for an iPhone whose WebDriverAgent is already running on another machine."
+  },
+  "addWDAFieldBase": "WebDriverAgent URL",
+  "@addWDAFieldBase": {
+    "description": "Add phone › Connect via WDA URL: the label of the field for the WebDriverAgent HTTP address, such as http://192.168.2.101:8100."
+  },
+  "addWDAFieldMJPEG": "MJPEG screen URL",
+  "@addWDAFieldMJPEG": {
+    "description": "Add phone › Connect via WDA URL: the label of the field for the MJPEG screen address, such as http://192.168.2.101:9100."
+  },
+  "addWDAInvalid": "Enter both URLs in full, like http://192.168.2.101:8100 and http://192.168.2.101:9100.",
+  "@addWDAInvalid": {
+    "description": "Add phone › Connect via WDA URL: the error when what was typed in either field is not an http or https URL with a host."
+  },
+  "addWDANote": "Apps, app installation, logs and files are not available on a phone added this way. Screens, taps and typing work as usual, and risky steps still ask you first.",
+  "@addWDANote": {
+    "description": "Add phone › Connect via WDA URL: the note under the form saying what does not work on a remote WDA phone."
+  },
+  "addWindowsConnect": "Connect",
+  "@addWindowsConnect": {
+    "description": "Add phone › Connect a remote Windows PC: the button that adds the PC at the addresses typed."
+  },
+  "addWindowsConnectBusy": "Connecting…",
+  "@addWindowsConnectBusy": {
+    "description": "Add phone › Connect a remote Windows PC: shown next to the spinner while Pinky checks the PC and adds it."
+  },
+  "addWindowsConnectDetail": "Enter the control address and token of server.py on the remote Windows PC, plus the signaling_server URL for WebRTC screen and input (or an MJPEG screen URL). Nothing is installed here; use only on a network you trust, as the token and addresses are not encrypted.",
+  "@addWindowsConnectDetail": {
+    "description": "Add phone › Connect a remote Windows PC: the line under the heading. server.py, screen_agent.py, token and MJPEG are protocol names and stay as they are."
+  },
+  "addWindowsConnectDone": "Connected to {name}",
+  "@addWindowsConnectDone": {
+    "description": "Add phone › Connect a remote Windows PC: a notice once the PC was added; its page opens. name is the PC's name."
+  },
+  "addWindowsConnectDonePC": "Connected to the Windows PC",
+  "@addWindowsConnectDonePC": {
+    "description": "Add phone › Connect a remote Windows PC: a notice once the PC was added, when its name is unknown."
+  },
+  "addWindowsConnectTitle": "Connect a remote Windows PC",
+  "@addWindowsConnectTitle": {
+    "description": "Add phone › Connect a remote Windows PC: the heading of the step that adds a PC through the windows_remote server."
+  },
+  "addWindowsEntry": "Add a remote Windows PC",
+  "@addWindowsEntry": {
+    "description": "Add phone: a link under the Android and iPhone tiles that adds a Windows PC on the LAN through the windows_remote server."
+  },
+  "addWindowsFieldControl": "Control address (host:port)",
+  "@addWindowsFieldControl": {
+    "description": "Add phone › Connect a remote Windows PC: the label of the field for the server.py TCP address, such as 192.168.2.101:5000."
+  },
+  "addWindowsFieldMJPEG": "MJPEG screen URL (optional fallback)",
+  "@addWindowsFieldMJPEG": {
+    "description": "Add phone › Connect a remote Windows PC: the label of the optional field for the screen_agent.py MJPEG address, such as http://192.168.2.101:9100."
+  },
+  "addWindowsFieldSignal": "Signal URL (WebRTC screen & input)",
+  "@addWindowsFieldSignal": {
+    "description": "Add phone › Connect a remote Windows PC: the label of the field for the signaling_server.py address, such as http://192.168.2.101:8080."
+  },
+  "addWindowsFieldSignalToken": "Signal token (optional)",
+  "@addWindowsFieldSignalToken": {
+    "description": "Add phone › Connect a remote Windows PC: the label of the optional field for the signaling server token; leave blank to use the control token."
+  },
+  "addWindowsFieldToken": "Token",
+  "@addWindowsFieldToken": {
+    "description": "Add phone › Connect a remote Windows PC: the label of the field for the shared token server.py requires."
+  },
+  "addWindowsInvalid": "Enter the control address, token and a signal or MJPEG URL in full, like 192.168.2.101:5000 and http://192.168.2.101:8080.",
+  "@addWindowsInvalid": {
+    "description": "Add phone › Connect a remote Windows PC: the error when a required field is empty or an address is invalid."
+  },
+  "addWindowsNote": "Screen sharing, clicks, typing, keys and screenshots work as usual. App lists, logs and files are not available; risky steps still ask you first.",
+  "@addWindowsNote": {
+    "description": "Add phone › Connect a remote Windows PC: the note under the form saying what does and does not work on a remote Windows PC."
   },
   "agentGeneric": "the agent",
   "@agentGeneric": {
@@ -1574,7 +1674,7 @@
   "@askPendingNote": {
     "description": "Ask Pinky: under a message the person sent that Pinky has not read yet; it can still be edited or withdrawn."
   },
-  "askPhone": "Phone",
+  "askPhone": "Device",
   "@askPhone": {
     "description": "Ask Pinky on All phones: the accessible name of the menu that chooses the phone for the task."
   },
@@ -1632,7 +1732,7 @@
   "@askSend": {
     "description": "Ask Pinky while its task runs: the button that sends the message in askSteerField."
   },
-  "askSetup": "Pinky can do simple tasks on your phone by itself, with an AI model you choose.",
+  "askSetup": "Pinky can do simple tasks on your device by itself, with an AI model you choose.",
   "@askSetup": {
     "description": "Ask Pinky before it is set up, under askTitle and above a link to Settings › Agents (askSetupKey or askSetupModel)."
   },
@@ -1660,11 +1760,11 @@
   "@askScreen": {
     "description": "Ask Pinky: the button that starts a question about what the phone shows now; the field may be empty."
   },
-  "askScreenTooltip": "Ask Pinky about what the phone shows now, or have it explained when the field is empty. Blocked apps and hidden codes stay hidden.",
+  "askScreenTooltip": "Ask Pinky about what the device shows now, or have it explained when the field is empty. Blocked apps and hidden codes stay hidden.",
   "@askScreenTooltip": {
     "description": "Ask Pinky: the tooltip of the button that asks about the phone's screen."
   },
-  "askScreenDefault": "Explain what the phone shows.",
+  "askScreenDefault": "Explain what the device shows.",
   "@askScreenDefault": {
     "description": "Ask Pinky: the task sent when the person asks about the screen with an empty field."
   },
@@ -1936,7 +2036,7 @@
       }
     }
   },
-  "awayNotConnected": "Connect {name} by cable or on this computer's Wi-Fi to set it up. While Tailscale runs on this computer, you can also connect it through Tailscale in Add phone › Android, at the port its Wireless debugging shows.",
+  "awayNotConnected": "Connect {name} by cable or on this computer's Wi-Fi to set it up. While Tailscale runs on this computer, you can also connect it through Tailscale in Add device › Android, at the port its Wireless debugging shows.",
   "@awayNotConnected": {
     "description": "Under awayTitle when the phone is not connected; also when turning it on at an address entered by hand fails because the phone is not connected by cable or Wi-Fi, while Tailscale does not run on this computer. Add phone › Android is addPhoneLabel › Android, where addAndroidTailnet leads to the steps through Tailscale (tailnetTitle). Wireless debugging is Android's own name: use that of Android's settings.",
     "placeholders": {
@@ -2044,7 +2144,7 @@
       }
     }
   },
-  "backgroundDesc": "Agents use a hidden second screen, so the phone stays yours and can stay locked. Applies from the next task.",
+  "backgroundDesc": "Agents use a hidden second screen, so the device stays yours and can stay locked. Applies from the next task.",
   "@backgroundDesc": {
     "description": "Settings › Phones: the line under Work in the background."
   },
@@ -2066,7 +2166,7 @@
   "@trafficTitle": {
     "description": "Settings › Phones: a phone's switch that lets agents read the web requests the phone makes during their tasks (phone_traffic), through Pinky's own proxy. Off by default."
   },
-  "trafficDesc": "Agents may see the web requests this phone makes during their tasks, once its proxy is set to Pinky. Pinky asks you first in each task, hides passwords and tokens, and never decrypts banking, payment or password apps.",
+  "trafficDesc": "Agents may see the web requests this device makes during their tasks, once its proxy is set to Pinky. Pinky asks you first in each task, hides passwords and tokens, and never decrypts banking, payment or password apps.",
   "@trafficDesc": {
     "description": "Settings › Phones: the line under Read network traffic."
   },
@@ -2088,7 +2188,7 @@
   "@trafficSetupTitle": {
     "description": "Settings › Phones, under Read network traffic once it is on: the row that opens the phone's setup for Pinky's proxy."
   },
-  "trafficSetupDesc": "The proxy setup link for this phone, Pinky's certificate, and what to set on the phone.",
+  "trafficSetupDesc": "The proxy setup link for this device, Pinky's certificate, and what to set on the device.",
   "@trafficSetupDesc": {
     "description": "The line under Send traffic through Pinky."
   },
@@ -2104,7 +2204,7 @@
   "@trafficSetupReading": {
     "description": "While the setup is first read."
   },
-  "trafficSetupWaiting": "Pinky is looking for this phone on this computer's networks…",
+  "trafficSetupWaiting": "Pinky is looking for this device on this computer's networks…",
   "@trafficSetupWaiting": {
     "description": "While Pinky has not found where the phone reaches its proxy yet."
   },
@@ -2132,7 +2232,7 @@
   "@trafficCopiedPACURL": {
     "description": "A toast after copying the proxy setup link."
   },
-  "trafficCAExpires": "It's valid until {date}. A month before then, Pinky makes a new one, and this phone needs the new one installed.",
+  "trafficCAExpires": "It's valid until {date}. A month before then, Pinky makes a new one, and this device needs the new one installed.",
   "@trafficCAExpires": {
     "description": "When Pinky's certificate ends. date is the day.",
     "placeholders": {
@@ -2142,7 +2242,7 @@
       }
     }
   },
-  "trafficCARenewed": "Pinky made a new certificate because the old one was about to expire. Install the new one on this phone (steps 2 to 4), then remove the old one.",
+  "trafficCARenewed": "Pinky made a new certificate because the old one was about to expire. Install the new one on this device (steps 2 to 4), then remove the old one.",
   "@trafficCARenewed": {
     "description": "A warning in the setup after Pinky replaced its certificate authority: the phone has to install the new certificate."
   },
@@ -2158,7 +2258,7 @@
   "@trafficBlockTitle": {
     "description": "Settings › Phones, in a phone's traffic setup: the hosts Pinky never decrypts or records for this phone."
   },
-  "trafficBlockDesc": "Pinky never decrypts banking, payment, brokerage or password-manager apps. Add other hosts here, subdomains included: agents see only that the phone reached them.",
+  "trafficBlockDesc": "Pinky never decrypts banking, payment, brokerage or password-manager apps. Add other hosts here, subdomains included: agents see only that the device reached them.",
   "@trafficBlockDesc": {
     "description": "The line under Never decrypt."
   },
@@ -2230,7 +2330,7 @@
   "@trafficAndroidAppsWarning": {
     "description": "A warning under the Android steps: apps targeting API 24 or later ignore user-installed certificates."
   },
-  "trafficOutsideTasks": "Pinky's proxy runs only during this phone's tasks. At other times, and while Pinky isn't running, the phone connects directly. If the phone can't reach the proxy setup link at all (on another network, or with this computer asleep), it may not connect until it can, so set its proxy back to Off when you no longer need this.",
+  "trafficOutsideTasks": "Pinky's proxy runs only during this device's tasks. At other times, and while Pinky isn't running, the device connects directly. If the device can't reach the proxy setup link at all (on another network, or with this computer asleep), it may not connect until it can, so set its proxy back to Off when you no longer need this.",
   "@trafficOutsideTasks": {
     "description": "A note under the steps: the proxy listens only during tasks; otherwise the automatic proxy goes direct, but a phone that can't fetch the setup link may stop connecting."
   },
@@ -2398,11 +2498,11 @@
       }
     }
   },
-  "changedConfirmTitle": "Trust this phone?",
+  "changedConfirmTitle": "Trust this device?",
   "@changedConfirmTitle": {
     "description": "The dialog that asks before Pinky trusts a device on the network that lacks Pinky's mark."
   },
-  "changedDetail": "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that phone, so Pinky doesn't use it, and agents can't either. That happens when the phone was reset, or when another device poses as it.",
+  "changedDetail": "A device on the network claims to be {phone}, but it lacks the mark Pinky left on that device, so Pinky doesn't use it, and agents can't either. That happens when the device was reset, or when another device poses as it.",
   "@changedDetail": {
     "description": "Under changedTitle, and in the checkup: why Pinky does not use a device on the network that claims to be a phone it set up. phone is the phone's name.",
     "placeholders": {
@@ -2422,7 +2522,7 @@
       }
     }
   },
-  "changedTrust": "Trust this phone…",
+  "changedTrust": "Trust this device…",
   "@changedTrust": {
     "description": "The button that trusts a device on the network that lacks Pinky's mark, as the phone Pinky set up under its name; it asks first."
   },
@@ -2486,15 +2586,15 @@
   "@checkAuthorizedAndroidFail": {
     "description": "The checkup, debugging allowed: an Android phone that has not allowed this computer. The quoted words are those of Android's prompt: use the words of Android's Simplified Chinese prompt."
   },
-  "checkAuthorizedFail": "The phone hasn't allowed this computer yet.",
+  "checkAuthorizedFail": "The device hasn't allowed this computer yet.",
   "@checkAuthorizedFail": {
     "description": "The checkup, debugging allowed: failed, on a phone the system says no more of."
   },
-  "checkAuthorizedPass": "The phone allows this computer.",
+  "checkAuthorizedPass": "The device allows this computer.",
   "@checkAuthorizedPass": {
     "description": "The checkup, debugging allowed: passed."
   },
-  "checkAuthorizedSkip": "Checked once the phone is connected.",
+  "checkAuthorizedSkip": "Checked once the device is connected.",
   "@checkAuthorizedSkip": {
     "description": "The checkup, debugging allowed: not checked while the phone is not connected."
   },
@@ -2622,7 +2722,7 @@
       }
     }
   },
-  "checkConnectionAndroidNote": "Over Wi-Fi: up to Android 16, Wireless debugging turns off when the phone leaves the Wi-Fi network (even for another access point of it) or restarts. Turn it on again, or pair again from Add phone.",
+  "checkConnectionAndroidNote": "Over Wi-Fi: up to Android 16, Wireless debugging turns off when the phone leaves the Wi-Fi network (even for another access point of it) or restarts. Turn it on again, or pair again from Add device.",
   "@checkConnectionAndroidNote": {
     "description": "The checkup, connection: a note for phones used over Wi-Fi. Wireless debugging is Android's own name."
   },
@@ -2938,15 +3038,15 @@
   "@checkRejected": {
     "description": "A check of the model: another error of the service; settingsAskCheckDetail follows with its words."
   },
-  "checkScreenFail": "The phone sends no screenshots, so agents can't see the screen. Restart the phone, then check again.",
+  "checkScreenFail": "The device sends no screenshots, so agents can't see the screen. Restart the device, then check again.",
   "@checkScreenFail": {
     "description": "The checkup, seeing the screen: failed."
   },
-  "checkScreenNoLivePicture": "The phone sends no live picture, so Pinky can't connect to it. Restart the phone, then check again. If that doesn't help, send feedback: its diagnostics include the details below.",
+  "checkScreenNoLivePicture": "The device sends no live picture, so Pinky can't connect to it. Restart the device, then check again. If that doesn't help, send feedback: its diagnostics include the details below.",
   "@checkScreenNoLivePicture": {
     "description": "The checkup, seeing the screen, of an iPhone that Pinky could not open because the phone sent no live picture of its screen; the driver's details (in English) follow. \"Send feedback\" is feedbackTitle."
   },
-  "checkScreenNoVideo": "The phone's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen.",
+  "checkScreenNoVideo": "The device's video encoder doesn't work with Pinky, so the mirror shows still pictures. Agents still see the screen.",
   "@checkScreenNoVideo": {
     "description": "The checkup, seeing the screen: works without the live picture."
   },
@@ -3018,7 +3118,7 @@
   "@checkWiFiIPhoneNotSeen": {
     "description": "An iPhone's or iPad's checkup, the Wi-Fi item: the phone's Wi-Fi connection is on, but the computer's device service does not list it over the network."
   },
-  "checkWiFiIPhoneOff": "Use iPhones and iPads over Wi-Fi is off in Settings › Phones, so Pinky leaves its Wi-Fi connection as it is.",
+  "checkWiFiIPhoneOff": "Use iPhones and iPads over Wi-Fi is off in Settings › Devices, so Pinky leaves its Wi-Fi connection as it is.",
   "@checkWiFiIPhoneOff": {
     "description": "An iPhone's or iPad's checkup, the Wi-Fi item: Pinky's Wi-Fi setting is off, so it did not look at the phone's Wi-Fi connection."
   },
@@ -3044,7 +3144,7 @@
       }
     }
   },
-  "checkWiFiPass": "You can also pair this phone over Wi-Fi, from Add phone.",
+  "checkWiFiPass": "You can also pair this phone over Wi-Fi, from Add device.",
   "@checkWiFiPass": {
     "description": "The checkup, Wi-Fi: the phone can be paired over Wi-Fi."
   },
@@ -3060,7 +3160,7 @@
   "@checkupAllGood": {
     "description": "The checkup: the summary line when every item passed."
   },
-  "checkupBack": "Back to the phone",
+  "checkupBack": "Back to the device",
   "@checkupBack": {
     "description": "The checkup page: the button that shows the phone's screen again."
   },
@@ -3088,7 +3188,7 @@
       }
     }
   },
-  "checkupIntro": "Pinky checks what it needs on the phone and on this computer, item by item, and says what to do about anything that doesn't work.",
+  "checkupIntro": "Pinky checks what it needs on the device and on this computer, item by item, and says what to do about anything that doesn't work.",
   "@checkupIntro": {
     "description": "The checkup page: the line under its heading."
   },
@@ -3114,7 +3214,7 @@
       }
     }
   },
-  "checkupTimeout": "the phone took too long to answer",
+  "checkupTimeout": "the device took too long to answer",
   "@checkupTimeout": {
     "description": "The checkup: the reason in checkupFailed when the phone did not answer in time."
   },
@@ -3132,7 +3232,7 @@
   "@checkupUnsupported": {
     "description": "The checkup, with a gateway that cannot run one."
   },
-  "checkupWaitOnline": "The other checks run once the phone is connected.",
+  "checkupWaitOnline": "The other checks run once the device is connected.",
   "@checkupWaitOnline": {
     "description": "The checkup of a phone that is not connected or not allowed yet."
   },
@@ -3608,7 +3708,7 @@
   "@connectCardChoose": {
     "description": "The button on the sidebar's card when several agents are installed: it opens Settings › Agents to connect one."
   },
-  "connectCardFound": "Pinky found {names} on this computer. Connect one to let it use your phones.",
+  "connectCardFound": "Pinky found {names} on this computer. Connect one to let it use your devices.",
   "@connectCardFound": {
     "description": "The sidebar's card while no agent is connected and several are installed. names is a list such as “Claude Code, Codex and Cursor”.",
     "placeholders": {
@@ -3618,7 +3718,7 @@
       }
     }
   },
-  "connectCardFoundOne": "Pinky found {agent} on this computer. Connect it to let it use your phones.",
+  "connectCardFoundOne": "Pinky found {agent} on this computer. Connect it to let it use your devices.",
   "@connectCardFoundOne": {
     "description": "The sidebar's card while no agent is connected and one agent is installed, above the button that connects it.",
     "placeholders": {
@@ -3636,7 +3736,7 @@
   "@connectCardLater": {
     "description": "The sidebar's card about connecting an agent: hides it until Pinky starts again."
   },
-  "connectCardNone": "Pinky lets an AI agent use your phone. Install one, such as Claude Code or Claude Desktop, then connect it.",
+  "connectCardNone": "Pinky lets an AI agent use your device. Install one, such as Claude Code or Claude Desktop, then connect it.",
   "@connectCardNone": {
     "description": "The sidebar's card while no agent is connected and none is installed. Keep the names Claude Code and Claude Desktop."
   },
@@ -3684,7 +3784,7 @@
       }
     }
   },
-  "connectDoneNow": "Connected. Ask {agent} to do something on your phone.",
+  "connectDoneNow": "Connected. Ask {agent} to do something on your device.",
   "@connectDoneNow": {
     "description": "Settings › Agents › Connect an agent: under an agent once Pinky is added, for an agent that reads the change at once.",
     "placeholders": {
@@ -3704,7 +3804,7 @@
       }
     }
   },
-  "connectDoneRestart": "Connected. Quit {agent} and open it again, then ask it to do something on your phone.",
+  "connectDoneRestart": "Connected. Quit {agent} and open it again, then ask it to do something on your device.",
   "@connectDoneRestart": {
     "description": "Settings › Agents › Connect an agent: under an agent once Pinky is added, for an app that reads its settings when it opens (Claude).",
     "placeholders": {
@@ -3714,7 +3814,7 @@
       }
     }
   },
-  "connectDoneSession": "Connected. Start a new {agent} session, then ask it to do something on your phone.",
+  "connectDoneSession": "Connected. Start a new {agent} session, then ask it to do something on your device.",
   "@connectDoneSession": {
     "description": "Settings › Agents › Connect an agent: under an agent once Pinky is added, for an agent that reads its MCP servers when a session starts (Claude Code, Codex).",
     "placeholders": {
@@ -4058,7 +4158,7 @@
   "@connectionChoose": {
     "description": "A link or button for an iPhone whose chosen connection does not work with it: opens Settings › Phones, where the connection is chosen."
   },
-  "connectionChosenNeedsIOS27": "This iPhone is set to connect through CoreDevice, which needs iOS 27 or later; it runs iOS {version}. Choose Automatic or Pinky on the iPhone in Settings › Phones.",
+  "connectionChosenNeedsIOS27": "This iPhone is set to connect through CoreDevice, which needs iOS 27 or later; it runs iOS {version}. Choose Automatic or Pinky on the iPhone in Settings › Devices.",
   "@connectionChosenNeedsIOS27": {
     "description": "The phone's page, its checkup and Add phone › iPhone, for an iPhone below iOS 27 whose connection in Settings › Phones was set to CoreDevice (connectionCoreDevice), which it cannot use. Automatic and Pinky on the iPhone are the other choices there (connectionAuto, connectionWDA). CoreDevice and WebDriverAgent are names.",
     "placeholders": {
@@ -4238,7 +4338,7 @@
   "@exportTask": {
     "description": "An item of the ⋯ menu in a task's detail: exports that task into a new folder on the Desktop."
   },
-  "feedbackAttach": "Attach diagnostics: versions, settings, phone models and Pinky's recent logs",
+  "feedbackAttach": "Attach diagnostics: versions, settings, device models and Pinky's recent logs",
   "@feedbackAttach": {
     "description": "Send feedback: the checkbox that attaches the diagnostics (in English) to the issue."
   },
@@ -4304,7 +4404,7 @@
   "@feedbackOpen": {
     "description": "Send feedback: the button that opens the new issue in the browser."
   },
-  "feedbackRedacted": "Phone names and IDs, your user name, e-mail and IP addresses, app and task names are taken out.",
+  "feedbackRedacted": "Device names and IDs, your user name, e-mail and IP addresses, app and task names are taken out.",
   "@feedbackRedacted": {
     "description": "Send feedback: under the checkbox, what the diagnostics leave out."
   },
@@ -4354,7 +4454,7 @@
       }
     }
   },
-  "flyoutNoPhones": "No phones connected",
+  "flyoutNoPhones": "No devices connected",
   "@flyoutNoPhones": {
     "description": "Menu bar flyout: in place of the phones when there are none."
   },
@@ -4376,7 +4476,7 @@
       }
     }
   },
-  "flyoutPhones": "Phones",
+  "flyoutPhones": "Devices",
   "@flyoutPhones": {
     "description": "Menu bar flyout: the heading above the phones."
   },
@@ -4392,7 +4492,7 @@
   "@flyoutReview": {
     "description": "Menu bar flyout: the action at the end of a Needs you row; a click opens the approval."
   },
-  "flyoutShowPhones": "Show Phones…",
+  "flyoutShowPhones": "Show Devices…",
   "@flyoutShowPhones": {
     "description": "Item of the menu bar icon's menu (the only way to it on Linux, whose tray icons get no clicks): opens the flyout with the phones."
   },
@@ -4746,6 +4846,18 @@
   "@guideXiaomiTap": {
     "description": "Add phone › Android, step 1 on Xiaomi, Redmi and POCO phones: the item to tap 7 times, as the phone names it."
   },
+  "groupAndroid": "Android devices",
+  "@groupAndroid": {
+    "description": "A heading above the Android devices in a grouped device list (sidebar, All devices, Settings, menu bar flyout)."
+  },
+  "groupIOS": "iOS devices",
+  "@groupIOS": {
+    "description": "A heading above the iPhone and iPad devices in a grouped device list."
+  },
+  "groupWindows": "Windows devices",
+  "@groupWindows": {
+    "description": "A heading above the Windows PCs in a grouped device list."
+  },
   "gwAgentGives": " If allowed, it {scope}.",
   "@gwAgentGives": {
     "description": "Follows gwAgentWants: what the agent may do if allowed; scope is scopeLineEverything and the like. Shown only in other languages; in English the gateway's own words show.",
@@ -4770,7 +4882,7 @@
       }
     }
   },
-  "gwAskAgent": "Let {agent} use your phones?",
+  "gwAskAgent": "Let {agent} use your devices?",
   "@gwAskAgent": {
     "description": "The title of an agent's first-connection request. Shown only in other languages; in English the gateway's own words show.",
     "placeholders": {
@@ -4797,6 +4909,16 @@
       "label": {
         "type": "String",
         "example": "Maps"
+      }
+    }
+  },
+  "gwAskRightClick": "Right-click “{label}”?",
+  "@gwAskRightClick": {
+    "description": "An approval's title: right-click the element with this label on a desktop device. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Photo"
       }
     }
   },
@@ -4967,6 +5089,34 @@
         "example": "600"
       }
     }
+  },
+  "gwDidRightClick": "Right-clicked “{label}”",
+  "@gwDidRightClick": {
+    "description": "A step: the agent right-clicked the element with this label on a desktop device. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Photo"
+      }
+    }
+  },
+  "gwDidRightClickAt": "Right-clicked at {x},{y}",
+  "@gwDidRightClickAt": {
+    "description": "A step: the agent right-clicked at a point of the screen on a desktop device. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "x": {
+        "type": "String",
+        "example": "540"
+      },
+      "y": {
+        "type": "String",
+        "example": "1200"
+      }
+    }
+  },
+  "gwDidRightClickBare": "Right-clicked",
+  "@gwDidRightClickBare": {
+    "description": "A step: the agent right-clicked, without a known place. Shown only in other languages; in English the gateway's own words show."
   },
   "gwDidLongPress": "Long-pressed “{label}”",
   "@gwDidLongPress": {
@@ -5521,6 +5671,34 @@
         "example": "Pixel 9"
       }
     }
+  },
+  "gwDoRightClick": "right-click “{label}”",
+  "@gwDoRightClick": {
+    "description": "What a step asked for: right-click the element with this label on a desktop device. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "label": {
+        "type": "String",
+        "example": "Photo"
+      }
+    }
+  },
+  "gwDoRightClickAt": "right-click at {x},{y}",
+  "@gwDoRightClickAt": {
+    "description": "What a step asked for: right-click at a point of the screen on a desktop device. Shown only in other languages; in English the gateway's own words show.",
+    "placeholders": {
+      "x": {
+        "type": "String",
+        "example": "540"
+      },
+      "y": {
+        "type": "String",
+        "example": "1200"
+      }
+    }
+  },
+  "gwDoRightClickBare": "right-click",
+  "@gwDoRightClickBare": {
+    "description": "What a step asked for: a right-click without a known place. Shown only in other languages; in English the gateway's own words show."
   },
   "gwDoLongPress": "long-press “{label}”",
   "@gwDoLongPress": {
@@ -6188,7 +6366,7 @@
       }
     }
   },
-  "gwStatusNewPhone": "New phone",
+  "gwStatusNewPhone": "New device",
   "@gwStatusNewPhone": {
     "description": "A phone's status: an Android phone or emulator Pinky has not used, which waits for the person to choose Use or Ignore because adding new phones automatically is off."
   },
@@ -6218,7 +6396,7 @@
   "@gwStatusPaused": {
     "description": "A phone's status line in the sidebar and tiles: the person paused Pinky's connection to it. Shown only in other languages; in English the gateway's own words show."
   },
-  "gwStatusPhoneChanged": "Not the same phone",
+  "gwStatusPhoneChanged": "Not the same device",
   "@gwStatusPhoneChanged": {
     "description": "A phone's status line: its connection over the network leads to a device that lacks the mark Pinky left on the phone, and Pinky waits for the person. Shown only in other languages; in English the gateway's own words show."
   },
@@ -6312,7 +6490,7 @@
       }
     }
   },
-  "gwStepConnectedOwnScreen": "{step}, on the phone's own screen",
+  "gwStepConnectedOwnScreen": "{step}, on the device's own screen",
   "@gwStepConnectedOwnScreen": {
     "description": "A task's first step when the agent asked to work on the phone's own screen although the person has agents work in the background (the background display has no home screen); step is gwStepConnected or gwStepConnectedReadOnly. Shown only in other languages; in English the gateway's own words show.",
     "placeholders": {
@@ -6658,11 +6836,11 @@
   "@gwStepUnlockWindowNoPad": {
     "description": "A step: unlocking without asking (unlockWindowTitle) for an agent's step failed before Pinky entered anything, so it ended. Shown only in other languages; in English the gateway's own words show."
   },
-  "gwStepUnlockWindowRestarted": "Did not unlock without asking: the phone has not been unlocked since it restarted, and that first unlock is yours",
+  "gwStepUnlockWindowRestarted": "Did not unlock without asking: the device has not been unlocked since it restarted, and that first unlock is yours",
   "@gwStepUnlockWindowRestarted": {
     "description": "A step: an agent's step found the phone locked while unlock without asking (unlockWindowTitle) is on, but the phone has not been unlocked since it restarted. Pinky leaves that first unlock to the person (on the phone, or from the computer with the unlock card) and entered nothing; unlock without asking stays on for later locks. Shown only in other languages; in English the gateway's own words show."
   },
-  "gwStepUnlockWindowWrongPIN": "Unlocking without asking failed: the phone did not accept the saved PIN. Unlock without asking has ended",
+  "gwStepUnlockWindowWrongPIN": "Unlocking without asking failed: the device did not accept the saved PIN. Unlock without asking has ended",
   "@gwStepUnlockWindowWrongPIN": {
     "description": "A step: the phone refused the saved PIN that unlock without asking (unlockWindowTitle) entered for an agent's step, so it ended and Pinky does not try the PIN again. Shown only in other languages; in English the gateway's own words show."
   },
@@ -6830,7 +7008,7 @@
       }
     }
   },
-  "gwUnlockDetail": "{agent} is waiting for the phone to unlock · {task}",
+  "gwUnlockDetail": "{agent} is waiting for the device to unlock · {task}",
   "@gwUnlockDetail": {
     "description": "The second line of the unlock card. Shown only in other languages; in English the gateway's own words show.",
     "placeholders": {
@@ -7190,7 +7368,7 @@
       }
     }
   },
-  "lostConfirmMessageQuiet": "Pinky restarts macOS's device service, usbmuxd, so that it looks for {phone} again. Every iPhone and iPad connected to this Mac, also on a cable, disconnects for a second or two, and tasks on them wait. You allowed this without a password in Settings › Phones.",
+  "lostConfirmMessageQuiet": "Pinky restarts macOS's device service, usbmuxd, so that it looks for {phone} again. Every iPhone and iPad connected to this Mac, also on a cable, disconnects for a second or two, and tasks on them wait. You allowed this without a password in Settings › Devices.",
   "@lostConfirmMessageQuiet": {
     "description": "The message of the dialog that asks before Pinky restarts macOS's device service, once the person allowed restarts without a password (settingsPhonesQuietRestart). phone is the lost iPhone's name.",
     "placeholders": {
@@ -7260,7 +7438,7 @@
   "@lostRestartNote": {
     "description": "Under the Restart device service button."
   },
-  "lostRestartNoteQuiet": "Every iPhone and iPad connected to this Mac, also on a cable, disconnects for a second or two. No password needed: you allowed it in Settings › Phones.",
+  "lostRestartNoteQuiet": "Every iPhone and iPad connected to this Mac, also on a cable, disconnects for a second or two. No password needed: you allowed it in Settings › Devices.",
   "@lostRestartNoteQuiet": {
     "description": "Under the Restart device service button, once the person allowed restarts without a password (settingsPhonesQuietRestart)."
   },
@@ -7306,11 +7484,11 @@
   "@menuActivity": {
     "description": "Phones menu: opens Activity (⌘1)."
   },
-  "menuAddPhone": "Add Phone…",
+  "menuAddPhone": "Add Device…",
   "@menuAddPhone": {
     "description": "Phones menu: opens Add phone (⌘N)."
   },
-  "menuPhones": "Phones",
+  "menuPhones": "Devices",
   "@menuPhones": {
     "description": "The menu bar's menu of the app's pages and Stop all."
   },
@@ -7428,7 +7606,7 @@
       }
     }
   },
-  "mirrorOffline": "The phone went offline.",
+  "mirrorOffline": "The device went offline.",
   "@mirrorOffline": {
     "description": "Over the mirror when the phone disconnected."
   },
@@ -7464,7 +7642,7 @@
   "@mirrorStreamEnded": {
     "description": "Over the mirror when the phone's live picture stopped; it connects again by itself."
   },
-  "mirrorUnsupported": "This phone has no live picture.",
+  "mirrorUnsupported": "This device has no live picture.",
   "@mirrorUnsupported": {
     "description": "Over the mirror of a phone that cannot stream its screen."
   },
@@ -7602,7 +7780,7 @@
   "@needsDone": {
     "description": "Button on a handoff card: the person did what the agent asked, and the phone goes back to the agent, with the note if there is one."
   },
-  "needsDoneTooltip": "Hand the phone back to {agent}",
+  "needsDoneTooltip": "Hand the device back to {agent}",
   "@needsDoneTooltip": {
     "description": "The tooltip of Done on a handoff card.",
     "placeholders": {
@@ -7616,11 +7794,11 @@
   "@needsFirstConnection": {
     "description": "The small line above a card's title when an agent connects for the first time and asks to use the phones. Other cards show the phone and app there, as \"Pixel 9 · Dinely\"."
   },
-  "needsHandoffHowTo": "Do it on the phone and click Done, or take over to do it here.",
+  "needsHandoffHowTo": "Do it on the device and click Done, or take over to do it here.",
   "@needsHandoffHowTo": {
     "description": "A handoff card: the agent asked the person to do something on the phone (its request is the card's title). Done and Take over are the card's buttons."
   },
-  "needsHandoffInControl": "You're in control. Click Done to hand the phone back to {agent}.",
+  "needsHandoffInControl": "You're in control. Click Done to hand the device back to {agent}.",
   "@needsHandoffInControl": {
     "description": "A handoff card (the agent asked the person to do something on the phone, its request is the title) after the person took over. Done is the card's button (needsDone).",
     "placeholders": {
@@ -7630,7 +7808,7 @@
       }
     }
   },
-  "needsHandoffLocked": "The phone is locked. {how}",
+  "needsHandoffLocked": "The device is locked. {how}",
   "@needsHandoffLocked": {
     "description": "A handoff card on a locked phone that this computer cannot unlock. how is a sentence that says how to unlock it, ending with needsThenClickDone.",
     "placeholders": {
@@ -7640,7 +7818,7 @@
       }
     }
   },
-  "needsHandoffLockedHere": "The phone is locked. Unlocking it here hands it back to {agent}. If you unlock it on the phone, click Done when you're finished.",
+  "needsHandoffLockedHere": "The device is locked. Unlocking it here hands it back to {agent}. If you unlock it on the device, click Done when you're finished.",
   "@needsHandoffLockedHere": {
     "description": "A handoff card on a locked phone that this computer can unlock, under the Unlock with Touch ID button. Done is the card's button (needsDone).",
     "placeholders": {
@@ -7650,7 +7828,7 @@
       }
     }
   },
-  "needsHandoffLockedHereThenDone": "The phone is locked. Unlock it here or on the phone, do what {agent} asked, then click Done.",
+  "needsHandoffLockedHereThenDone": "The device is locked. Unlock it here or on the device, do what {agent} asked, then click Done.",
   "@needsHandoffLockedHereThenDone": {
     "description": "A handoff card on a locked phone that this computer can unlock, under the Unlock with Touch ID button, when the agent asked for more than unlocking: unlocking does not hand the phone back. Done is the card's button (needsDone).",
     "placeholders": {
@@ -7664,7 +7842,7 @@
   "@needsHandoffNotePlaceholder": {
     "description": "The placeholder of the note field on a handoff card: what the person did on the phone, or what the agent should do next."
   },
-  "needsHandoffSetup": "Do it as asked. Once the phone is ready, {agent} goes on by itself.",
+  "needsHandoffSetup": "Do it as asked. Once the device is ready, {agent} goes on by itself.",
   "@needsHandoffSetup": {
     "description": "A handoff card, when the agent asked the person to do the setup step the phone waits for (such as trusting the computer; its request is the title): there is nothing to take over, and the agent goes on by itself once the phone is ready.",
     "placeholders": {
@@ -7728,7 +7906,7 @@
       }
     }
   },
-  "newPhoneDetail": "It's connected to this computer, but Pinky hasn't used it, and adding new phones automatically is off in Settings › Phones. So Pinky leaves it alone until you say it's yours: it doesn't install anything, change anything on it or let agents use it.",
+  "newPhoneDetail": "It's connected to this computer, but Pinky hasn't used it, and adding new phones automatically is off in Settings › Devices. So Pinky leaves it alone until you say it's yours: it doesn't install anything, change anything on it or let agents use it.",
   "@newPhoneDetail": {
     "description": "The page of a new Android phone or emulator that waits for Use or Ignore: why Pinky waits."
   },
@@ -7736,7 +7914,7 @@
   "@newPhoneIgnoreNote": {
     "description": "Under the Use and Ignore buttons of a new Android phone or emulator: how an ignored one comes back."
   },
-  "newPhoneIgnored": "Ignoring {name}. To use it after all, plug it in again, or turn on Add new Android phones automatically in Settings › Phones.",
+  "newPhoneIgnored": "Ignoring {name}. To use it after all, plug it in again, or turn on Add new Android phones automatically in Settings › Devices.",
   "@newPhoneIgnored": {
     "description": "A notice after the person chose Ignore for a new Android phone or emulator. name is the phone's name.",
     "placeholders": {
@@ -7756,7 +7934,7 @@
       }
     }
   },
-  "newPhoneUseNote": "Pinky then sets it up and connects to it, as with any phone you add.",
+  "newPhoneUseNote": "Pinky then sets it up and connects to it, as with any device you add.",
   "@newPhoneUseNote": {
     "description": "Under the Use and Ignore buttons of a new Android phone or emulator: what Use does."
   },
@@ -8006,7 +8184,7 @@
   "@panelActionsLikeThis": {
     "description": "Stands for the rule's name in panelAllowedTaskDetail and panelAlwaysAllowedDetail when the approval names no rule."
   },
-  "panelAgentAllowed": "{agent} can use your phones. Change what it may do in Settings › Agents.",
+  "panelAgentAllowed": "{agent} can use your devices. Change what it may do in Settings › Agents.",
   "@panelAgentAllowed": {
     "description": "The floating approval panel's confirmation under Allowed, after the person approved an agent's first connection. Settings › Agents is the Settings section that lists the agents.",
     "placeholders": {
@@ -8016,7 +8194,7 @@
       }
     }
   },
-  "panelAgentDenied": "{agent} can't use your phones.",
+  "panelAgentDenied": "{agent} can't use your devices.",
   "@panelAgentDenied": {
     "description": "The floating approval panel's confirmation under Denied, after the person denied an agent's first connection.",
     "placeholders": {
@@ -8362,7 +8540,7 @@
       }
     }
   },
-  "phoneAddPhone": "Add phone",
+  "phoneAddPhone": "Add device",
   "@phoneAddPhone": {
     "description": "Primary button on the Phones page before any phone is added: opens Add phone."
   },
@@ -8376,11 +8554,11 @@
       }
     }
   },
-  "phoneAllPhones": "All phones",
+  "phoneAllPhones": "All devices",
   "@phoneAllPhones": {
     "description": "The Phones page's title when it shows every phone as live tiles."
   },
-  "phoneAwayOff": "{name} stopped taking connections from afar, as it does when the phone restarts. Once this computer reaches it again another way, by cable, on the same Wi-Fi or through Tailscale at the port its Wireless debugging shows, turn Use away from home on again in Settings › Phones.",
+  "phoneAwayOff": "{name} stopped taking connections from afar, as it does when the phone restarts. Once this computer reaches it again another way, by cable, on the same Wi-Fi or through Tailscale at the port its Wireless debugging shows, turn Use away from home on again in Settings › Devices.",
   "@phoneAwayOff": {
     "description": "An offline phone's page, for a phone used away from home whose adb stopped listening. Another way means other than the connection through Tailscale at port 5555 that stopped; a computer never on the phone's network (a server, a VM) connects it through Tailscale at the port Wireless debugging shows. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones. Wireless debugging is Android's own name: use that of Android's settings.",
     "placeholders": {
@@ -8390,15 +8568,15 @@
       }
     }
   },
-  "phoneBackgroundDesc": "Agents use a hidden second screen, so the phone stays yours and can stay locked. From the next task.",
+  "phoneBackgroundDesc": "Agents use a hidden second screen, so the device stays yours and can stay locked. From the next task.",
   "@phoneBackgroundDesc": {
     "description": "Under Work in the background in ⋯ under the mirror: what the switch does, and that it applies from the agent's next task."
   },
-  "phoneBackgroundUnsupported": "This phone can't give agents a second screen.",
+  "phoneBackgroundUnsupported": "This device can't give agents a second screen.",
   "@phoneBackgroundUnsupported": {
     "description": "Under Work in the background in ⋯, when the phone can't do it (the switch is disabled)."
   },
-  "phoneBannerHandBackHint": "Hand back to let agents use this phone again.",
+  "phoneBannerHandBackHint": "Hand back to let agents use this device again.",
   "@phoneBannerHandBackHint": {
     "description": "The banner above the mirror, after the bold phoneBannerInControl, when no agent waits: Hand back is the banner's button."
   },
@@ -8486,7 +8664,7 @@
   "@phoneKeyRecents": {
     "description": "Android's Recents key (recent apps), a button under the mirror (accessibility label and tooltip)."
   },
-  "phoneKeysAgentScreen": "{agent} works on its own screen. Show the phone's screen to use the phone.",
+  "phoneKeysAgentScreen": "{agent} works on its own screen. Show the device's screen to use the device.",
   "@phoneKeysAgentScreen": {
     "description": "The tooltip of the disabled keys under the mirror while it shows the agent's hidden second screen. \"Phone's screen\" is a choice of the switch next to them.",
     "placeholders": {
@@ -8528,7 +8706,7 @@
       }
     }
   },
-  "phoneMoreControls": "More phone controls",
+  "phoneMoreControls": "More device controls",
   "@phoneMoreControls": {
     "description": "The accessibility label and tooltip of the ⋯ button under the mirror, which opens Take screenshot, Record screen, Rotate and Work in the background."
   },
@@ -8582,7 +8760,7 @@
       }
     }
   },
-  "phoneNoPhones": "No phones yet",
+  "phoneNoPhones": "No devices yet",
   "@phoneNoPhones": {
     "description": "The Phones page before any phone is added, above the Add phone button."
   },
@@ -8658,7 +8836,7 @@
       }
     }
   },
-  "phonePageTitle": "Phones",
+  "phonePageTitle": "Devices",
   "@phonePageTitle": {
     "description": "The Phones page's title before any phone is added."
   },
@@ -8694,7 +8872,7 @@
       }
     }
   },
-  "phonePhoneScreen": "Phone's screen",
+  "phonePhoneScreen": "Device's screen",
   "@phonePhoneScreen": {
     "description": "Choice of the switch under the mirror while an agent works on a hidden second screen: the mirror shows the phone's own screen."
   },
@@ -8719,6 +8897,22 @@
   "phoneRecordScreenTooltip": "Agent tasks are recorded while Record the screen is on in Settings › Privacy",
   "@phoneRecordScreenTooltip": {
     "description": "The tooltip of the disabled Record screen item: recording happens through a setting. \"Record the screen\" is the switch's name in Settings › Privacy."
+  },
+  "phoneStreamResolution": "Stream resolution",
+  "@phoneStreamResolution": {
+    "description": "A row of ⋯ under the mirror of a remote Windows PC: the dropdown beside it sets the resolution of the screen stream, so text is sharper at higher values."
+  },
+  "phoneStreamResolutionCall": "change the stream resolution",
+  "@phoneStreamResolutionCall": {
+    "description": "A verb phrase that completes the toast \"Couldn't …: <error>\" when changing the stream resolution fails."
+  },
+  "phoneStreamResolutionDesc": "Higher values make text sharper but use more bandwidth.",
+  "@phoneStreamResolutionDesc": {
+    "description": "Under Stream resolution in ⋯ under the mirror: what the choice trades off."
+  },
+  "phoneStreamResolutionNative": "Native (auto fit)",
+  "@phoneStreamResolutionNative": {
+    "description": "The first option of the Stream resolution dropdown: keep the remote monitor's full resolution."
   },
   "phoneRotate": "Rotate",
   "@phoneRotate": {
@@ -8748,7 +8942,7 @@
   "@phoneRotateReverseLandscape": {
     "description": "A button of the Rotate row, as its tooltip: the phone turned a quarter clockwise, its top on the right."
   },
-  "phoneRotateTooltip": "Turning the screen needs Pinky on the iPhone. Settings › Phones says how to install it, or lets you choose it for this phone.",
+  "phoneRotateTooltip": "Turning the screen needs Pinky on the iPhone. Settings › Devices says how to install it, or lets you choose it for this phone.",
   "@phoneRotateTooltip": {
     "description": "The tooltip of the disabled Rotate item on an iPhone or iPad that cannot use Pinky on the iPhone: it is not installed, or the person chose CoreDevice for it in Settings › Phones. The app calls both phones. Settings › Phones says how to install Pinky on the iPhone and offers it as connectionWDA. WebDriverAgent is a name."
   },
@@ -8850,7 +9044,7 @@
   "@phoneSwitchHelperTask": {
     "description": "Under the title of an iPhone's page while Pinky changes its connection to Pinky on the iPhone during an agent's task, so the person does not think the task moved to the phone."
   },
-  "phoneTailnetAway": "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the phone is online.",
+  "phoneTailnetAway": "Pinky can't reach {name} through Tailscale now. It connects again by itself once Tailscale says the device is online.",
   "@phoneTailnetAway": {
     "description": "An offline phone's page, for a phone used away from home that does not answer through Tailscale.",
     "placeholders": {
@@ -9264,7 +9458,7 @@
   "@remoteNewTokenTitle": {
     "description": "Settings › Agents › Remote agents: the title of the dialog that asks before making a new agent token (remoteNewToken)."
   },
-  "remoteOthersWarning": "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your phones.",
+  "remoteOthersWarning": "Other computers on your network can reach Pinky at this address. Anyone with the agent token can ask to use your devices.",
   "@remoteOthersWarning": {
     "description": "Settings › Agents › Remote agents: a warning under the address when other computers can reach it (0.0.0.0, a LAN address)."
   },
@@ -9328,13 +9522,17 @@
   "@remoteURLTitle": {
     "description": "Settings › Agents › Remote agents: the row of the URL agents connect to, as http://127.0.0.1:7465/mcp."
   },
-  "removePhoneAddBackAndroid": "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add phone.",
+  "removePhoneAddBackAndroid": "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add device.",
   "@removePhoneAddBackAndroid": {
     "description": "In the Remove phone dialog, for an Android phone that is offline now: how to add it back. Add phone is the sidebar's sidebarAddPhone."
   },
   "removePhoneAddBackIPhone": "To add it back later, plug it in again.",
   "@removePhoneAddBackIPhone": {
     "description": "In the Remove phone dialog, for an iPhone that is offline now: how to add it back."
+  },
+  "removePhoneAddBackWindows": "To add it back later, enter its control address, token and MJPEG URL again in Add device.",
+  "@removePhoneAddBackWindows": {
+    "description": "In the Remove phone dialog, for a remote Windows PC: how to add it back."
   },
   "removePhoneBusy": "Removing…",
   "@removePhoneBusy": {
@@ -9434,11 +9632,11 @@
   "@removePhoneHistoryStays": {
     "description": "Under the history check box of the Remove phone dialog while it is off. Activity is the sidebar's sidebarActivity."
   },
-  "removePhoneLink": "Remove this phone",
+  "removePhoneLink": "Remove this device",
   "@removePhoneLink": {
     "description": "A link on the page of a phone that is offline or needs setup: it opens the Remove phone dialog."
   },
-  "removePhoneMenu": "Remove this phone…",
+  "removePhoneMenu": "Remove this device…",
   "@removePhoneMenu": {
     "description": "A menu item in a phone's ⋯ menus and right-click menus: it opens the Remove phone dialog."
   },
@@ -9476,15 +9674,15 @@
       }
     }
   },
-  "removePhoneTrust": "The phone keeps trusting this computer, so other apps that use it are not affected.",
+  "removePhoneTrust": "The device keeps trusting this computer, so other apps that use it are not affected.",
   "@removePhoneTrust": {
     "description": "In the Remove phone dialog: Pinky does not unpair the phone from the computer (USB debugging, wireless debugging, iPhone trust)."
   },
-  "removePhoneVirtual": "Pinky stops using it, even while it runs. To add it back, start or use it in Add phone › Virtual phone.",
+  "removePhoneVirtual": "Pinky stops using it, even while it runs. To add it back, start or use it in Add device › Virtual phone.",
   "@removePhoneVirtual": {
     "description": "A note in the Remove phone dialog for an iOS Simulator or Android emulator."
   },
-  "removePhoneWiFi": "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again or connect by IP address in Add phone, or plug it in.",
+  "removePhoneWiFi": "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again or connect by IP address in Add device, or plug it in.",
   "@removePhoneWiFi": {
     "description": "In the Remove phone dialog, for an Android phone connected over Wi-Fi now. Add phone is the sidebar's sidebarAddPhone."
   },
@@ -9622,7 +9820,7 @@
   "@ruleActionPayments": {
     "description": "What the Payments rule covers, inside \"Always allow payments in Dinely\"."
   },
-  "ruleActionPhoneSettings": "changing phone settings",
+  "ruleActionPhoneSettings": "changing device settings",
   "@ruleActionPhoneSettings": {
     "description": "What the Phone settings rule covers, inside settingsSafetyAlwaysRemoveAgentItem."
   },
@@ -9726,7 +9924,7 @@
   "@ruleSettingsChanges": {
     "description": "The name of the policy rule that asks before changing a setting."
   },
-  "ruleSettingsPhone": "Phone settings",
+  "ruleSettingsPhone": "Device settings",
   "@ruleSettingsPhone": {
     "description": "The name of the built-in rule that asks before an agent changes a phone's settings for testing: the screen's rotation, light or dark appearance, a simulated location, or an app's language."
   },
@@ -9854,7 +10052,7 @@
   "@settingsAdvancedIntro": {
     "description": "Settings › Advanced: the line under the page title."
   },
-  "settingsAdvancedNoPhones": "No phones connected.",
+  "settingsAdvancedNoPhones": "No devices connected.",
   "@settingsAdvancedNoPhones": {
     "description": "Settings › Advanced, in Developer mode: the line under Backends when no phone is connected."
   },
@@ -9926,7 +10124,7 @@
   "@settingsAgentsAppsMissing": {
     "description": "A short note beside a name in the list of apps to tick under \"Only the apps I choose\" that names no app on the connected phones, such as an English name on a phone that shows the app under its Chinese one: a name the agent gave for its task (greyed, unticked), or one chosen before."
   },
-  "settingsAgentsAppsNone": "No app on your phones matches.",
+  "settingsAgentsAppsNone": "No app on your devices matches.",
   "@settingsAgentsAppsNone": {
     "description": "In place of the list of apps to tick under \"Only the apps I choose\", when what is typed in the field above it matches no app."
   },
@@ -9964,7 +10162,7 @@
   "@settingsAgentsNone": {
     "description": "Settings › Agents: in place of the list while no agent has connected. Below is Connect an agent (connectTitle)."
   },
-  "settingsAgentsNoneYet": "No agent has used Pinky yet. Ask one you connected below to do something on your phone.",
+  "settingsAgentsNoneYet": "No agent has used Pinky yet. Ask one you connected below to do something on your device.",
   "@settingsAgentsNoneYet": {
     "description": "Settings › Agents: in place of the list while no agent has connected to Pinky, but one is connected under Connect an agent (its settings start Pinky)."
   },
@@ -10010,7 +10208,7 @@
       }
     }
   },
-  "settingsAgentsRemoveMessage": "Pinky forgets that you allowed {agent}, what it may do and the actions you chose Always allow for it. If it is using a phone, its task stops. The next time it connects, Pinky asks you again. Its tasks stay in Activity.",
+  "settingsAgentsRemoveMessage": "Pinky forgets that you allowed {agent}, what it may do and the actions you chose Always allow for it. If it is using a device, its task stops. The next time it connects, Pinky asks you again. Its tasks stay in Activity.",
   "@settingsAgentsRemoveMessage": {
     "description": "Settings › Agents: the message of the alert before an agent is removed. Always allow is the approval card's choice (Settings › Safety lists what the person chose it for); Activity is the page of past tasks.",
     "placeholders": {
@@ -10116,7 +10314,7 @@
   "@settingsAskCostDescTokens": {
     "description": "Settings › Agents › Ask Pinky with a model whose prices Pinky does not know: the line under settingsAskCost."
   },
-  "settingsAskIntro": "Give Pinky a task at the top of Tasks and it does it on the phone by itself, with an AI model you choose. Your rules, approvals and blocked apps apply as for any agent, and its tasks show in Activity.",
+  "settingsAskIntro": "Give Pinky a task at the top of Tasks and it does it on the device by itself, with an AI model you choose. Your rules, approvals and blocked apps apply as for any agent, and its tasks show in Activity.",
   "@settingsAskIntro": {
     "description": "Settings › Agents › Ask Pinky: the line under its title."
   },
@@ -10292,7 +10490,7 @@
   "@settingsAskSteps": {
     "description": "Settings › Agents › Ask Pinky: the title of the step limit."
   },
-  "settingsAskStepsDesc": "Each action on the phone is a step.",
+  "settingsAskStepsDesc": "Each action on the device is a step.",
   "@settingsAskStepsDesc": {
     "description": "Settings › Agents › Ask Pinky: the line under settingsAskSteps."
   },
@@ -10454,7 +10652,7 @@
   "@settingsMemoryDeleteAll": {
     "description": "Settings › Agents › Memory: the button that deletes every note, and the confirming button of its dialog."
   },
-  "settingsMemoryDeleteAllMessage": "Every note on this computer is deleted. The phones keep theirs.",
+  "settingsMemoryDeleteAllMessage": "Every note on this computer is deleted. The devices keep theirs.",
   "@settingsMemoryDeleteAllMessage": {
     "description": "Settings › Agents › Memory: the message of the dialog before Delete All."
   },
@@ -10494,7 +10692,7 @@
   "@settingsPageTitle": {
     "description": "The Settings page's title, in its header."
   },
-  "settingsPhonesAdd": "Add phone",
+  "settingsPhonesAdd": "Add device",
   "@settingsPhonesAdd": {
     "description": "Settings › Phones: the button under the list that opens Add phone."
   },
@@ -10502,7 +10700,7 @@
   "@settingsPhonesAutoAdd": {
     "description": "Settings › Phones: the switch that lets Pinky set up and connect to an Android phone or emulator it has not used as soon as it connects. Off, such a phone waits for Use or Ignore."
   },
-  "settingsPhonesAutoAddDesc": "When an Android phone or emulator Pinky hasn't used connects to this computer, Pinky sets it up and connects to it. Turn this off to have Pinky leave such a phone alone until you choose Use. Phones you've used before connect as usual, and emulators you start from Add phone need no answer.",
+  "settingsPhonesAutoAddDesc": "When an Android phone or emulator Pinky hasn't used connects to this computer, Pinky sets it up and connects to it. Turn this off to have Pinky leave such a phone alone until you choose Use. Phones you've used before connect as usual, and emulators you start from Add device need no answer.",
   "@settingsPhonesAutoAddDesc": {
     "description": "Settings › Phones: under settingsPhonesAutoAdd."
   },
@@ -10528,7 +10726,7 @@
   "@settingsPhonesFound": {
     "description": "Settings › Phones: the status of a phone Pinky found on Wi-Fi and has not used; Use and Ignore follow it."
   },
-  "settingsPhonesIntro": "Phones this computer can reach.",
+  "settingsPhonesIntro": "Devices this computer can reach.",
   "@settingsPhonesIntro": {
     "description": "Settings › Phones: the line under the page title."
   },
@@ -10536,11 +10734,11 @@
   "@settingsPhonesNeedsSetup": {
     "description": "Settings › Phones: the state at the end of a phone's row, next to an amber dot: plugged in but not ready yet (USB debugging off, not trusted…)."
   },
-  "settingsPhonesNew": "New phone",
+  "settingsPhonesNew": "New device",
   "@settingsPhonesNew": {
     "description": "Settings › Phones: the status of an Android phone or emulator Pinky has not used, while adding new phones automatically is off; Use and Ignore follow it."
   },
-  "settingsPhonesNone": "No phones yet.",
+  "settingsPhonesNone": "No devices yet.",
   "@settingsPhonesNone": {
     "description": "Settings › Phones: in place of the list while no phone is known."
   },
@@ -10720,7 +10918,7 @@
   "@settingsPrivacyRecordSize": {
     "description": "Settings › Privacy: the row that chooses how big task recordings are, shown under Record the screen during tasks while that is on; before a select of Smaller or Original; also the select's accessibility label."
   },
-  "settingsPrivacyRecordSizeDesc": "Smaller recordings take a fraction of the space, and the text of every step stays readable. Pinky makes them when a task ends. Original keeps the picture as the phone sent it.",
+  "settingsPrivacyRecordSizeDesc": "Smaller recordings take a fraction of the space, and the text of every step stays readable. Pinky makes them when a task ends. Original keeps the picture as the device sent it.",
   "@settingsPrivacyRecordSizeDesc": {
     "description": "Settings › Privacy: the line under Recording size. Smaller and Original are the choices of its select."
   },
@@ -11086,7 +11284,7 @@
   "@settingsSafetyAppLabel": {
     "description": "Settings › Safety: the accessibility label of the field of an app to block."
   },
-  "settingsSafetyAppNoMatch": "No app on your phones is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app from your phones.",
+  "settingsSafetyAppNoMatch": "No app on your devices is named “{name}”. Pinky blocks only that exact name: check the spelling, or pick the app from your devices.",
   "@settingsSafetyAppNoMatch": {
     "description": "Settings › Safety › Add app: a warning under the field when what the person typed is not the name or package of any app on the connected phones. name is what they typed.",
     "placeholders": {
@@ -11100,7 +11298,7 @@
   "@settingsSafetyAppPlaceholder": {
     "description": "Settings › Safety: the placeholder of the field of an app to block, which takes the app's name or its package name, as com.example.app."
   },
-  "settingsSafetyAppsLoading": "Looking for the apps on your phones…",
+  "settingsSafetyAppsLoading": "Looking for the apps on your devices…",
   "@settingsSafetyAppsLoading": {
     "description": "Settings › Safety › Add app: under the field while Pinky lists the apps on the connected phones."
   },
@@ -11114,11 +11312,11 @@
       }
     }
   },
-  "settingsSafetyAppsNoPhone": "Connect a phone to pick from its apps, or type the app's exact name or package.",
+  "settingsSafetyAppsNoPhone": "Connect a device to pick from its apps, or type the app's exact name or package.",
   "@settingsSafetyAppsNoPhone": {
     "description": "Settings › Safety › Add app: under the field when no connected phone could list its apps."
   },
-  "settingsSafetyAppsOnPhones": "On your phones",
+  "settingsSafetyAppsOnPhones": "On your devices",
   "@settingsSafetyAppsOnPhones": {
     "description": "Settings › Safety › Add app: the heading of the apps on the connected phones that match what is typed, which the person can click to block."
   },
@@ -11168,15 +11366,15 @@
   "@settingsSafetyVirtualCredentialsDesc": {
     "description": "Settings › Safety: the line under Allow passwords on virtual phones."
   },
-  "settingsSafetyPhoneCredentials": "Allow passwords on phones",
+  "settingsSafetyPhoneCredentials": "Allow passwords on devices",
   "@settingsSafetyPhoneCredentials": {
     "description": "Settings › Safety: the switch that lets agents type passwords and one-time codes on real phones, asking the person in each app. Off by default."
   },
-  "settingsSafetyPhoneCredentialsDesc": "Agents may type passwords and one-time codes their task gives them on your phones, to sign in with test accounts. Pinky asks you each time, unless you always allow it in that app. Never the phone's own passcode.",
+  "settingsSafetyPhoneCredentialsDesc": "Agents may type passwords and one-time codes their task gives them on your devices, to sign in with test accounts. Pinky asks you each time, unless you always allow it in that app. Never the device's own passcode.",
   "@settingsSafetyPhoneCredentialsDesc": {
     "description": "Settings › Safety: the line under Allow passwords on phones. Phones means real phones, as opposed to emulators and Simulators. Always allow is the approval card's choice; the phone's own passcode is the one that unlocks it."
   },
-  "settingsSafetyIntro": "Pinky checks every action before it reaches the phone. Agents can't change these settings.",
+  "settingsSafetyIntro": "Pinky checks every action before it reaches the device. Agents can't change these settings.",
   "@settingsSafetyIntro": {
     "description": "Settings › Safety: the line under the page title."
   },
@@ -11274,7 +11472,7 @@
       }
     }
   },
-  "settingsSafetyUnlockDescMac": "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Phones.",
+  "settingsSafetyUnlockDescMac": "Save your phone PIN in the Keychain; unlock with Touch ID. Save each phone's PIN in Settings › Devices.",
   "@settingsSafetyUnlockDescMac": {
     "description": "Settings › Safety, on a Mac: the line under Unlock from this computer. The Keychain is macOS's; Settings › Phones is where each phone's PIN is entered."
   },
@@ -11298,7 +11496,7 @@
   "@settingsSectionAgents": {
     "description": "Settings: the section of the agents that connect to Pinky. Its tab on the left and its page title."
   },
-  "settingsSectionPhones": "Phones",
+  "settingsSectionPhones": "Devices",
   "@settingsSectionPhones": {
     "description": "Settings: the section of the phones this computer can reach. Its tab on the left, its page title and the accessibility label of its list of phones."
   },
@@ -11372,11 +11570,11 @@
   "@sidebarActivity": {
     "description": "The sidebar row that opens Activity, the finished tasks."
   },
-  "sidebarAddPhone": "Add phone",
+  "sidebarAddPhone": "Add device",
   "@sidebarAddPhone": {
     "description": "The sidebar row that opens Add phone."
   },
-  "sidebarAllPhones": "All phones",
+  "sidebarAllPhones": "All devices",
   "@sidebarAllPhones": {
     "description": "The sidebar row that shows every phone at once, as live tiles."
   },
@@ -11394,7 +11592,7 @@
       }
     }
   },
-  "sidebarPhones": "Phones",
+  "sidebarPhones": "Devices",
   "@sidebarPhones": {
     "description": "The sidebar's heading above the list of phones."
   },
@@ -11478,15 +11676,15 @@
   "@stepPhoneBusy": {
     "description": "The second line of a step that was not done because Pinky on the phone ran a task of its own on the phone, or Pinky on another computer used it."
   },
-  "stepPhoneLocked": "The phone was locked",
+  "stepPhoneLocked": "The device was locked",
   "@stepPhoneLocked": {
     "description": "The second line of a step that failed because the phone was locked."
   },
-  "stepPhoneNeedsSetup": "The phone needed setup first",
+  "stepPhoneNeedsSetup": "The device needed setup first",
   "@stepPhoneNeedsSetup": {
     "description": "The second line of a step that was not done because the phone waited for a setup step first, such as trusting the computer or allowing USB debugging."
   },
-  "stepPhoneOffline": "The phone went offline",
+  "stepPhoneOffline": "The device went offline",
   "@stepPhoneOffline": {
     "description": "The second line of a step that failed because the phone went offline."
   },
@@ -11562,7 +11760,7 @@
   "@tailnetConnect": {
     "description": "Button by a phone on the tailnet: connects to it."
   },
-  "tailnetConnectDetail": "Set each phone up once while it's connected to this computer, by cable, on the same Wi-Fi or here at the port its Wireless debugging shows: turn on Use away from home for it in Settings › Phones. Pinky then reaches it through Tailscale wherever it is.",
+  "tailnetConnectDetail": "Set each phone up once while it's connected to this computer, by cable, on the same Wi-Fi or here at the port its Wireless debugging shows: turn on Use away from home for it in Settings › Devices. Pinky then reaches it through Tailscale wherever it is.",
   "@tailnetConnectDetail": {
     "description": "Step 3: above the list of phones on the tailnet. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones. Here means this page: a phone that refuses Connect can be connected below at the port its Wireless debugging shows (tailnetPortField), which is how a server or a VM, never on the phone's network, sets it up. Wireless debugging is Android's own name; use that of Android's settings."
   },
@@ -11656,7 +11854,7 @@
       }
     }
   },
-  "tailnetNotListeningDetail": "Set it up once while it's near this computer: connect it by cable or on the same Wi-Fi, then turn on Use away from home for it in Settings › Phones. If Wireless debugging is on on the phone, you can instead enter the port it shows under IP address & Port, and turn on Use away from home once it's connected that way.",
+  "tailnetNotListeningDetail": "Set it up once while it's near this computer: connect it by cable or on the same Wi-Fi, then turn on Use away from home for it in Settings › Devices. If Wireless debugging is on on the phone, you can instead enter the port it shows under IP address & Port, and turn on Use away from home once it's connected that way.",
   "@tailnetNotListeningDetail": {
     "description": "Under tailnetNotListening, above the port field (tailnetPortField). Wireless debugging and IP address & Port are Android's own names; use those of Android's Simplified Chinese settings. Use away from home is awayTitle; Settings › Phones is settingsPageTitle › settingsSectionPhones."
   },
@@ -11764,7 +11962,7 @@
   "@tasksNoToolCalls": {
     "description": "Developer mode: in place of a task's tool calls before the agent made any."
   },
-  "tasksNone": "No tasks running. Ask your agent to use a phone.",
+  "tasksNone": "No tasks running. Ask your agent to use a device.",
   "@tasksNone": {
     "description": "In place of the Tasks list when no agent is working on any phone."
   },
@@ -11862,7 +12060,7 @@
   "@tasksStatusLocked": {
     "description": "A task card's status, next to a dot: the phone is locked and the agent waits for it to be unlocked."
   },
-  "tasksStatusNeedsSetup": "Phone needs setup",
+  "tasksStatusNeedsSetup": "Device needs setup",
   "@tasksStatusNeedsSetup": {
     "description": "A task card's status, next to a dot: the phone waits for a setup step (such as trusting the computer) before the agent can use it."
   },
@@ -11940,11 +12138,11 @@
   "@telShareUsage": {
     "description": "Settings › Privacy: the switch that sends usage statistics and crash reports."
   },
-  "telShareUsageDesc": "Counts such as tasks run, tools used and phones connected, about once a day, and where Pinky's code stopped after a crash. Never your screens, what's typed, apps, phone names or PINs.",
+  "telShareUsageDesc": "Counts such as tasks run, tools used and devices connected, about once a day, and where Pinky's code stopped after a crash. Never your screens, what's typed, apps, device names or PINs.",
   "@telShareUsageDesc": {
     "description": "Under telShareUsage: what is sent and what never is."
   },
-  "telSharedDesc": "About once a day, Pinky sends counts like these, with a random install ID, its version and your computer's system, and after a crash, where in Pinky's code it stopped. They never include what is on your phones' screens, what is typed, app names, phone names or IDs, PINs or file names. Turn this off in Settings › Privacy, or set DO_NOT_TRACK=1.",
+  "telSharedDesc": "About once a day, Pinky sends counts like these, with a random install ID, its version and your computer's system, and after a crash, where in Pinky's code it stopped. They never include what is on your devices' screens, what is typed, app names, device names or IDs, PINs or file names. Turn this off in Settings › Privacy, or set DO_NOT_TRACK=1.",
   "@telSharedDesc": {
     "description": "What Pinky shares: what goes out, above the report itself (JSON, in English)."
   },
@@ -12024,7 +12222,7 @@
   "@unlockBusy": {
     "description": "The unlock button while it unlocks the phone; it reads \"Unlock with Touch ID\" (or the platform's word) otherwise."
   },
-  "unlockCallWhat": "unlock the phone",
+  "unlockCallWhat": "unlock the device",
   "@unlockCallWhat": {
     "description": "Fills \"Couldn't …: <error>\", a notice when unlocking a phone fails: a verb phrase."
   },
@@ -12052,7 +12250,7 @@
       }
     }
   },
-  "unlockErrNoPIN": "No PIN is saved for {name}. Save it in Settings › Phones.",
+  "unlockErrNoPIN": "No PIN is saved for {name}. Save it in Settings › Devices.",
   "@unlockErrNoPIN": {
     "description": "A notice when unlocking failed because no PIN is saved for the phone. name is the phone's name.",
     "placeholders": {
@@ -12116,7 +12314,7 @@
       }
     }
   },
-  "unlockErrWrongPIN": "The saved PIN didn't unlock {name}. To keep the phone from locking you out, Pinky won't try it again by itself. If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Phones.",
+  "unlockErrWrongPIN": "The saved PIN didn't unlock {name}. To keep the phone from locking you out, Pinky won't try it again by itself. If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Devices.",
   "@unlockErrWrongPIN": {
     "description": "A notice when the phone refused its saved PIN. Pinky stops trying it by itself, as phones lock out, or erase themselves, after repeated wrong PINs; the person can still try it once more with Try again (unlockTryAgain) on the phone's card. name is the phone's name; Settings › Phones is Pinky's Settings page.",
     "placeholders": {
@@ -12198,7 +12396,7 @@
       }
     }
   },
-  "unlockOnPhoneWrongPIN": "The saved PIN didn't unlock it, so Pinky won't try it again by itself. Unlock it on the phone{end} If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Phones.",
+  "unlockOnPhoneWrongPIN": "The saved PIN didn't unlock it, so Pinky won't try it again by itself. Unlock it on the phone{end} If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Devices.",
   "@unlockOnPhoneWrongPIN": {
     "description": "The locked phone's card, after the phone refused its saved PIN: Pinky won't try it again by itself, and the button Try again (unlockTryAgain) below lets the person try it once more. end as in unlockOnPhone.",
     "placeholders": {
@@ -12212,15 +12410,15 @@
   "@unlockOrOnPhone": {
     "description": "The locked phone's card in Needs you: the small line under the button that unlocks it from this computer."
   },
-  "unlockPitchMac": "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the phone up.",
+  "unlockPitchMac": "Save its PIN and you can unlock it from this computer with Touch ID when an agent needs it, without picking the device up.",
   "@unlockPitchMac": {
     "description": "macOS: the locked phone's card when no PIN is saved for it, above the button Save PIN…. The card is in a narrow side panel."
   },
-  "unlockPitchOther": "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the phone up.",
+  "unlockPitchOther": "Save its PIN and you can unlock it from this computer when an agent needs it, without picking the device up.",
   "@unlockPitchOther": {
     "description": "Linux: the locked phone's card when no PIN is saved for it, above the button Save PIN…. The card is in a narrow side panel."
   },
-  "unlockPitchWindows": "Save its PIN and you can unlock it from this computer with Windows Hello when an agent needs it, without picking the phone up.",
+  "unlockPitchWindows": "Save its PIN and you can unlock it from this computer with Windows Hello when an agent needs it, without picking the device up.",
   "@unlockPitchWindows": {
     "description": "Windows: the locked phone's card when no PIN is saved for it, above the button Save PIN…. The card is in a narrow side panel."
   },
@@ -12266,7 +12464,7 @@
   "@unlockWindowConfirming": {
     "description": "Under the switch Unlock without asking (unlockWindowTitle) while the system asks the person to confirm with Touch ID, Windows Hello or the keyring's password."
   },
-  "unlockWindowDesc": "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 24 hours. Agents never see the PIN.",
+  "unlockWindowDesc": "Confirm once, and Pinky unlocks the device for agents' tasks for up to 24 hours. Agents never see the PIN.",
   "@unlockWindowDesc": {
     "description": "Under the switch Unlock without asking (unlockWindowTitle), in Settings › Phones and in the ⋯ menu under a phone's mirror, while it is off."
   },
@@ -12356,11 +12554,11 @@
       }
     }
   },
-  "unlockWindowNoPIN": "Save the phone's PIN first.",
+  "unlockWindowNoPIN": "Save the device's PIN first.",
   "@unlockWindowNoPIN": {
     "description": "Why the switch Unlock without asking (unlockWindowTitle) cannot be turned on: no PIN is saved for the phone."
   },
-  "unlockWindowNoUnlock": "This phone can't be unlocked from this computer.",
+  "unlockWindowNoUnlock": "This device can't be unlocked from this computer.",
   "@unlockWindowNoUnlock": {
     "description": "Why the switch Unlock without asking (unlockWindowTitle) cannot be turned on, in the ⋯ menu under a phone's mirror: Pinky cannot enter a PIN on this phone."
   },
@@ -12420,7 +12618,7 @@
       }
     }
   },
-  "unlockWindowWrongPIN": "The phone didn't accept the saved PIN. Unlock it on the phone, or update its PIN, first.",
+  "unlockWindowWrongPIN": "The device didn't accept the saved PIN. Unlock it on the device, or update its PIN, first.",
   "@unlockWindowWrongPIN": {
     "description": "Why the switch Unlock without asking (unlockWindowTitle) cannot be turned on again: the phone refused the saved PIN, and Pinky never tries it again by itself until the phone was unlocked or its PIN changed."
   },
@@ -12870,7 +13068,7 @@
       }
     }
   },
-  "updateNewsOnPhones": "{count, plural, one {On # phone} other {On # phones}}",
+  "updateNewsOnPhones": "{count, plural, one {On # device} other {On # devices}}",
   "@updateNewsOnPhones": {
     "description": "The What's new card's second line after Pinky on the phone was updated on several phones.",
     "placeholders": {
@@ -13056,7 +13254,7 @@
   "@updateWhereUnsigned": {
     "description": "Why this Pinky cannot update itself: it is a local build. Shown only in other languages; in English internal/update's own words show."
   },
-  "webApprovalsTooMany": "At most {count} phones can answer approvals. Remove one first.",
+  "webApprovalsTooMany": "At most {count} devices can answer approvals. Remove one first.",
   "@webApprovalsTooMany": {
     "description": "Settings › Phones › Web mirror: a toast when the person allows another phone while the most are added.",
     "placeholders": {
@@ -13070,7 +13268,7 @@
   "@webApprovalsToggle": {
     "description": "Settings › Phones › Web mirror: the switch that lets the person allow or deny a held step from a browser on their phone, through Tailscale."
   },
-  "webApprovalsDesc": "Allow or deny a held step from your phone, through Tailscale. Each answer asks for Face ID, a fingerprint or the phone's passcode. Pinky forgets the phones you add when it quits.",
+  "webApprovalsDesc": "Allow or deny a held step from your device, through Tailscale. Each answer asks for Face ID, a fingerprint or the device's passcode. Pinky forgets the devices you add when it quits.",
   "@webApprovalsDesc": {
     "description": "Settings › Phones › Web mirror: the line under the switch Answer approvals in the browser."
   },
@@ -13078,11 +13276,11 @@
   "@webApprovalsNeedsTailnet": {
     "description": "Settings › Phones › Web mirror: shown under Answer approvals in the browser while Tailscale does not serve the web mirror yet."
   },
-  "webApprovalsAdd": "Add a phone",
+  "webApprovalsAdd": "Add a device",
   "@webApprovalsAdd": {
     "description": "Settings › Phones › Web mirror: the row that makes a link to open on the phone that should answer approvals."
   },
-  "webApprovalsAddDesc": "Makes a link to open on your phone. It works once, for 5 minutes.",
+  "webApprovalsAddDesc": "Makes a link to open on your device. It works once, for 5 minutes.",
   "@webApprovalsAddDesc": {
     "description": "Settings › Phones › Web mirror: the line under Add a phone."
   },
@@ -13090,11 +13288,11 @@
   "@webApprovalsAddButton": {
     "description": "Settings › Phones › Web mirror: the button of the row Add a phone, which makes the link."
   },
-  "webApprovalsLink": "Link for your phone",
+  "webApprovalsLink": "Link for your device",
   "@webApprovalsLink": {
     "description": "Settings › Phones › Web mirror: the row with the link that adds a phone, once made."
   },
-  "webApprovalsLinkDesc": "Open it on your phone, then come back here to allow it.",
+  "webApprovalsLinkDesc": "Open it on your device, then come back here to allow it.",
   "@webApprovalsLinkDesc": {
     "description": "Settings › Phones › Web mirror: the line under Link for your phone."
   },
@@ -13102,7 +13300,7 @@
   "@webApprovalsRequest": {
     "description": "Settings › Phones › Web mirror: the title of a request from a browser that opened the link and made a passkey, waiting for the person to allow it."
   },
-  "webApprovalsRequestDesc": "{browser} · {login}. Allow it only if your phone shows this code:",
+  "webApprovalsRequestDesc": "{browser} · {login}. Allow it only if your device shows this code:",
   "@webApprovalsRequestDesc": {
     "description": "Settings › Phones › Web mirror: the line under A browser asks to answer approvals, followed by the six-digit code in large type. browser is as \"iPhone · Safari\", login the Tailscale login.",
     "placeholders": {
@@ -13120,11 +13318,11 @@
   "@webApprovalsUnknownBrowser": {
     "description": "Settings › Phones › Web mirror: stands for the browser's name in a request to answer approvals when Pinky can't tell which browser it is."
   },
-  "webApprovalsWhich": "Which phone is this browser on?",
+  "webApprovalsWhich": "Which device is this browser on?",
   "@webApprovalsWhich": {
     "description": "Settings › Phones › Web mirror: in a request to answer approvals, the label of a menu of the phones connected to Pinky, and Another device. The person picks one before Allow."
   },
-  "webApprovalsWhichDesc": "While an agent uses that phone, and for 30 seconds after, Pinky refuses answers from it: whoever drives the phone could tap Allow.",
+  "webApprovalsWhichDesc": "While an agent uses that device, and for 30 seconds after, Pinky refuses answers from it: whoever drives the device could tap Allow.",
   "@webApprovalsWhichDesc": {
     "description": "Settings › Phones › Web mirror: under webApprovalsWhich, why Pinky asks."
   },
@@ -13136,15 +13334,15 @@
   "@webApprovalsOther": {
     "description": "Settings › Phones › Web mirror: in the menu of webApprovalsWhich, a device that is not a phone connected to Pinky."
   },
-  "webApprovalsOtherIPhone": "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that phone, choose it: otherwise an agent using it could answer.",
+  "webApprovalsOtherIPhone": "This browser says it runs on an iPhone, and an iPhone is connected to Pinky. If it is that device, choose it: otherwise an agent using it could answer.",
   "@webApprovalsOtherIPhone": {
     "description": "Settings › Phones › Web mirror: a warning under webApprovalsWhich when the person picks webApprovalsOther for a browser that says it runs on an iPhone while an iPhone is connected."
   },
-  "webApprovalsOtherAndroid": "This browser says it runs on an Android phone, and an Android phone is connected to Pinky. If it is that phone, choose it: otherwise an agent using it could answer.",
+  "webApprovalsOtherAndroid": "This browser says it runs on an Android device, and an Android device is connected to Pinky. If it is that device, choose it: otherwise an agent using it could answer.",
   "@webApprovalsOtherAndroid": {
     "description": "Settings › Phones › Web mirror: as webApprovalsOtherIPhone, for Android."
   },
-  "webApprovalsNoDevice": "That phone is no longer connected to Pinky. Choose again.",
+  "webApprovalsNoDevice": "That device is no longer connected to Pinky. Choose again.",
   "@webApprovalsNoDevice": {
     "description": "Settings › Phones › Web mirror: a toast when the phone chosen in webApprovalsWhich went away before Allow."
   },
@@ -13152,7 +13350,7 @@
   "@webApprovalsAllow": {
     "description": "Settings › Phones › Web mirror: the button that adds the browser of a request."
   },
-  "webApprovalsCopyLink": "Copy the link for your phone",
+  "webApprovalsCopyLink": "Copy the link for your device",
   "@webApprovalsCopyLink": {
     "description": "Settings › Phones › Web mirror: the accessible name of the copy button on the row Link for your phone."
   },
@@ -13160,7 +13358,7 @@
   "@webApprovalsDeny": {
     "description": "Settings › Phones › Web mirror: the button that turns a request down."
   },
-  "webApprovalsPhones": "Phones that answer approvals",
+  "webApprovalsPhones": "Devices that answer approvals",
   "@webApprovalsPhones": {
     "description": "Settings › Phones › Web mirror: the title of the list of browsers added to answer approvals."
   },
@@ -13204,7 +13402,7 @@
   "@webApprovalsRemove": {
     "description": "Settings › Phones › Web mirror: the button that takes a phone's right to answer approvals away."
   },
-  "webApprovalsRemoved": "The phone can no longer answer approvals",
+  "webApprovalsRemoved": "The device can no longer answer approvals",
   "@webApprovalsRemoved": {
     "description": "Settings › Phones › Web mirror: a toast after Remove."
   },
@@ -13216,7 +13414,7 @@
   "@webApprovalsPageTailnet": {
     "description": "The approvals page: the request did not come through Tailscale from the owner of the computer."
   },
-  "webApprovalsPageNotAdded": "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Phones › Web mirror and click Make a link next to Add a phone.",
+  "webApprovalsPageNotAdded": "This browser can't answer approvals yet. In Pinky on your computer, open Settings › Devices › Web mirror and click Make a link next to Add a device.",
   "@webApprovalsPageNotAdded": {
     "description": "The approvals page in a browser that was not added."
   },
@@ -13224,15 +13422,15 @@
   "@webApprovalsPageNoPasskeys": {
     "description": "The approvals page in a browser without passkeys (WebAuthn)."
   },
-  "webApprovalsPageAddTitle": "Answer Pinky's approvals on this phone",
+  "webApprovalsPageAddTitle": "Answer Pinky's approvals on this device",
   "@webApprovalsPageAddTitle": {
     "description": "The approvals page opened with the link that adds a phone: its title."
   },
-  "webApprovalsPageAddBody": "The phone keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer.",
+  "webApprovalsPageAddBody": "The device keeps a passkey for your computer, and asks for Face ID, a fingerprint or its passcode each time you answer.",
   "@webApprovalsPageAddBody": {
     "description": "The approvals page opened with the link that adds a phone: the text under its title."
   },
-  "webApprovalsPageAddButton": "Add this phone",
+  "webApprovalsPageAddButton": "Add this device",
   "@webApprovalsPageAddButton": {
     "description": "The approvals page: the button that makes the passkey."
   },
@@ -13262,7 +13460,7 @@
   "@webApprovalsPageTurnedDown": {
     "description": "The approvals page: the person clicked Deny on the request in Pinky's Settings."
   },
-  "webApprovalsPageAdded": "This phone can answer approvals now. Keep this page open: approvals show here as they come.",
+  "webApprovalsPageAdded": "This device can answer approvals now. Keep this page open: approvals show here as they come.",
   "@webApprovalsPageAdded": {
     "description": "The approvals page right after the person allowed the phone."
   },
@@ -13270,7 +13468,7 @@
   "@webApprovalsPageNone": {
     "description": "The approvals page when no approval is open."
   },
-  "webApprovalsPageRemoved": "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › Phones › Web mirror.",
+  "webApprovalsPageRemoved": "This browser can no longer answer approvals: it was removed in Pinky, or Pinky quit. Add it again from Settings › Devices › Web mirror.",
   "@webApprovalsPageRemoved": {
     "description": "The approvals page when its session no longer works."
   },
@@ -13342,7 +13540,7 @@
       }
     }
   },
-  "webApprovalsPageBusy": "An agent is using this phone, or just did, so it can't answer approvals now. Answer on the computer or on another phone.",
+  "webApprovalsPageBusy": "An agent is using this device, or just did, so it can't answer approvals now. Answer on the computer or on another device.",
   "@webApprovalsPageBusy": {
     "description": "The approvals page, on a phone Pinky drives, while an agent uses it."
   },
@@ -13370,15 +13568,15 @@
   "@webMirrorControlTailnetLinkDesc": {
     "description": "Settings › Phones › Web mirror: under webMirrorControlTailnetLink. Through Tailscale, only the tailnet login this computer is signed in as may use the phone."
   },
-  "webMirrorControlToggle": "Let the browser use the phone",
+  "webMirrorControlToggle": "Let the browser use the device",
   "@webMirrorControlToggle": {
     "description": "Settings › Phones › Web mirror: the switch that lets pages opened with the control link use the phone."
   },
-  "webMirrorControlWarning": "Anyone with the control link can use the phone as you can, in any app, blocked apps included: Pinky's rules don't apply to you. Open it only on your own devices.",
+  "webMirrorControlWarning": "Anyone with the control link can use the device as you can, in any app, blocked apps included: Pinky's rules don't apply to you. Open it only on your own devices.",
   "@webMirrorControlWarning": {
     "description": "Settings › Phones › Web mirror: the amber warning while control from the browser is on."
   },
-  "webMirrorControllers": "{count, plural, one {# can use the phone} other {# can use the phone}}",
+  "webMirrorControllers": "{count, plural, one {# can use the device} other {# can use the device}}",
   "@webMirrorControllers": {
     "description": "Settings › Phones › Web mirror: after webMirrorViewers, how many of those browsers can use the phone."
   },
@@ -13386,7 +13584,7 @@
   "@webMirrorPageBack": {
     "description": "The web mirror's page: the button that presses Back on the phone."
   },
-  "webMirrorPageControlOff": "Using the phone from the browser is off. Turn it on in Pinky: Settings › Phones › Web mirror.",
+  "webMirrorPageControlOff": "Using the device from the browser is off. Turn it on in Pinky: Settings › Devices › Web mirror.",
   "@webMirrorPageControlOff": {
     "description": "The web mirror's page opened with the control link while control is off in Settings."
   },
@@ -13402,7 +13600,7 @@
   "@webMirrorPageInControl": {
     "description": "The web mirror's page, in the bar at the top, while the person's input paused an agent's task."
   },
-  "webMirrorPageTailnetUser": "Through Tailscale, only the owner of the computer running Pinky can use the phone: sign in to Tailscale on this device as them. Tagged devices and public links can't.",
+  "webMirrorPageTailnetUser": "Through Tailscale, only the owner of the computer running Pinky can use the device: sign in to Tailscale on this device as them. Tagged devices and public links can't.",
   "@webMirrorPageTailnetUser": {
     "description": "The web mirror's page: the control link was opened through Tailscale without a signed-in user (a tagged device, or Tailscale Funnel). tailnet is Tailscale's word: keep it."
   },
@@ -13422,7 +13620,7 @@
   "@webMirrorFailed": {
     "description": "Settings › Phones › Web mirror: in red under the switch when the mirror could not start, as when another program uses its port. error is the system's own words, in English."
   },
-  "webMirrorIntro": "Watch a phone's screen in a web browser, on this computer or on your other devices through Tailscale, and use the phone there if you allow it below.",
+  "webMirrorIntro": "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the device there if you allow it below.",
   "@webMirrorIntro": {
     "description": "Settings › Phones › Web mirror: under the heading webMirrorTitle, what the web mirror is. Tailscale is a product name: keep it."
   },
@@ -13458,7 +13656,7 @@
   "@webMirrorOpen": {
     "description": "Settings › Phones › Web mirror: the button that opens the mirror in the computer's web browser."
   },
-  "webMirrorPageBadToken": "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Phones › Web mirror.",
+  "webMirrorPageBadToken": "This link no longer works: its key was replaced. Copy it again in Pinky: Settings › Devices › Web mirror.",
   "@webMirrorPageBadToken": {
     "description": "The web mirror's page in a browser: the link's key is wrong, as after New link. Settings › Phones › Web mirror is the place in Pinky; translate it with the app's names."
   },
@@ -13466,7 +13664,7 @@
   "@webMirrorPageConnecting": {
     "description": "The web mirror's page in a browser: while it connects."
   },
-  "webMirrorPageEnded": "The phone's picture stopped. Reconnecting…",
+  "webMirrorPageEnded": "The device's picture stopped. Reconnecting…",
   "@webMirrorPageEnded": {
     "description": "The web mirror's page in a browser: the phone's video ended, as when the phone was unplugged."
   },
@@ -13474,11 +13672,11 @@
   "@webMirrorPageInsecure": {
     "description": "The web mirror's page in a browser opened over plain HTTP from another device, where WebCodecs is not available. tailnet is Tailscale's word: keep it."
   },
-  "webMirrorPageNoPhone": "No phone is connected to Pinky. Waiting for one…",
+  "webMirrorPageNoPhone": "No device is connected to Pinky. Waiting for one…",
   "@webMirrorPageNoPhone": {
     "description": "The web mirror's page in a browser: no phone is online."
   },
-  "webMirrorPageNoToken": "This link has no key. Copy it again in Pinky: Settings › Phones › Web mirror.",
+  "webMirrorPageNoToken": "This link has no key. Copy it again in Pinky: Settings › Devices › Web mirror.",
   "@webMirrorPageNoToken": {
     "description": "The web mirror's page in a browser: opened without the key after the # of the link."
   },
@@ -13486,7 +13684,7 @@
   "@webMirrorPageNoWebCodecs": {
     "description": "The web mirror's page in a browser without WebCodecs."
   },
-  "webMirrorPagePhone": "Phone",
+  "webMirrorPagePhone": "Device",
   "@webMirrorPagePhone": {
     "description": "The web mirror's page in a browser: the accessibility label of the list that picks which phone to show."
   },
@@ -13494,15 +13692,15 @@
   "@webMirrorPageReconnecting": {
     "description": "The web mirror's page in a browser: the connection dropped."
   },
-  "webMirrorPageStreamFailed": "Couldn't get the phone's picture: {detail}. Trying again…",
+  "webMirrorPageStreamFailed": "Couldn't get the device's picture: {detail}. Trying again…",
   "@webMirrorPageStreamFailed": {
     "description": "The web mirror's page in a browser: the phone's video did not open. detail is Pinky's own words, in English."
   },
-  "webMirrorPageTitle": "Phone screen · Pinky",
+  "webMirrorPageTitle": "Device screen · Pinky",
   "@webMirrorPageTitle": {
     "description": "The web mirror's page: the browser tab's title."
   },
-  "webMirrorPageUnsupported": "This browser can't decode the phone's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC.",
+  "webMirrorPageUnsupported": "This browser can't decode the device's {codec} video. Try Safari, or Chrome or Edge on a Mac or a Windows PC.",
   "@webMirrorPageUnsupported": {
     "description": "The web mirror's page in a browser that cannot decode the phone's codec. codec is \"HEVC (H.265)\" or \"H.264\"."
   },
@@ -13530,7 +13728,7 @@
   "@webMirrorTitle": {
     "description": "Settings › Phones: the heading of the part that shows phones in a web browser, and its accessibility label."
   },
-  "webMirrorToggle": "Show phones in a web browser",
+  "webMirrorToggle": "Show devices in a web browser",
   "@webMirrorToggle": {
     "description": "Settings › Phones › Web mirror: the switch that turns the web mirror on."
   },
@@ -13538,7 +13736,7 @@
   "@webMirrorViewers": {
     "description": "Settings › Phones › Web mirror: next to New link, how many browsers show the mirror now (1 or more)."
   },
-  "webMirrorWarning": "Anyone with the link sees every phone connected to Pinky and everything on its screen, as Pinky's own mirror does, blocked apps and one-time codes included. Open it only on your own devices.",
+  "webMirrorWarning": "Anyone with the link sees every device connected to Pinky and everything on its screen, as Pinky's own mirror does, blocked apps and one-time codes included. Open it only on your own devices.",
   "@webMirrorWarning": {
     "description": "Settings › Phones › Web mirror: the amber warning while the web mirror is on."
   },
@@ -13572,7 +13770,7 @@
       }
     }
   },
-  "wiFiDialogUntil": "It lasts until the phone restarts: then plug it in once and choose Use Wi-Fi again. Stop it any time from the ⋯ menu under the phone's picture or in Settings › Phones.",
+  "wiFiDialogUntil": "It lasts until the phone restarts: then plug it in once and choose Use Wi-Fi again. Stop it any time from the ⋯ menu under the phone's picture or in Settings › Devices.",
   "@wiFiDialogUntil": {
     "description": "The dialog: how long it lasts and how to stop it."
   },

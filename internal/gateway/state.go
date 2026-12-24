@@ -272,6 +272,9 @@ type lease struct {
 	inflight int
 	ended    bool
 	endedBy  string // an Outcome
+	// connectStep is the index of the phone_connect step, or -1.
+	// The first kept screenshot is shown on it (shots.go).
+	connectStep int
 	// baseline is the last screen the agent received, for diffs.
 	baseline *screen.Screen
 	// uncheckedAt is when a tap last returned stale because the look for

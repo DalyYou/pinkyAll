@@ -29,7 +29,7 @@ func TestNewPhonePage(t *testing.T) {
 	tt := mg.NewTester(ta.view, 1280, 820)
 	tt.Frame()
 	mustHave(t, tt, locales.NewPhoneTitle("Lab Pixel"), locales.NewPhoneDetail(), locales.NewPhoneUseNote(),
-		locales.NewPhoneIgnoreNote(), locales.GwStatusNewPhone()) // the sidebar's status line
+		locales.NewPhoneIgnoreNote(), "New phone") // the sidebar's status line
 	if hasText(tt, "See what's wrong") || hasText(tt, "Show the steps") || hasText(tt, locales.FoundIgnoreNote()) {
 		t.Errorf("a new phone's page offers the setup steps or Wi-Fi's notes: %q", tt.Texts())
 	}
@@ -43,7 +43,7 @@ func TestNewPhonePage(t *testing.T) {
 	}
 }
 
-// TestNewPhoneIgnore: Ignore in Settings › Phones takes the phone off the
+// TestNewPhoneIgnore: Ignore in Settings › Devices takes the phone off the
 // list without removing it, and says how to use it after all.
 func TestNewPhoneIgnore(t *testing.T) {
 	ta, id := newPhoneApp(t)
@@ -63,7 +63,7 @@ func TestNewPhoneIgnore(t *testing.T) {
 	}
 }
 
-// TestSettingsAutoAddSwitch: Settings › Phones turns adding new phones
+// TestSettingsAutoAddSwitch: Settings › Devices turns adding new phones
 // automatically off and on again, in the gateway too.
 func TestSettingsAutoAddSwitch(t *testing.T) {
 	ta := newTestAppWith(t, fakeapi.Options{Scenario: fakeapi.OnePhone, Speed: 50})
@@ -88,7 +88,7 @@ func TestSettingsAutoAddSwitch(t *testing.T) {
 	ta.waitFor(t, "on again", func() bool { return ta.api.AutoAdd() })
 }
 
-// TestAddAndroidNewPhone: Add phone › Android offers Use for a new phone
+// TestAddAndroidNewPhone: Add device › Android offers Use for a new phone
 // plugged in while adding new phones automatically is off.
 func TestAddAndroidNewPhone(t *testing.T) {
 	ta, id := newPhoneApp(t)

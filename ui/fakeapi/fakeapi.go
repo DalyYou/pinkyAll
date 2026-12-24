@@ -100,6 +100,7 @@ type Input struct {
 	Point2 screen.Point // the second finger of "touch2"
 	Key    driver.Key
 	Text   string // "switch": name=value
+	DX, DY int    // "mouse_scroll": wheel amount
 }
 
 // API is the fake gateway. It is safe for concurrent use.
@@ -115,9 +116,10 @@ type API struct {
 	history   []gateway.TaskView
 	deleted   []string // tasks DeleteTasks deleted
 	subs      map[chan gateway.Event]struct{}
-	inputs    []Input
-	nextID    int
-	shotCache map[string]image.Image
+	inputs      []Input
+	resolutions map[string]string // device id → chosen stream resolution preset
+	nextID      int
+	shotCache   map[string]image.Image
 
 	agents     map[string]*agent
 	readOnly   map[string]bool
@@ -242,7 +244,8 @@ func New(opt Options) *API {
 		opt.Scenario = OnePhone
 	}
 	a := &API{opt: opt, subs: map[chan gateway.Event]struct{}{}, shotCache: map[string]image.Image{},
-		agents: defaultAgents(), mediaFiles: map[string]string{}, unrecorded: map[string]bool{}, keepDays: 30}
+		agents: defaultAgents(), mediaFiles: map[string]string{}, unrecorded: map[string]bool{},
+		resolutions: map[string]string{}, keepDays: 30}
 	a.history = seedHistory(opt.Now())
 	a.Play(opt.Scenario)
 	return a
@@ -434,6 +437,43 @@ func (a *API) Inputs() []Input {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return append([]Input(nil), a.inputs...)
+}
+
+// StreamResolutions returns the resolution presets chosen in the UI, by device.
+func (a *API) StreamResolutions() map[string]string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := make(map[string]string, len(a.resolutions))
+	for k, v := range a.resolutions {
+		out[k] = v
+	}
+	return out
+}
+
+// SetStreamResolution implements the UI's streamResolutionSetter.
+func (a *API) SetStreamResolution(deviceID, preset string) error {
+	if !driver.ValidStreamResolutionPreset(preset) {
+		return fmt.Errorf("unknown stream resolution %q", preset)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, d := range a.devices {
+		if d.info.ID == deviceID {
+			a.resolutions[deviceID] = preset
+			return nil
+		}
+	}
+	return gateway.ErrUnknownDevice
+}
+
+// StreamResolution implements the UI's streamResolutionSetter.
+func (a *API) StreamResolution(deviceID string) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p := a.resolutions[deviceID]; p != "" {
+		return p
+	}
+	return "native"
 }
 
 // --- gateway.API ---
@@ -883,6 +923,16 @@ func (a *API) Touch(deviceID string, act driver.TouchAction, p screen.Point) err
 // mirror.
 func (a *API) Touch2(deviceID string, act driver.TouchAction, p, q screen.Point) error {
 	return a.input(Input{Device: deviceID, Kind: "touch2", Action: act, Point: p, Point2: q})
+}
+
+// MouseClick records a desktop mouse button click (right/middle/left).
+func (a *API) MouseClick(deviceID string, button driver.MouseButton, p screen.Point) error {
+	return a.input(Input{Device: deviceID, Kind: "mouse_click", Action: driver.TouchAction(button), Point: p})
+}
+
+// MouseScroll records a desktop wheel gesture.
+func (a *API) MouseScroll(deviceID string, p screen.Point, dx, dy int) error {
+	return a.input(Input{Device: deviceID, Kind: "mouse_scroll", Point: p, DX: dx, DY: dy})
 }
 
 // Key implements gateway.API.

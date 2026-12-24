@@ -43,7 +43,7 @@ func TestIPhoneStep(t *testing.T) {
 	}
 }
 
-// addIPhoneApp opens Add phone › iPhone on a fake that holds a new iPhone
+// addIPhoneApp opens Add device › iPhone on a fake that holds a new iPhone
 // at each step until the test moves it on.
 func addIPhoneApp(t *testing.T) (*testApp, *mg.Tester) {
 	ta := newTestAppWith(t, fakeapi.Options{Scenario: fakeapi.OnePhone, Speed: 50, HoldSetup: true})
@@ -87,7 +87,7 @@ func TestAddIPhoneTrustRecord(t *testing.T) {
 	mustHave(t, tt, locales.AddPhoneIPhoneTrustRecordCopied())
 }
 
-// TestAddIPhoneSteps walks a new iPhone through Add phone: each step says
+// TestAddIPhoneSteps walks a new iPhone through Add device: each step says
 // what to do on the phone, and the next one shows once the phone gets there.
 func TestAddIPhoneSteps(t *testing.T) {
 	ta, tt := addIPhoneApp(t)
@@ -288,7 +288,7 @@ var refusedXcodeImage = driver.Info{State: driver.StateNeedsSetup, Setup: driver
 	DiskImage: &driver.DiskImage{Source: driver.DiskImageFromXcode, Build: "17B48", Version: "17.2.48.0", Dir: "/Library/Developer/DeveloperDiskImages/iOS_DDI/Restore"}}
 
 // TestAddIPhoneAlreadyReady says that an iPhone connected and ready before
-// Add phone opened is ready, rather than waiting for one to be plugged in,
+// Add device opened is ready, rather than waiting for one to be plugged in,
 // and follows another iPhone plugged in then.
 func TestAddIPhoneAlreadyReady(t *testing.T) {
 	ta, tt := addIPhoneApp(t)
@@ -305,7 +305,7 @@ func TestAddIPhoneAlreadyReady(t *testing.T) {
 		}
 		return false
 	})
-	// Add phone › iPhone opens again, with that iPhone known.
+	// Add device › iPhone opens again, with that iPhone known.
 	ta.add.reset(ta.app)
 	ta.add.step = "iphone"
 	ta.waitFor(t, "the ready iPhone", func() bool { tt.Frame(); return hasText(tt, "iPhone 16 is ready") })
@@ -481,7 +481,7 @@ func testAddIPhoneDownload(t *testing.T, height int) {
 	ta.waitFor(t, "the phone being prepared", func() bool { tt.Frame(); return hasText(tt, "Preparing the iPhone…") })
 }
 
-// clickInView clicks the element labelled s, first scrolling the Add phone
+// clickInView clicks the element labelled s, first scrolling the Add device
 // card, or the page, while the element lies below the window or below the
 // card's edge, which clips it to nothing, as a person scrolls there.
 func clickInView(tt *mg.Tester, s string) error {

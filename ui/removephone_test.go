@@ -39,18 +39,18 @@ func TestRemovePhoneFromMenu(t *testing.T) {
 	ta.pin.saved["pixel-9"] = true
 	ta.sel = "pixel-9"
 	tt := mg.NewTester(ta.view, 1280, 820)
-	if err := tt.Click("More phone controls"); err != nil {
+	if err := tt.Click("More device controls"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.Click("Remove this phone…"); err != nil {
+	if err := tt.Click("Remove this device…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
 	mustHave(t, tt, "Remove Pixel 9?", "It leaves Pinky's list, and agents can no longer use it.",
 		"Its saved PIN and its settings in Pinky are deleted.", "Claude Code's task on it stops: Reorder last week's lunch.",
 		"Also delete its history: tasks, screenshots and recordings", "Its history stays in Activity.",
-		"It's connected with a cable. It stays off the list while it stays plugged in", "The phone keeps trusting this computer")
+		"It's connected with a cable. It stays off the list while it stays plugged in", "The device keeps trusting this computer")
 	if err := tt.Click("Remove"); err != nil {
 		t.Fatal(err)
 	}
@@ -77,11 +77,11 @@ func TestRemovePhoneHistory(t *testing.T) {
 	ta.sync()
 	ta.sel = "galaxy-s25"
 	tt := mg.NewTester(ta.view, 1280, 820)
-	if err := tt.Click("Remove this phone"); err != nil { // offline: a link on its page
+	if err := tt.Click("Remove this device"); err != nil { // offline: a link on its page
 		t.Fatal(err)
 	}
 	tt.Frame()
-	mustHave(t, tt, "Remove Galaxy S25?", "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add phone.")
+	mustHave(t, tt, "Remove Galaxy S25?", "To add it back later, plug it in, or pair it again over Wi-Fi or connect by IP address in Add device.")
 	if hasText(tt, "task on it stops") || hasText(tt, "connected with a cable") {
 		t.Errorf("notes that do not apply to an offline phone: %q", tt.Texts())
 	}
@@ -125,12 +125,12 @@ func TestRemovePhoneNotes(t *testing.T) {
 	ta.api.SetTransport("pixel-9", "wifi", true)
 	ta.sync()
 	for _, c := range []struct{ id, want string }{
-		{"pixel-9", "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again or connect by IP address in Add phone, or plug it in."},
+		{"pixel-9", "Pinky disconnects from it and won't connect to it again by itself. To add it back, pair it again or connect by IP address in Add device, or plug it in."},
 		{"iphone-17", "Pinky stops using it over Wi-Fi. To add it back, plug it in."},
 	} {
 		ta.askRemove(*ta.device(c.id))
 		tt := mg.NewTester(ta.view, 1280, 820)
-		mustHave(t, tt, c.want, "The phone keeps trusting this computer")
+		mustHave(t, tt, c.want, "The device keeps trusting this computer")
 		if hasText(tt, "connected with a cable") {
 			t.Errorf("%s: the cable note shows for a phone on Wi-Fi", c.id)
 		}
@@ -144,7 +144,7 @@ func TestRemovePhoneNotes(t *testing.T) {
 }
 
 // TestRemovePhoneAllPhones: a tile's ⋯ button and its right-click menu in
-// All phones, and a phone's row in the sidebar, open the dialog.
+// All devices, and a phone's row in the sidebar, open the dialog.
 func TestRemovePhoneAllPhones(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)
 	ta.sync()
@@ -160,7 +160,7 @@ func TestRemovePhoneAllPhones(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if err := tt.Click("Remove this phone…"); err != nil {
+	if err := tt.Click("Remove this device…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -171,10 +171,10 @@ func TestRemovePhoneAllPhones(t *testing.T) {
 	if err := tt.RightClick("Show iPhone 17"); err != nil {
 		t.Fatal(err)
 	}
-	if menu := tt.Menu(); !slices.Contains(menu, "Remove this phone…") {
+	if menu := tt.Menu(); !slices.Contains(menu, "Remove this device…") {
 		t.Fatalf("the tile's menu: %q", menu)
 	}
-	if err := tt.ChooseMenuItem("Remove this phone…"); err != nil {
+	if err := tt.ChooseMenuItem("Remove this device…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -185,7 +185,7 @@ func TestRemovePhoneAllPhones(t *testing.T) {
 	if err := tt.RightClick("Galaxy S25, Offline"); err != nil { // its row in the sidebar
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("Remove this phone…"); err != nil {
+	if err := tt.ChooseMenuItem("Remove this device…"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -200,15 +200,15 @@ func TestRemovePhoneChinese(t *testing.T) {
 	inLanguage(t, "zh-Hans", tt)
 	ta.askRemove(*ta.device("pixel-9"))
 	tt.Frame()
-	mustHave(t, tt, "移除 Pixel 9？", "它会从 Pinky 的手机列表里消失", "同时删除它的记录：任务、截图和录屏",
-		"它用数据线连着", "手机仍然信任这台电脑", "取消", "移除")
+	mustHave(t, tt, "移除 Pixel 9？", "它会从 Pinky 的设备列表里消失", "同时删除它的记录：任务、截图和录屏",
+		"它用数据线连着", "设备仍然信任这台电脑", "取消", "移除")
 }
 
 // TestRemovePhoneScreenshots draws the Remove phone dialog into
 // $PINKY_SCREENSHOTS, for the notes: a phone on a cable with a task, one
 // offline, one over Wi-Fi, in each of the client's languages, light and
 // dark, and the entry points (the ⋯ menu, an offline phone's page, a tile in
-// All phones, Settings › Phones). The fake's phones show no picture.
+// All devices, Settings › Devices). The fake's phones show no picture.
 func TestRemovePhoneScreenshots(t *testing.T) {
 	dir := os.Getenv("PINKY_SCREENSHOTS")
 	if dir == "" {
@@ -273,7 +273,7 @@ func TestRemovePhoneScreenshots(t *testing.T) {
 }
 
 // TestRemovePhoneForgetsClientState: what the client keeps about a removed
-// phone goes with it, such as the connection choice Settings › Phones read,
+// phone goes with it, such as the connection choice Settings › Devices read,
 // so a phone that comes back at once reads it again.
 func TestRemovePhoneForgetsClientState(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)

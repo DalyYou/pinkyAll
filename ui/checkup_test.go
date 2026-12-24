@@ -30,7 +30,7 @@ func TestCheckupOfXiaomiPhone(t *testing.T) {
 	ta.sync()
 	tt := mg.NewTester(ta.view, 1280, 820)
 	tt.Frame()
-	if err := tt.Click("More phone controls"); err != nil {
+	if err := tt.Click("More device controls"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -74,7 +74,7 @@ func TestCheckupOfXiaomiPhone(t *testing.T) {
 	if !hasText(tt, locales.CheckCompanionPass()) || !hasText(tt, "1 item to fix") {
 		t.Errorf("after the install: %q", tt.Texts())
 	}
-	if err := tt.Click("Back to the phone"); err != nil {
+	if err := tt.Click("Back to the device"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -131,7 +131,7 @@ func TestXiaomiThatRefusesUSBInstalls(t *testing.T) {
 		t.Errorf("opened %q", opened)
 	}
 	inLanguage(t, "en", tt)
-	if err := tt.Click("Back to the phone"); err != nil {
+	if err := tt.Click("Back to the device"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -312,7 +312,7 @@ func TestAddAndroidSetupCodes(t *testing.T) {
 		{driver.SetupUSBPermission, locales.CheckUSBPermissionNote()},
 		{driver.SetupUSBDriver, "Install the Google USB Driver"},
 	} {
-		ta.devices = []gateway.DeviceView{{Info: driver.Info{ID: "usb:1", Platform: driver.Android, Name: "Phone",
+		ta.devices = []gateway.DeviceView{{Info: driver.Info{ID: "usb:1", Platform: driver.Android, Name: "Device",
 			State: driver.StateNeedsSetup, Setup: c.setup, Detail: "Install the Google USB Driver, or the driver from the phone's maker."}}}
 		tt := mg.NewTester(func(c *mg.Context) { ta.addPhonePage(c) }, 1280, 900)
 		tt.Frame()
@@ -428,7 +428,7 @@ func TestAddAndroidHostProblem(t *testing.T) {
 	}
 }
 
-// TestAddAndroidOtherServer: Add phone › Android says which port the adb
+// TestAddAndroidOtherServer: Add device › Android says which port the adb
 // server that holds the phone is on, in Chinese too.
 func TestAddAndroidOtherServer(t *testing.T) {
 	inLanguage(t, "zh-Hans")
@@ -521,12 +521,12 @@ func TestIPhoneWiFiText(t *testing.T) {
 	}
 }
 
-// TestNotSeenOnWiFiWords: the status line and the Phone screen of an iPhone
+// TestNotSeenOnWiFiWords: the status line and the Device screen of an iPhone
 // not seen on Wi-Fi.
 func TestNotSeenOnWiFiWords(t *testing.T) {
 	d := gateway.DeviceView{Status: gateway.DeviceOffline, StatusLine: "Not seen on Wi-Fi",
 		Info: driver.Info{Name: "Ada's iPhone", Platform: driver.IOS, State: driver.StateOffline, Setup: driver.SetupNotOnWiFi}}
 	if got := networkOfflineText(d); got != locales.PhoneNotSeenOnWiFi("Ada's iPhone") || !strings.Contains(got, "VPN") {
-		t.Fatalf("Phone screen: %q", got)
+		t.Fatalf("Device screen: %q", got)
 	}
 }

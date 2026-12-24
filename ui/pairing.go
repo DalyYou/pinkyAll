@@ -35,6 +35,8 @@ const (
 	viaCode                   // the pairing-code form
 	viaConnect                // the connect step of a phone that paired
 	viaAddress                // Connect by IP address, where nothing paired
+	viaWDA                    // Connect an iPhone through a WDA URL
+	viaWin                    // Connect a remote Windows PC
 )
 
 // pairStuckAfter is how long a QR pairing waits for the phone before the
@@ -71,6 +73,20 @@ type pairState struct {
 	formNoNet bool
 	connect   bool   // the phone paired; the form asks where to connect to it
 	connAddr  string // the address typed in the connect step
+
+	// The two URLs typed to add an iPhone through a WDA server on another
+	// machine (the wda step of Add phone).
+	wdaBase  string
+	wdaMJPEG string
+
+	// The control address, token and screen URLs typed to add a remote Windows
+	// PC (the windows step of Add phone). signal is the signaling_server URL
+	// for WebRTC mirroring and DataChannel input; signalToken defaults to token.
+	winControl    string
+	winToken      string
+	winMJPEG      string
+	winSignal     string
+	winSignalToken string
 }
 
 // prog returns the pairing's progress, the zero value when it reports
@@ -216,6 +232,57 @@ func (a *app) connectWiFi() {
 	}()
 }
 
+// connectWDA adds an iPhone through a WebDriverAgent HTTP server on another
+// machine. The two URLs are checked by the provider; the device shows up
+// once it answers.
+func (a *app) connectWDA() {
+	st := &a.add.pair
+	wc, ok := a.api.(wdaConnector)
+	if !ok || st.formBusy {
+		return
+	}
+	base, mjpeg := strings.TrimSpace(st.wdaBase), strings.TrimSpace(st.wdaMJPEG)
+	if base == "" || mjpeg == "" {
+		st.formErr = locales.AddWDAInvalid()
+		return
+	}
+	st.formBusy, st.formErr = true, ""
+	seq := st.seq
+	go func() {
+		ctx, cancel := context.WithTimeout(a.ctx, 45*time.Second)
+		defer cancel()
+		info, err := wc.ConnectWDA(ctx, base, mjpeg)
+		a.paired(seq, info, err, viaWDA)
+	}()
+}
+
+// connectWin adds a remote Windows PC through its control address, token and
+// MJPEG screen URL. The provider checks the addresses, asks the PC for its
+// hostname and saves the device so it comes back on restart.
+func (a *app) connectWin() {
+	st := &a.add.pair
+	wc, ok := a.api.(winRemoteConnector)
+	if !ok || st.formBusy {
+		return
+	}
+	control, token := strings.TrimSpace(st.winControl), strings.TrimSpace(st.winToken)
+	mjpeg := strings.TrimSpace(st.winMJPEG)
+	signal := strings.TrimSpace(st.winSignal)
+	signalToken := strings.TrimSpace(st.winSignalToken)
+	if control == "" || token == "" || (mjpeg == "" && signal == "") {
+		st.formErr = locales.AddWindowsInvalid()
+		return
+	}
+	st.formBusy, st.formErr = true, ""
+	seq := st.seq
+	go func() {
+		ctx, cancel := context.WithTimeout(a.ctx, 45*time.Second)
+		defer cancel()
+		info, err := wc.ConnectWin(ctx, control, token, mjpeg, signal, signalToken)
+		a.paired(seq, info, err, viaWin)
+	}()
+}
+
 // withADBPort adds adb's port, 5555, to an IP address typed without one.
 func withADBPort(addr string) string {
 	if net.ParseIP(addr) == nil {
@@ -250,6 +317,10 @@ func (a *app) paired(seq int, info driver.Info, err error, via pairVia) {
 		if err != nil {
 			noNet := errors.Is(err, driver.ErrPairNoNetwork)
 			switch {
+			case via == viaWDA:
+				st.formErr, st.formNoNet = locales.AddWDAInvalid(), false
+			case via == viaWin:
+				st.formErr, st.formNoNet = locales.AddWindowsInvalid(), false
 			case via == viaAddress:
 				st.formErr, st.formNoNet = connectError(err, true), noNet
 			case via == viaConnect:
@@ -265,12 +336,22 @@ func (a *app) paired(seq int, info driver.Info, err error, via pairVia) {
 		a.devices = devs
 		id := info.ID
 		if a.device(id) == nil {
-			if d := a.add.fresh(a, driver.Android); d != nil {
+			platform := driver.Android
+			switch via {
+			case viaWDA:
+				platform = driver.IOS
+			case viaWin:
+				platform = driver.Windows
+			}
+			if d := a.add.fresh(a, platform); d != nil {
 				id = d.Info.ID
 			}
 		}
 		a.stopPairing()
 		st.form, st.addr, st.pin, st.connect, st.connAddr = false, "", "", false, ""
+		st.wdaBase, st.wdaMJPEG = "", ""
+		st.winControl, st.winToken, st.winMJPEG = "", "", ""
+		st.winSignal, st.winSignalToken = "", ""
 		a.add.step = ""
 		a.selectPhone(id)
 		name := info.Name
@@ -288,6 +369,14 @@ func (a *app) paired(seq int, info driver.Info, err error, via pairVia) {
 // address, where nothing paired. name is "" when it is unknown.
 func pairedToast(via pairVia, name string) string {
 	switch {
+	case via == viaWDA && name != "":
+		return locales.AddWDAConnectDone(name)
+	case via == viaWDA:
+		return locales.AddWDAConnectDonePhone()
+	case via == viaWin && name != "":
+		return locales.AddWindowsConnectDone(name)
+	case via == viaWin:
+		return locales.AddWindowsConnectDonePC()
 	case via == viaAddress && name != "":
 		return locales.AddAndroidAddressDone(name)
 	case via == viaAddress:

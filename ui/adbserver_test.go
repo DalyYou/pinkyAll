@@ -179,7 +179,7 @@ type noServerRestart struct{ *fakeapi.API }
 
 func (noServerRestart) RestartServer() {} // not serverRestarter's
 
-// pairCutOff is Add phone › Android's QR step while the computer's adb
+// pairCutOff is Add device › Android's QR step while the computer's adb
 // server cannot reach the network, though Pinky can, as one another
 // program started without Local Network access.
 func pairCutOff(t *testing.T) *testApp {
@@ -193,7 +193,7 @@ func pairCutOff(t *testing.T) *testApp {
 	return ta
 }
 
-// restartAt clicks Restart adb server… under an error on Add phone ›
+// restartAt clicks Restart adb server… under an error on Add device ›
 // Android, cancels the question, then asks again and confirms. Nothing
 // restarts until the person confirms; it waits for the n-th restart, for
 // Android, to end.
@@ -494,7 +494,7 @@ func TestTailnetServerNoNetwork(t *testing.T) {
 	}
 }
 
-// addAndroidCutOff is Add phone › Android's main step while the computer's
+// addAndroidCutOff is Add device › Android's main step while the computer's
 // adb server cannot reach the Galaxy on the network, though Pinky can: the
 // gateway's host check says so (adb_no_network), as the Android driver's
 // does once it met such a phone.
@@ -508,7 +508,7 @@ func addAndroidCutOff(t *testing.T) *testApp {
 }
 
 // TestAddAndroidServerNoNetwork: while the computer's adb server cannot
-// reach phones on the network, though Pinky can, Add phone › Android's
+// reach phones on the network, though Pinky can, Add device › Android's
 // main step says so in the person's language, with Restart adb server…
 // under it. It asks first, and Cancel restarts nothing; a restart that
 // fails says why and keeps the problem and the button; one that works
@@ -552,17 +552,17 @@ type lateHost struct {
 
 func (h lateHost) HostChecks() map[driver.Platform]driver.HostCheck { return <-h.answers }
 
-// answer answers the host check that Add phone › Android asked for.
+// answer answers the host check that Add device › Android asked for.
 func (h lateHost) answer(t *testing.T, m map[driver.Platform]driver.HostCheck) {
 	t.Helper()
 	select {
 	case h.answers <- m:
 	case <-time.After(10 * time.Second):
-		t.Fatal("Add phone › Android did not ask the host check")
+		t.Fatal("Add device › Android did not ask the host check")
 	}
 }
 
-// TestAddAndroidLateHostAnswer: an answer of the host check that Add phone
+// TestAddAndroidLateHostAnswer: an answer of the host check that Add device
 // › Android's main step asked for before the adb server restarted, and
 // that comes after the restart, does not bring the problem back: the step
 // asks again.

@@ -25,7 +25,7 @@ import (
 // --- unlocking from this computer ---
 
 // TestSavePINThenUnlock saves a PIN on the locked phone's card, unlocks
-// with it, and removes it in Settings › Phones. The PIN never shows.
+// with it, and removes it in Settings › Devices. The PIN never shows.
 func TestSavePINThenUnlock(t *testing.T) {
 	ta := newTestApp(t, fakeapi.Locked)
 	store := ta.opt.Secrets.(*secret.Memory)
@@ -72,7 +72,7 @@ func TestSavePINThenUnlock(t *testing.T) {
 	ta.page, ta.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, "PIN saved") {
-		t.Fatalf("Settings › Phones does not show the saved PIN: %q", tt.Texts())
+		t.Fatalf("Settings › Devices does not show the saved PIN: %q", tt.Texts())
 	}
 	if err := tt.Click("Remove the PIN for Pixel 9"); err != nil {
 		t.Fatal(err)
@@ -364,7 +364,7 @@ func TestCompanionInstallCard(t *testing.T) {
 	ta.page, ta.set.sec = pageSettings, secPhones
 	tt.Frame()
 	if !hasText(tt, "Pinky on the phone turns on only while an agent works") {
-		t.Errorf("Settings › Phones: %q", tt.Texts())
+		t.Errorf("Settings › Devices: %q", tt.Texts())
 	}
 }
 
@@ -384,7 +384,7 @@ func TestCompanionNotNow(t *testing.T) {
 // --- background displays ---
 
 // TestBackgroundSwitch turns background work off and on in Settings ›
-// Phones, which the gateway keeps.
+// Devices, which the gateway keeps.
 func TestBackgroundSwitch(t *testing.T) {
 	ta := newTestApp(t, fakeapi.Background)
 	ta.sync()
@@ -411,13 +411,13 @@ func TestAgentScreenInMirror(t *testing.T) {
 	if _, ok := tt.Find("Claude Code's screen on Pixel 9, live"); !ok {
 		t.Fatalf("the mirror does not show the agent's screen: %q", tt.Texts())
 	}
-	if !hasText(tt, "Phone's screen") {
+	if !hasText(tt, "Device's screen") {
 		t.Errorf("no switch to the phone's screen: %q", tt.Texts())
 	}
 	if m := ta.mirrors["agent:pixel-9"]; m == nil || !m.agent {
 		t.Fatal("no agent mirror")
 	}
-	if err := tt.Click("Phone's screen"); err != nil {
+	if err := tt.Click("Device's screen"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -435,7 +435,7 @@ func TestAgentScreenInMirror(t *testing.T) {
 	am := ta.mirrors["agent:pixel-9"]
 	am.state, am.err, am.retry = "failed", errors.Join(errors.New("background displays"), driver.ErrNotFound), time.Now().Add(time.Hour)
 	tt.Frame()
-	if _, ok := tt.Find("Pixel 9 screen, live"); !ok || hasText(tt, "Phone's screen") {
+	if _, ok := tt.Find("Pixel 9 screen, live"); !ok || hasText(tt, "Device's screen") {
 		t.Errorf("no agent display: %q", tt.Texts())
 	}
 	// The person taking over uses the phone's own screen.
@@ -449,7 +449,7 @@ func TestAgentScreenInMirror(t *testing.T) {
 	}
 	ta.waitFor(t, "control", func() bool { return ta.devices[0].Status == gateway.DeviceInControl })
 	tt.Frame()
-	if _, ok := tt.Find("Pixel 9 screen, live"); !ok || hasText(tt, "Phone's screen") {
+	if _, ok := tt.Find("Pixel 9 screen, live"); !ok || hasText(tt, "Device's screen") {
 		t.Errorf("in control, the mirror does not show the phone's screen: %q", tt.Texts())
 	}
 }
@@ -778,7 +778,7 @@ func TestRefusedPINIsNotRetried(t *testing.T) {
 	if label, _ := unlockWords(); hasText(tt, label) {
 		t.Errorf("Unlock offered again after the phone refused the PIN: %q", tt.Texts())
 	}
-	if !hasText(tt, "The saved PIN didn't unlock it, so Pinky won't try it again by itself. Unlock it on the phone. If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Phones.") {
+	if !hasText(tt, "The saved PIN didn't unlock it, so Pinky won't try it again by itself. Unlock it on the phone. If you're sure the PIN is right, click Try again; if it changed, update it in Settings › Devices.") {
 		t.Errorf("the card does not say why: %q", tt.Texts())
 	}
 	if !hasText(tt, "Try again") {
@@ -787,7 +787,7 @@ func TestRefusedPINIsNotRetried(t *testing.T) {
 	if err := tt.Click("Try the saved PIN on " + d.Info.Name + " again"); err != nil {
 		t.Fatal(err)
 	}
-	ta.waitFor(t, "Try again to unlock the phone", func() bool {
+	ta.waitFor(t, "Try again to unlock the device", func() bool {
 		return !ta.pin.unlocking[d.Info.ID] && !ta.pin.wrong[d.Info.ID]
 	})
 	if msg := unlockError(fmt.Errorf("unlock: the passcode pad did not appear: %w", driver.ErrPINNotEntered), "iPhone"); !strings.Contains(msg, "entered nothing") {
@@ -981,7 +981,7 @@ func TestPairWithCodeConnectStep(t *testing.T) {
 	}
 }
 
-// TestConnectByIPAddress connects an Android phone in Add phone › Android
+// TestConnectByIPAddress connects an Android phone in Add device › Android
 // › Connect by IP address, where nothing pairs: an Android 10 phone
 // switched to Wi-Fi on another computer, reached from a computer with no
 // cable to it (GitHub DIYgod/pinky#296).

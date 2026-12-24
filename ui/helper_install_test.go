@@ -94,7 +94,7 @@ func TestIPhoneHelperInstallFromPage(t *testing.T) {
 	ta.helper.runs[id].step = driver.HelperUnlock
 	tt.Frame()
 	if !hasText(tt, locales.HelperStepUnlock(name)) {
-		t.Errorf("no word to unlock the phone: %q", tt.Texts())
+		t.Errorf("no word to unlock the device: %q", tt.Texts())
 	}
 	ta.api.HoldHelper(false)
 	installed(t, ta, id, name)
@@ -492,7 +492,7 @@ func TestIPhoneHelperRanOutHere(t *testing.T) {
 	installed(t, ta, id, d.Info.Name)
 }
 
-// TestAddOlderIPhoneHelper: Add phone › older iPhone › helper installs it
+// TestAddOlderIPhoneHelper: Add device › older iPhone › helper installs it
 // on the iPhone Xcode finds, Pinky having found none, and goes back to the
 // steps once done; without Xcode it says how. iPhone Mirroring is not
 // there yet, and says so.
@@ -542,7 +542,7 @@ func TestAddOlderIPhoneHelper(t *testing.T) {
 // TestIPhoneHelperInstallScreenshots draws installing the helper from the
 // window into $PINKY_SCREENSHOTS, in each of the client's languages: the
 // page of an iPhone without it, the install under way, a failure, the
-// reminder, the reminder asking which team, the checkup, and Add phone's
+// reminder, the reminder asking which team, the checkup, and Add device's
 // older iPhone:
 //
 //	PINKY_SCREENSHOTS=dir go test ./ui -run TestIPhoneHelperInstallScreenshots

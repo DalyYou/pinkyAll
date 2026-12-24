@@ -364,7 +364,7 @@ func (a *app) checkWords(d gateway.DeviceView, v gateway.CheckupView, ck driver.
 			w.text = locales.CheckConnectionVirtual()
 		case pass && d.Info.Via == driver.ViaTailscale:
 			w.text = locales.CheckConnectionTailscale()
-		case pass && d.Info.Connection == "wifi":
+		case pass && (d.Info.Connection == "wifi" || d.Info.Connection == "remote"):
 			w.text = locales.CheckConnectionWiFi()
 		case pass:
 			w.text = locales.CheckConnectionUSB()

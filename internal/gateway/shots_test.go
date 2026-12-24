@@ -235,6 +235,203 @@ func TestShotDroppedByInput(t *testing.T) {
 	})
 }
 
+// A task that only reads the screen (connect, observe, release) has no
+// action step to carry a "before" or "after" picture. Its first kept
+// screenshot is shown on the phone_connect step, so the step-by-step
+// replay has a picture too (Windows VP8 has no screen recording).
+func TestConnectStepShowsReadScreenshot(t *testing.T) {
+	ctx := context.Background()
+	t.Run("observe only", func(t *testing.T) {
+		g, _, dir := shotGateway(t)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_connect")
+		if len(steps) != 1 || steps[0].After == "" {
+			t.Fatalf("connect steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 1 {
+			t.Fatalf("%d files, want 1", n)
+		}
+	})
+	t.Run("screenshot=true", func(t *testing.T) {
+		g, _, dir := shotGateway(t)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		res := s.Observe(ctx, ObserveRequest{Screenshot: true})
+		mustStatus(t, res, StatusSettled)
+		if res.Screenshot == nil {
+			t.Fatal("the observe had no screenshot")
+		}
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_connect")
+		if len(steps) != 1 || steps[0].After == "" {
+			t.Fatalf("connect steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 1 {
+			t.Fatalf("%d files, want 1", n)
+		}
+	})
+	t.Run("NoScreenshots", func(t *testing.T) {
+		dir := t.TempDir()
+		g, _ := newHookGateway(t, func(o *Options) { o.DataDir = dir; o.NoScreenshots = true })
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_connect")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("connect steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 0 {
+			t.Fatalf("%d files, want 0", n)
+		}
+	})
+	t.Run("blocked app", func(t *testing.T) {
+		g, hd, dir := shotGateway(t)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		hd.Show("wallet")
+		res := s.Observe(ctx, ObserveRequest{})
+		if res.Rule == "" {
+			t.Fatalf("the wallet is not hidden: %+v", res)
+		}
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_connect")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("connect steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 0 {
+			t.Fatalf("%d files, want 0", n)
+		}
+	})
+}
+
+type platformProvider struct {
+	d        *hookDev
+	platform driver.Platform
+}
+
+func (p platformProvider) Platform() driver.Platform { return p.platform }
+func (p platformProvider) List(context.Context) ([]driver.Info, error) {
+	return []driver.Info{p.d.Info()}, nil
+}
+func (p platformProvider) Open(context.Context, string) (driver.Device, error) { return p.d, nil }
+
+func platformShotGateway(t *testing.T, platform driver.Platform, noScreenshots bool) (*Gateway, *hookDev, string) {
+	t.Helper()
+	dir := t.TempDir()
+	hd := &hookDev{Device: demo.NewDevice("win", "DESKTOP-8TPN5UM", platform)}
+	g, err := New(Options{
+		Providers: []driver.Provider{platformProvider{d: hd, platform: platform}}, Policy: testPolicy(t), TrustNewAgents: true,
+		ApprovalTimeout: 3 * time.Second, MaxBlock: 2 * time.Second, SettleMax: 200 * time.Millisecond,
+		PollInterval: 5 * time.Millisecond, DiscoverEvery: 20 * time.Millisecond,
+		DataDir: dir, NoScreenshots: noScreenshots,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { g.Close() })
+	return g, hd, dir
+}
+
+// TestWindowsDoneStepShowsFinishShot: Windows has no screen recording to
+// replay, so its "Finished: done" step shows a screenshot of the final
+// screen; Android and iPhone rely on their recording and need none.
+func TestWindowsDoneStepShowsFinishShot(t *testing.T) {
+	ctx := context.Background()
+	t.Run("Windows done reuses the kept picture", func(t *testing.T) {
+		g, hd, dir := platformShotGateway(t, driver.Windows, false)
+		var shots atomic.Int32
+		hd.setShot(func() { shots.Add(1) })
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		before := shots.Load()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_release")
+		if len(steps) != 1 || steps[0].After == "" {
+			t.Fatalf("finish steps: %+v", steps)
+		}
+		if shots.Load() != before {
+			t.Errorf("released took %d extra screenshots", shots.Load()-before)
+		}
+		if n := len(mediaFiles(dir)); n != 1 {
+			t.Errorf("%d files, want 1 (shared by connect and finish)", n)
+		}
+	})
+	t.Run("Android done has no finish picture", func(t *testing.T) {
+		g, _, _ := platformShotGateway(t, driver.Android, false)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_release")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("finish steps: %+v", steps)
+		}
+	})
+	t.Run("Windows non-done has no finish picture", func(t *testing.T) {
+		g, _, _ := platformShotGateway(t, driver.Windows, false)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{Outcome: OutcomeFailed})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_release")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("finish steps: %+v", steps)
+		}
+	})
+	t.Run("Windows NoScreenshots has no finish picture", func(t *testing.T) {
+		g, _, dir := platformShotGateway(t, driver.Windows, true)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_release")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("finish steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 0 {
+			t.Errorf("%d files, want 0", n)
+		}
+	})
+	t.Run("Windows blocked app has no finish picture", func(t *testing.T) {
+		g, hd, dir := platformShotGateway(t, driver.Windows, false)
+		s, _ := connect(t, g, "Explain")
+		g.Flush()
+		hd.Show("wallet")
+		mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+		g.Flush()
+		s.Release(ctx, ReleaseRequest{})
+		g.Flush()
+		steps := toolSteps(t, g, "Explain", "phone_release")
+		if len(steps) != 1 || steps[0].After != "" {
+			t.Fatalf("finish steps: %+v", steps)
+		}
+		if n := len(mediaFiles(dir)); n != 0 {
+			t.Errorf("%d files, want 0", n)
+		}
+	})
+}
+
 func TestTaskEndConfirmsTheLastPicture(t *testing.T) {
 	g, _, _ := shotGateway(t)
 	s, first := connect(t, g, "Lunch")

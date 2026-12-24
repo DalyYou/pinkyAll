@@ -79,7 +79,7 @@ func TestPhoneAbout(t *testing.T) {
 	}
 }
 
-// TestPhoneAboutOnlyConnected: All phones' tiles show the battery of the
+// TestPhoneAboutOnlyConnected: All devices' tiles show the battery of the
 // connected phones; an offline phone and a paused one show none, and the
 // client does not ask about them.
 func TestPhoneAboutOnlyConnected(t *testing.T) {

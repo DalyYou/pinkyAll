@@ -17,7 +17,7 @@ func TestConnectionChoice(t *testing.T) {
 	ta := newTestApp(t, fakeapi.ThreePhones)
 	ta.sync()
 	ta.page, ta.set.sec = pageSettings, secPhones
-	tt := mg.NewTester(ta.view, 1280, 1400)
+	tt := mg.NewTester(ta.view, 1280, 1900)
 	ta.waitFor(t, "the iPhone's connections", func() bool { tt.Frame(); _, ok := ta.conn.got["iphone-17"]; return ok })
 	tt.Frame()
 	for _, want := range []string{locales.ConnectionTitle(), locales.ConnectionAutoNow("CoreDevice"), locales.ConnectionWDA(), locales.ConnectionNotInstalled()} {
@@ -68,7 +68,7 @@ func containsToast(a *app, s string) bool {
 	return false
 }
 
-// TestConnectionScreenshot writes Settings › Phones with the iPhone's
+// TestConnectionScreenshot writes Settings › Devices with the iPhone's
 // connection choice, in each of the client's languages, into
 // $PINKY_SCREENSHOTS.
 func TestConnectionScreenshot(t *testing.T) {

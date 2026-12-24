@@ -26,7 +26,8 @@ type Action struct {
 	Ref        int
 	Point      *screen.Point // tap at x,y instead of a ref; a pinch's centre
 	LongPress  bool
-	Count      int // a tap's taps, as driver.TapOptions.Count: 0 and 1 tap once (see taps)
+	Count      int    // a tap's taps, as driver.TapOptions.Count: 0 and 1 tap once (see taps)
+	Button     string // "right" for a desktop right-click; empty is an ordinary tap
 	Text       string
 	Append     bool
 	Submit     bool
@@ -150,6 +151,12 @@ func (a Action) check() *Result {
 		}
 		if a.LongPress && a.Count > 1 {
 			return bad("long_press presses once: leave out count, or long_press.")
+		}
+		if a.Button != "" && a.Button != "right" {
+			return bad("button must be right.")
+		}
+		if a.Button == "right" && (a.LongPress || a.Count > 1) {
+			return bad("button:right presses once: leave out long_press and count.")
 		}
 	case "type":
 		if a.Text == "" && !a.Submit {
@@ -289,6 +296,9 @@ func (a Action) args(c Call) string {
 	}
 	if a.LongPress {
 		m["long_press"] = true
+	}
+	if a.Button != "" {
+		m["button"] = a.Button
 	}
 	if a.taps() > 1 {
 		m["count"] = a.taps()
@@ -1664,6 +1674,9 @@ func approvalTitle(a Action, p *prep, v policy.Verdict) string {
 func verbFor(a Action) string {
 	switch a.Tool {
 	case "tap":
+		if a.Button == "right" {
+			return "right-click"
+		}
 		if a.LongPress {
 			return "long-press"
 		}
@@ -2396,6 +2409,13 @@ func sameApp(a, b screen.App) bool {
 func (g *Gateway) perform(ctx context.Context, dev driver.Device, a Action, p *prep) error {
 	switch a.Tool {
 	case "tap":
+		if a.Button == "right" {
+			mc, ok := dev.(driver.MouseClicker)
+			if !ok {
+				return fmt.Errorf("right-clicking: %w", driver.ErrUnsupported)
+			}
+			return mc.MouseClick(ctx, driver.MouseRight, p.point)
+		}
 		return dev.Tap(ctx, p.point, driver.TapOptions{LongPress: a.LongPress, Count: a.Count})
 	case "type":
 		if p.hasPt && p.target != nil && !p.target.Has(screen.StateFocused) {
@@ -3323,6 +3343,8 @@ func sayAction(a Action, p *prep, ask bool) string {
 	case "tap":
 		verb := tense("Tapped", "Tap")
 		switch {
+		case a.Button == "right":
+			verb = tense("Right-clicked", "Right-click")
 		case a.LongPress:
 			verb = tense("Long-pressed", "Long-press")
 		case a.taps() == 2:

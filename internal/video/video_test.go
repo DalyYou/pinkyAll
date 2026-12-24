@@ -164,6 +164,52 @@ func TestDecodeTestStream(t *testing.T) {
 	}
 }
 
+// vp8RedKeyFrame is a 64x64 solid-red VP8 key frame made once with
+// ffmpeg -f lavfi -i color=c=red:size=64x64:rate=1 -frames:v 1
+//   -c:v libvpx -b:v 20k -qmin 0 -qmax 10 -f ivf -
+// (the 67-byte frame after the 32-byte IVF header and 12-byte frame header).
+// Keeping it inline avoids a runtime ffmpeg dependency in CI.
+var vp8RedKeyFrame = []byte{
+	0xf0, 0x03, 0x00, 0x9d, 0x01, 0x2a, 0x40, 0x00, 0x40, 0x00, 0x00, 0x07, 0x08, 0x85, 0x85, 0x88,
+	0x99, 0x84, 0x88, 0x00, 0xa6, 0x10, 0x13, 0xad, 0x50, 0x1f, 0xc0, 0x1f, 0xd0, 0x10, 0x38, 0xd2,
+	0x7e, 0x41, 0x6a, 0x42, 0x60, 0x0a, 0xb1, 0x80, 0x00, 0xfe, 0xfd, 0x6e, 0xf3, 0xff, 0xef, 0x1f,
+	0xa0, 0xf8, 0xec, 0x83, 0xfe, 0xf1, 0xff, 0xff, 0xf9, 0xdd, 0x4b, 0x57, 0xdc, 0x83, 0x67, 0xff,
+	0xce, 0xc4, 0x00,
+}
+
+func TestNewDecoderVP8(t *testing.T) {
+	needFFmpeg(t)
+	if loaded.avcodec_find_decoder_by_name("vp8") == nil {
+		t.Skip("this FFmpeg has no vp8 decoder")
+	}
+	dec, err := NewDecoder(driver.VP8, DecoderOptions{Software: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dec.Close()
+	if err := dec.Send(driver.Packet{Data: vp8RedKeyFrame, KeyFrame: true}); err != nil {
+		t.Fatal(err)
+	}
+	pic, ok, err := dec.Receive()
+	if err != nil || !ok {
+		t.Fatalf("Receive: ok=%v err=%v", ok, err)
+	}
+	if pic.Width != 64 || pic.Height != 64 {
+		t.Errorf("picture is %dx%d, want 64x64", pic.Width, pic.Height)
+	}
+	if pic.Hardware {
+		t.Error("VP8 must decode in software")
+	}
+	dst := image.NewRGBA(image.Rect(0, 0, 64, 64))
+	if err := dec.Convert(dst); err != nil {
+		t.Fatal(err)
+	}
+	r, g, b, _ := dst.At(32, 32).RGBA()
+	if r < 0xc000 || g > 0x4000 || b > 0x4000 {
+		t.Errorf("center color = %x,%x,%x, want red", r, g, b)
+	}
+}
+
 func TestFrameStream(t *testing.T) {
 	needFFmpeg(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)

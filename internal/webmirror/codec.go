@@ -13,30 +13,34 @@ import (
 	"github.com/DIYgod/pinky/internal/video"
 )
 
-// Browsers decode the phone's stream with WebCodecs' VideoDecoder, which
+// Browsers decode the device's stream with WebCodecs' VideoDecoder, which
 // takes a codec string and, for H.264 and HEVC, a decoder configuration
 // record (avcC, hvcC) as its description; each chunk is then a picture's
-// NAL units with four-byte lengths in place of Annex B's start codes.
-// converter turns the phone's packets into that: the configuration from
+// NAL units with four-byte lengths in place of Annex B's start codes. VP8
+// needs no description: complete frames go through unchanged, with the key
+// frame's dimensions in the configuration.
+// converter turns the device's packets into that: the configuration from
 // the parameter sets, which may come in their own packet or ahead of a key
 // frame, and the pictures without parameter sets or delimiters.
 
 // DecoderConfig is what a browser configures its VideoDecoder with.
 type DecoderConfig struct {
-	Codec       string // "hvc1.1.6.L120.90", "avc1.640028"
-	Description []byte // hvcC or avcC
+	Codec       string // "hvc1.1.6.L120.90", "avc1.640028", "vp8"
+	Description []byte // hvcC or avcC; nil for VP8
 	Width       int
 	Height      int
 }
 
 // converter turns one stream's packets into decoder configurations and
-// chunks. It keeps the parameter sets it saw last.
+// chunks. It keeps the parameter sets it saw last, and for VP8 the display
+// size from the last key frame.
 type converter struct {
-	codec driver.Codec
-	vps   [][]byte
-	sps   [][]byte
-	pps   [][]byte
-	key   []byte // the parameter sets the current configuration is for
+	codec        driver.Codec
+	vps          [][]byte
+	sps          [][]byte
+	pps          [][]byte
+	key          []byte // the parameter sets the current configuration is for
+	width, height int   // VP8 key frame dimensions
 }
 
 // NAL unit types, as in internal/video.
@@ -57,6 +61,9 @@ var errNoConfig = errors.New("no parameter sets yet")
 // sets other than the current ones, and the chunk of the picture p holds,
 // nil when it holds none (a configuration packet).
 func (c *converter) convert(p driver.Packet) (cfg *DecoderConfig, chunk []byte, err error) {
+	if c.codec == driver.VP8 {
+		return c.convertVP8(p)
+	}
 	var ps [3][][]byte // vps, sps, pps
 	var out bytes.Buffer
 	for _, nal := range video.SplitNALs(p.Data) {
@@ -112,8 +119,36 @@ func (c *converter) convert(p driver.Packet) (cfg *DecoderConfig, chunk []byte, 
 	return cfg, out.Bytes(), nil
 }
 
+// convertVP8 passes a complete VP8 frame straight through: WebCodecs takes
+// VP8 frames as-is, with no description and no length prefixes. A key frame
+// carries the display dimensions, so a new configuration is emitted only on
+// the first key frame or when the resolution changes.
+func (c *converter) convertVP8(p driver.Packet) (*DecoderConfig, []byte, error) {
+	key, w, h := video.VP8FrameInfo(p.Data)
+	var cfg *DecoderConfig
+	if key && w > 0 && h > 0 && (w != c.width || h != c.height) {
+		c.width, c.height = w, h
+		d, err := c.config()
+		if err != nil {
+			return nil, nil, err
+		}
+		cfg = d
+	}
+	if c.width == 0 || c.height == 0 {
+		return nil, nil, errNoConfig
+	}
+	return cfg, p.Data, nil
+}
+
 // config is the decoder configuration of the current parameter sets.
 func (c *converter) config() (*DecoderConfig, error) {
+	switch c.codec {
+	case driver.VP8:
+		if c.width <= 0 || c.height <= 0 {
+			return nil, errors.New("VP8 configuration without key frame dimensions")
+		}
+		return &DecoderConfig{Codec: "vp8", Width: c.width, Height: c.height}, nil
+	}
 	if len(c.sps) == 0 || len(c.pps) == 0 {
 		return nil, errors.New("parameter sets without a picture parameter set")
 	}

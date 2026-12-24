@@ -257,7 +257,7 @@ func TestAlwaysAllowPerAgentAndPhone(t *testing.T) {
 	}{
 		{gateway.Exemption{Rule: "Payments", AppName: "Dinely"}, "Dinely", "", "Ask again about payments in Dinely"},
 		{gateway.Exemption{Rule: "Phone settings", Agent: "Claude Code", DeviceID: "pixel", DeviceName: "Pixel 9"},
-			"Pixel 9", "Claude Code", "Ask again about changing phone settings by Claude Code on Pixel 9"},
+			"Pixel 9", "Claude Code", "Ask again about changing device settings by Claude Code on Pixel 9"},
 		{gateway.Exemption{Rule: "App logs", AppID: "dev.pinky.crashtest", AppName: "Crash Test", Agent: "Claude Code", DeviceID: "pixel"},
 			"Crash Test", "Claude Code on pixel", "Ask again about reading the logs of Crash Test by Claude Code on pixel"},
 		{gateway.Exemption{Rule: "Installing from the computer", AppID: "com.example.tool", AppName: "Tool", Agent: "Claude Code",

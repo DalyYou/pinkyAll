@@ -979,7 +979,7 @@ func TestCompanionReinstallRefusedBeforeRemoving(t *testing.T) {
 	})
 }
 
-// TestCompanionLineAndCheckupForAnotherKey: Settings › Phones and the
+// TestCompanionLineAndCheckupForAnotherKey: Settings › Devices and the
 // checkup say that an app signed with another key needs a reinstall, and
 // the checkup's Reinstall asks first, as the card's does.
 func TestCompanionLineAndCheckupForAnotherKey(t *testing.T) {
@@ -1022,7 +1022,7 @@ func TestCompanionLineAndCheckupForAnotherKey(t *testing.T) {
 }
 
 // TestCompanionStateItDoesNotKnow: a state this client does not know, as a
-// newer driver may give, shows no card and no line in Settings › Phones,
+// newer driver may give, shows no card and no line in Settings › Devices,
 // and automatic updates leave the app alone.
 func TestCompanionStateItDoesNotKnow(t *testing.T) {
 	const later driver.CompanionState = "signed_on_the_moon"

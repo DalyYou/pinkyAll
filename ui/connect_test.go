@@ -378,14 +378,14 @@ func TestAgentCard(t *testing.T) {
 	tt = mg.NewTester(ta.view, 1280, 820)
 	ta.waitFor(t, "the agents", func() bool { tt.Frame(); return ta.setup.loaded && ta.agents.loaded })
 	tt.Frame()
-	if !hasText(tt, "Pinky lets an AI agent use your phone.") {
+	if !hasText(tt, "Pinky lets an AI agent use your device.") {
 		t.Fatalf("no card: %q", tt.Texts())
 	}
 	if err := tt.Click("Not now"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if hasText(tt, "Pinky lets an AI agent use your phone.") {
+	if hasText(tt, "Pinky lets an AI agent use your device.") {
 		t.Error("Not now kept the card")
 	}
 
