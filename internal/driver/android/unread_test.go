@@ -107,6 +107,48 @@ func TestUnreadWiFiConnectionNotOnline(t *testing.T) {
 	}
 }
 
+// TestUnreadConnectionReadBefore: a phone connected with "adb connect" that
+// leaves its Wi-Fi stays the phone it was. adb goes on listing its
+// connection as offline while it tries it again, and the phone was listed a
+// second time, by its address, next to itself.
+func TestUnreadConnectionReadBefore(t *testing.T) {
+	const (
+		serial = "R58M30ABCDE"
+		addr   = "192.168.1.5:5555"
+		about  = " product:a12s model:SM_A127F device:a12s transport_id:"
+		props  = "SM-A127F\n13\n33\nMia's phone\n" + serial + "\npinky-boot=" + serial + "\npinky-booted=1\n"
+	)
+	f, p := newFakeADB(t)
+	for _, tc := range []struct {
+		when, device, answers string
+		id                    string
+		state                 driver.State
+		detail                string
+	}{
+		{"read", "\tdevice" + about + "2", props, serial, driver.StateOnline, ""},
+		{"offline", "\toffline" + about + "2", "", serial, driver.StateOffline, ""},
+		{"back, and not answering yet", "\tdevice" + about + "2", "", serial, driver.StateOffline, unreadDetail},
+		{"another connection to the address, maybe another phone's", "\tunauthorized" + about + "3", "", addr, driver.StateUnauthorized,
+			"Unlock the phone and allow USB debugging for this computer."},
+	} {
+		p.dropProps(addr) // as identity.gone does each time adb's state of it changes
+		f.set(func(f *fakeADB) {
+			f.devices = []string{addr + tc.device}
+			f.props = map[string]string{}
+			if tc.answers != "" {
+				f.props[addr] = tc.answers
+			}
+		})
+		infos, err := p.List(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(infos) != 1 || infos[0].ID != tc.id || infos[0].State != tc.state || infos[0].Detail != tc.detail {
+			t.Errorf("%s: listed %+v, want %s, %s, %q", tc.when, infos, tc.id, tc.state, tc.detail)
+		}
+	}
+}
+
 // TestUnreadLogged: a connection over the network that List leaves out,
 // because its phone did not answer when asked which it is and the driver
 // does not know whose it is, is in the log at Info, once, and again only
@@ -171,4 +213,40 @@ func TestUnreadLogged(t *testing.T) {
 	f.set(func(f *fakeADB) { f.props = map[string]string{} })
 	f.set(online("4"))
 	list("connected again", 1)
+}
+
+// TestUnreadNames: List says when a name is only what adb says of the
+// connection, its serial or the model code, as the phone was not asked or
+// did not answer.
+func TestUnreadNames(t *testing.T) {
+	const (
+		serial = "R58M30ABCDE"
+		named  = "adb-" + serial + "-kIY2HE" + connectSuffix
+		props  = "SM-A127F\n13\n33\nMia's phone\n" + serial + "\npinky-boot=" + serial + "\npinky-booted=1\n"
+		about  = " product:a12s model:SM_A127F device:a12s transport_id:2"
+	)
+	for _, tc := range []struct {
+		device, answers string
+		name            string
+		unread          bool
+	}{
+		{serial + "\tdevice usb:1-1" + about, props, "Mia's phone", false},
+		{named + "\tdevice" + about, props, "Mia's phone", false},
+		{serial + "\tunauthorized usb:1-1 transport_id:2", "", serial, true},
+		{named + "\toffline" + about, "", "SM A127F", true},
+		{serial + "\tdevice usb:1-1" + about, strings.Replace(props, "booted=1", "booted=", 1), "SM A127F", true},
+	} {
+		f, p := newFakeADB(t)
+		f.set(func(f *fakeADB) {
+			f.devices = []string{tc.device}
+			f.props = map[string]string{serial: tc.answers, named: tc.answers}
+		})
+		infos, err := p.List(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(infos) != 1 || infos[0].ID != serial || infos[0].Name != tc.name || infos[0].Unread != tc.unread {
+			t.Errorf("%s: listed %+v, want %q, unread %v", tc.device, infos, tc.name, tc.unread)
+		}
+	}
 }

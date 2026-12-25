@@ -167,11 +167,7 @@ func (a *app) flyoutView(c *mg.Context) {
 					if a.flyout != nil {
 						a.flyout.Close()
 					}
-					if inPanel(n) {
-						a.showPanel(true)
-					} else {
-						a.openNeed(n.ID)
-					}
+					a.openNeed(n.ID)
 				}
 				row.Label(locales.FlyoutNeedLabel(n.DeviceName, needTitle(n))).Children(func() {
 					dot(c, p.amberDot, false)

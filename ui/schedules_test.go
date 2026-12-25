@@ -11,6 +11,7 @@ import (
 	mg "github.com/egoist/mygo/ui"
 
 	"github.com/DIYgod/pinky/cmd/pinky/locales"
+	"github.com/DIYgod/pinky/internal/driver"
 	"github.com/DIYgod/pinky/internal/gateway"
 	"github.com/DIYgod/pinky/internal/mcp"
 	"github.com/DIYgod/pinky/internal/pilot"
@@ -164,6 +165,21 @@ func TestScheduleCheck(t *testing.T) {
 	}
 	if got := checkOn("gone"); got != schedule.SkipNoPhone {
 		t.Errorf("no phone: %q", got)
+	}
+	for _, c := range []struct {
+		name string
+		step driver.Info
+		want string
+	}{
+		{"connecting", driver.Info{State: driver.StateNeedsSetup, Setup: driver.SetupPreparing}, schedule.SkipOffline},
+		{"to be unlocked", driver.Info{State: driver.StateNeedsSetup, Setup: driver.SetupUnlock}, schedule.SkipLocked},
+		{"offline", driver.Info{State: driver.StateOffline}, schedule.SkipOffline},
+		{"back", driver.Info{State: driver.StateOnline}, ""},
+	} {
+		ta.api.SetIPhone(id, c.step)
+		if got := check(); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 	_ = sp.Start(pilot.Config{}, id, "Open Clock")
 	if got := check(); got != schedule.SkipBusy {

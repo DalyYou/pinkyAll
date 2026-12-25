@@ -242,7 +242,7 @@ func TestApprovalShotOpens(t *testing.T) {
 	ta := shotApp(t, n1, n2)
 	tt := mg.NewTester(ta.panelView, panelW, panelHeight(n1))
 	tt.Frame()
-	tt.Advance(clickGuard)
+	tt.Advance(pastGuard)
 	if err := tt.Click(locales.PanelShotLabel("Pixel 9")); err != nil {
 		t.Fatal(err)
 	}

@@ -31,7 +31,8 @@ const anthropicVersion = "2026-10-21"
 // At an address of the person's, a service that speaks the Messages API
 // may know none of the betas, so it gets the plain API with the cache
 // markers alone; Pinky clears old screens itself, unless the model is a
-// Claude model, whose thinking an edited history would lose.
+// Claude model (isClaude), whose thinking belongs to the history as it was:
+// since Opus 5.6 the API refuses an edited one.
 type claude struct {
 	url      string
 	key      string
@@ -45,7 +46,8 @@ type claude struct {
 }
 
 // fallbackModels are the models that take server-side fallbacks.
-var fallbackModels = []string{"claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1"}
+var fallbackModels = []string{"claude-opus-5-6", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-6", "claude-sonnet-5-5",
+	"claude-fable-5-2", "claude-fable-5-1"}
 
 // The request and the blocks Pinky sends.
 type (
@@ -119,6 +121,7 @@ var ephemeral = &anCache{Type: "ephemeral"}
 
 // anResponse is the part of the API's answer Pinky reads.
 type anResponse struct {
+	Model      string            `json:"model"`
 	Content    []json.RawMessage `json:"content"`
 	StopReason string            `json:"stop_reason"`
 	Usage      struct {
@@ -166,11 +169,16 @@ func newClaude(cfg Config, key string, hc *http.Client, system string, tools []t
 			c.betas = append(c.betas, "server-side-fallback-2026-07-01")
 		}
 	} else {
-		c.trim = !strings.HasPrefix(strings.ToLower(cfg.Model), "claude")
+		c.trim = !isClaude(cfg.Model)
 	}
 	c.req = r
 	return c
 }
+
+// isClaude reports whether a model's name is a Claude model's, as Anthropic
+// or another service writes it (anthropic/claude-opus-5.6,
+// global.anthropic.claude-opus-5-6).
+func isClaude(model string) bool { return strings.Contains(strings.ToLower(model), "claude") }
 
 func (c *claude) setKey(key string) { c.key = key }
 
@@ -227,8 +235,9 @@ func (c *claude) send(ctx context.Context, results []result, text string) (*turn
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return nil, fmt.Errorf("the API's answer is not JSON: %w", err)
 	}
-	if content := echo(resp.Content); len(content) > 0 {
-		c.history = append(c.history, anMessage{Role: "assistant", Content: content})
+	if isClaude(resp.Model) {
+		// The service calls it something else, as a deployment's name.
+		c.trim = false
 	}
 
 	t := &turn{usage: usage{
@@ -237,6 +246,8 @@ func (c *claude) send(ctx context.Context, results []result, text string) (*turn
 		cacheRead:  resp.Usage.CacheReadInputTokens,
 		cacheWrite: resp.Usage.CacheCreationInputTokens,
 	}}
+	// What the model wrote before it stopped like this stays out of the
+	// history: a call in it would have no result, which the API refuses.
 	switch resp.StopReason {
 	case "refusal":
 		t.refused = true
@@ -244,8 +255,11 @@ func (c *claude) send(ctx context.Context, results []result, text string) (*turn
 	case "model_context_window_exceeded":
 		return t, errors.New("the task outgrew what the model can read at once")
 	}
+	if content := echo(resp.Content); len(content) > 0 {
+		c.history = append(c.history, anMessage{Role: "assistant", Content: content})
+	}
 	var texts []string
-	for _, raw := range resp.Content {
+	for i, raw := range resp.Content {
 		var b struct {
 			Type  string          `json:"type"`
 			Text  string          `json:"text"`
@@ -265,6 +279,10 @@ func (c *claude) send(ctx context.Context, results []result, text string) (*turn
 				if err := json.Unmarshal(b.Input, &cl.args); err != nil {
 					cl.bad = "The arguments are not a JSON object: " + err.Error()
 				}
+			}
+			if resp.StopReason == "max_tokens" && i == len(resp.Content)-1 {
+				// Its arguments may read as whole and still lack their end.
+				cl.bad = "Your answer reached its length limit in the middle of this call, so it did not run. Make the call again, with less text before it."
 			}
 			t.calls = append(t.calls, cl)
 		}

@@ -74,6 +74,14 @@ func TestServices(t *testing.T) {
 		if !seen[id] {
 			t.Errorf("prices for no service: %s", id)
 		}
+		// Without its price the cost limit counts a suggested model's
+		// tokens, cached ones in full.
+		s, _ := ServiceByID(id)
+		for _, m := range s.Models {
+			if _, ok := priceOf(Config{Service: id, Provider: s.API, Model: m.ID}); !ok {
+				t.Errorf("%s: %s is suggested without a price", id, m.ID)
+			}
+		}
 	}
 	if s, _ := ServiceByID(Anthropic); len(s.PricedModels) == 0 {
 		t.Error("Anthropic's models are not priced")
@@ -148,13 +156,53 @@ func TestServicePrices(t *testing.T) {
 			t.Errorf("DeepSeek off-peak at %v: %v", at, got)
 		}
 	}
-	gc := Config{Service: "gemini", Provider: OpenAI, Model: "gemini-4-carbon"}
-	if a, b := cost(gc, geminiRise.Add(-time.Second)), cost(gc, geminiRise); a != 2 || b != 4 {
-		t.Errorf("Gemini 4 Carbon: %v, then %v", a, b)
+	// What a request with a million tokens of each kind costs: input,
+	// output, cache reads and cache writes.
+	xmas := time.Date(2026, 12, 25, 0, 0, 0, 0, time.UTC)
+	for _, c := range []struct {
+		service, model string
+		at             time.Time
+		want           [4]float64
+	}{
+		{OpenAI, "gpt-6.3-astra", xmas, [4]float64{8, 40, 0.40, 10}},
+		{OpenAI, "gpt-6.2-astra", xmas, [4]float64{8, 40, 0.40, 10}},
+		{OpenAI, "gpt-6.2-sol", xmas, [4]float64{2, 10, 0.10, 2.50}},
+		{OpenAI, "gpt-6-sol", xmas, [4]float64{2, 10, 0.20, 2.50}},
+		{"gemini", "gemini-4-carbon", xmas, [4]float64{4, 20, 0.20, 4}},
+		{"gemini", "gemini-4-neon", xmas, [4]float64{3, 15, 0.15, 3}},
+		{"gemini", "gemini-helium", xmas, [4]float64{1.50, 7.50, 0.075, 1.50}},
+		// Gemini 4 charges for cache writes from 12 January 2027.
+		{"gemini", "gemini-4-carbon", geminiWrites, [4]float64{4, 20, 0.20, 5}},
+		{"gemini", "gemini-4-neon", geminiWrites, [4]float64{3, 15, 0.15, 3.75}},
+		{"gemini", "gemini-helium", geminiWrites, [4]float64{1.50, 7.50, 0.075, 1.875}},
+		{"gemini", "gemini-4-hydrogen", geminiWrites, [4]float64{1.50, 7.50, 0.075, 1.875}},
+		{"gemini", "gemini-3.5-flash-lite", geminiWrites, [4]float64{0.30, 2.50, 0.03, 0.30}},
+		{"qwen-intl", "qwen4-max", xmas, [4]float64{1.5, 4.5, 0.15, 1.5}},
+		{"qwen-cn", "qwen4-max", xmas, [4]float64{1.413, 4.24, 0.1413, 1.413}},
+		{"glm-intl", "glm-5.4", xmas, [4]float64{1.4, 4.4, 0.26, 1.4}},
+	} {
+		p, ok := priceOf(Config{Service: c.service, Provider: OpenAI, Model: c.model})
+		if !ok {
+			t.Errorf("%s not priced on %s", c.model, c.service)
+			continue
+		}
+		p = p.at(c.at)
+		const m = 1_000_000
+		for i, u := range []usage{{input: m}, {output: m}, {cacheRead: m}, {cacheWrite: m}} {
+			if got := p.cost(u); math.Abs(got-c.want[i]) > 1e-9 {
+				t.Errorf("%s at %v: %+v costs %v, want %v", c.model, c.at, u, got, c.want[i])
+			}
+		}
 	}
 	// The longest start wins.
 	if got := cost(Config{Service: "glm-intl", Provider: OpenAI, Model: "glm-5.3-flash"}, wed); math.Abs(got-0.15) > 1e-9 {
 		t.Errorf("GLM-5.3-Flash: %v", got)
+	}
+	// OpenAI charges a quarter more than the input price for cache writes.
+	for model, p := range servicePrices[OpenAI] {
+		if math.Abs(p.cacheWrite-1.25*p.input) > 1e-9 {
+			t.Errorf("%s: a cache write costs %v, input %v", model, p.cacheWrite, p.input)
+		}
 	}
 	for _, cfg := range []Config{
 		{Service: CustomOpenAI, Provider: OpenAI, Model: "gpt-5.6-terra"},

@@ -124,6 +124,9 @@ func TestAwayAnswer(t *testing.T) {
 				Type, Text string
 			} `json:"content"`
 			IsError bool `json:"isError"`
+			// The protocol of 2026-07-28 demands it, and clients on it
+			// refuse a result without; older ones don't know it.
+			ResultType string `json:"resultType"`
 		} `json:"result"`
 		Error *struct {
 			Code    int    `json:"code"`
@@ -145,7 +148,8 @@ func TestAwayAnswer(t *testing.T) {
 		t.Errorf("ping: %+v", a)
 	}
 	a := parse(awayAnswer("7", "tools/call", quitDuring))
-	if string(a.ID) != "7" || a.Result == nil || !a.Result.IsError || len(a.Result.Content) != 1 || a.Result.Content[0].Text != quitDuring {
+	if string(a.ID) != "7" || a.Result == nil || !a.Result.IsError || len(a.Result.Content) != 1 || a.Result.Content[0].Text != quitDuring ||
+		a.Result.ResultType != "complete" {
 		t.Errorf("tools/call: %+v", a)
 	}
 	a = parse(awayAnswer("8", "tools/list", notRunning))

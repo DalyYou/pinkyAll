@@ -93,7 +93,8 @@ type oaResponse struct {
 		PromptTokens        int64 `json:"prompt_tokens"`
 		CompletionTokens    int64 `json:"completion_tokens"`
 		PromptTokensDetails struct {
-			CachedTokens int64 `json:"cached_tokens"`
+			CachedTokens     int64 `json:"cached_tokens"`
+			CacheWriteTokens int64 `json:"cache_write_tokens"`
 		} `json:"prompt_tokens_details"`
 	} `json:"usage"`
 }
@@ -227,11 +228,12 @@ func (o *openAI) send(ctx context.Context, results []result, text string) (*turn
 		return nil, errors.New("the API answered with no message")
 	}
 	ch := resp.Choices[0]
-	cached := resp.Usage.PromptTokensDetails.CachedTokens
+	cached, written := resp.Usage.PromptTokensDetails.CachedTokens, resp.Usage.PromptTokensDetails.CacheWriteTokens
 	t := &turn{usage: usage{
-		input:     max(0, resp.Usage.PromptTokens-cached),
-		output:    resp.Usage.CompletionTokens,
-		cacheRead: cached,
+		input:      max(0, resp.Usage.PromptTokens-cached-written),
+		output:     resp.Usage.CompletionTokens,
+		cacheRead:  cached,
+		cacheWrite: written,
 	}}
 	if ch.Message.Refusal != "" || ch.FinishReason == "content_filter" {
 		t.refused = true

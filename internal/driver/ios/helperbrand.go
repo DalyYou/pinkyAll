@@ -31,7 +31,8 @@ import (
 // languages, and Pinky's icon, compiled by Xcode's actool into the app as
 // Xcode does for an app. The bundle id, CFBundleName and the executable
 // stay, so Pinky finds the runner as before (pickRunnerApp) and policy
-// still knows it for Pinky's own (policy.IsPinkyApp). A build for a phone
+// still knows it for Pinky's own (policy.IsPinkyApp); on a Simulator
+// CFBundleName changes too, for Appium (brandInfo). A build for a phone
 // is signed again afterwards (helperinstall.go); a Simulator build is not
 // signed for one (CODE_SIGNING_ALLOWED=NO), and the Simulator runs it as
 // it is.
@@ -97,12 +98,17 @@ func branded(info map[string]any) bool {
 
 // brandInfo gives an Info.plist the helper's display name, the icon keys
 // actool wrote (partial: CFBundleIcons and CFBundleIcons~ipad) and the
-// brand mark. It leaves everything else alone.
+// brand mark. A Simulator's runner also loses WebDriverAgent's
+// CFBundleName: Appium, before it starts its own runner, uninstalls every
+// other app of that name. It leaves everything else alone.
 func brandInfo(info, partial map[string]any) {
 	for k, v := range partial {
 		info[k] = v
 	}
 	info["CFBundleDisplayName"] = helperDisplayName
+	if iconPlatform(info) == "iphonesimulator" {
+		info["CFBundleName"] = helperDisplayName
+	}
 	info[brandKey] = brandVersion
 }
 

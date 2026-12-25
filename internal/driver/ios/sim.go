@@ -347,7 +347,7 @@ const (
 )
 
 // devices returns the iOS Simulators, read again when the device set
-// changed.
+// changed, or with force.
 func (p *SimProvider) devices(ctx context.Context, x xcode, force bool) ([]simEntry, error) {
 	stamp := setStamp(p.deviceSet())
 	p.mu.Lock()
@@ -407,11 +407,16 @@ func (p *SimProvider) typeNames(ctx context.Context, x xcode, devs []simEntry) m
 // online once WebDriverAgent is built for the Mac's Xcode; until then it
 // needs setup, preparing while Pinky builds it.
 func (p *SimProvider) List(ctx context.Context) ([]driver.Info, error) {
+	return p.list(ctx, false)
+}
+
+// list is List, with force asking simctl anew.
+func (p *SimProvider) list(ctx context.Context, force bool) ([]driver.Info, error) {
 	x, err := p.xcodeNow()
 	if err != nil {
 		return nil, nil
 	}
-	devs, err := p.devices(ctx, x, false)
+	devs, err := p.devices(ctx, x, force)
 	if err != nil {
 		return nil, err
 	}
@@ -526,7 +531,10 @@ func (p *SimProvider) retryBuild() {
 // Open implements driver.Provider: it starts WebDriverAgent's test run on
 // the Simulator and connects to it.
 func (p *SimProvider) Open(ctx context.Context, id string) (driver.Device, error) {
-	infos, err := p.List(ctx)
+	// Asked anew: a Simulator that is shutting down writes that to its
+	// device.plist only once it is off, some seconds after its helper ended,
+	// and xcodebuild would boot it again.
+	infos, err := p.list(ctx, true)
 	if err != nil {
 		return nil, err
 	}
@@ -584,6 +592,7 @@ func (p *SimProvider) Open(ctx context.Context, id string) (driver.Device, error
 		p.logger().Warn("ios simulator: WebDriverAgent did not start", "udid", id, "err", err)
 		return nil, err
 	}
+	go run.watch()
 	d.log = p.logger()
 	apps := &simApps{p: p, x: x, udid: id}
 	d.appsFn = apps.list

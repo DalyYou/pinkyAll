@@ -517,6 +517,15 @@ A Galaxy A12 (SM-A127F, Android 13) on its cable and paired over Wireless debugg
 - `TestUnreadWiFiConnection` (fails without the change, with the row the log had). The tests' adb server now has the phones it connects answer `propsCommand` (`fakeADB.answers`; `mute` for one that does not): two pairing tests had taken the id of a phone that never answers, the name of its connection, for the phone's.
 - Not done: the rows Pinky saved before stay until the person removes them (they have no history).
 
+## A phone away from its Wi-Fi, under another name (2026-12-25)
+
+adb goes on listing a connection over the network as `offline` while it tries the phone again, with its model code. Two things came of it, each time a phone left its Wi-Fi:
+
+- A phone paired over Wireless debugging took the model code for its name ("Mia's phone" became "sdk gphone64 arm64") in the app and in what the agent hears, lost its Android version, and its page said to reconnect the cable. `updateDevice` kept the name it knew only for a phone listed without any. Now `driver.Info.Unread` says that name and model are only what the connection says, and the gateway keeps the ones the phone had in this run, else those in its history. The same goes for a phone on a cable that waits to be allowed or still starts. Virtual phones are left out: an emulator's id names a port.
+- A phone connected with `adb connect` was listed a second time, by its address, until a while after it was back: a drop makes the driver forget what it read of the connection (`identity.gone`), and nothing else knew whose it was. Now `connIDs` keeps which phone a connection was, by serial and transport id, for `connPhone` only, which places connections that are not in use. A new connection to the address has another transport id, as it may be another phone's.
+- A phone placed that way and listed as `offline` has no `Detail`, so clients say when it was last connected.
+- `TestUnreadConnectionReadBefore`, `TestUnreadNames`, `TestUnreadPhoneKeepsItsName`, `TestUnreadPhoneNobodyKnows`. Seen on an Android 15 emulator reached through a forwarder that dropped for 15 s, paired over Wireless debugging and with `adb connect`, before and after. The cable cases are tested with the tests' adb server only.
+
 ## An app just started on a background display reads as empty (GitHub issue #30, 2026-11-09)
 
 The report: on a Pixel (Android and Pinky versions not given), `phone_launch` of Files by Google on the background display returned `settled · settle: timeout` with only the header line (no app, no elements), `phone_observe` with `wait_ms: 3000` or `ocr: true` the same, a screenshot "the screen changed while it was taken", and one `phone_key back` the full screen; every fresh launch.

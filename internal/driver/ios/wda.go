@@ -61,8 +61,9 @@ type wdaClient struct {
 	inputAt atomic.Int64
 }
 
-// wdaDialError is a connection to WDA's port on the phone that could not be
-// opened: nothing listens there any more, or the way there is gone.
+// wdaDialError is a connection to WDA's port, on the phone or at a URL, that
+// could not be opened: nothing listens there any more, or the way there is
+// gone.
 type wdaDialError struct{ err error }
 
 func (e *wdaDialError) Error() string { return e.err.Error() }
@@ -119,11 +120,20 @@ func newWDADial(dial func(ctx context.Context, port int) (net.Conn, error)) *wda
 // newWDAURL returns a client for a WDA server at a URL, such as one running
 // on the iOS Simulator (which shares the computer's network).
 func newWDAURL(base, mjpeg string) *wdaClient {
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	dial := tr.DialContext
+	tr.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		c, err := dial(ctx, network, addr)
+		if err != nil && ctx.Err() == nil {
+			return nil, &wdaDialError{err}
+		}
+		return c, err
+	}
 	return &wdaClient{
 		base:  strings.TrimSuffix(base, "/"),
 		mjpeg: mjpeg,
-		hc:    &http.Client{Timeout: 30 * time.Second},
-		long:  &http.Client{},
+		hc:    &http.Client{Transport: tr, Timeout: 30 * time.Second},
+		long:  &http.Client{Transport: tr},
 	}
 }
 

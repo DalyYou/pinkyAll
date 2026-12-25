@@ -42,7 +42,7 @@ import (
 // cable, one to three over Wi-Fi).
 const restIdle = 90 * time.Second
 
-// wakeTimeout bounds a wake: the gateway's connectWait.
+// wakeTimeout bounds a wake.
 const wakeTimeout = 20 * time.Second
 
 // AgentWorking implements driver.WorkWatcher: while an agent works on the

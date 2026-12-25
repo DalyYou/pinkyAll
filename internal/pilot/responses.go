@@ -99,7 +99,8 @@ type rResponse struct {
 		InputTokens        int64 `json:"input_tokens"`
 		OutputTokens       int64 `json:"output_tokens"`
 		InputTokensDetails struct {
-			CachedTokens int64 `json:"cached_tokens"`
+			CachedTokens     int64 `json:"cached_tokens"`
+			CacheWriteTokens int64 `json:"cache_write_tokens"`
 		} `json:"input_tokens_details"`
 	} `json:"usage"`
 }
@@ -194,11 +195,12 @@ func (r *responses) send(ctx context.Context, results []result, text string) (*t
 		}
 		return nil, errors.New(msg)
 	}
-	cached := resp.Usage.InputTokensDetails.CachedTokens
+	cached, written := resp.Usage.InputTokensDetails.CachedTokens, resp.Usage.InputTokensDetails.CacheWriteTokens
 	t := &turn{usage: usage{
-		input:     max(0, resp.Usage.InputTokens-cached),
-		output:    resp.Usage.OutputTokens,
-		cacheRead: cached,
+		input:      max(0, resp.Usage.InputTokens-cached-written),
+		output:     resp.Usage.OutputTokens,
+		cacheRead:  cached,
+		cacheWrite: written,
 	}}
 	if resp.IncompleteDetails != nil && resp.IncompleteDetails.Reason == "content_filter" {
 		t.refused = true

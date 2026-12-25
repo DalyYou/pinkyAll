@@ -2,6 +2,8 @@ package ios
 
 import (
 	"bufio"
+	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -143,4 +145,42 @@ func TestStoppedRunReleasesItsGuard(t *testing.T) {
 	if !alive(child) {
 		t.Fatal("the guard stopped the run's group after a stop")
 	}
+}
+
+// TestRunEndsWithItsHelper: the test run ends as soon as WebDriverAgent is
+// gone, though nobody asks it anything. Left alone, xcodebuild would boot a
+// Simulator again that the person shut down. A connection that ends while
+// WebDriverAgent still listens says nothing.
+func TestRunEndsWithItsHelper(t *testing.T) {
+	dev := fakeXcodebuild(t)
+	r, err := startRun(xcode{Developer: dev}, filepath.Join(dev, "products"), "SIM-UDID", filepath.Join(dev, "runs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.stop()
+	xcodebuild, _ := runPids(t, dev)
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", r.wda))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	go r.watch()
+	accept := func() net.Conn {
+		t.Helper()
+		l.(*net.TCPListener).SetDeadline(time.Now().Add(10 * time.Second))
+		c, err := l.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	accept().Close()
+	c := accept()
+	if !alive(xcodebuild) {
+		t.Fatal("the run ended with a connection, and WebDriverAgent still there")
+	}
+	l.Close()
+	c.Close()
+	waitGone(t, "xcodebuild outlived WebDriverAgent", func() bool { return !alive(xcodebuild) })
+	waitGone(t, "the run does not say it ended", func() bool { ended, _ := r.exited(); return ended })
 }

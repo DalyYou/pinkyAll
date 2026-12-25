@@ -12,6 +12,14 @@
           "name": "Claude Opus 5.5"
         },
         {
+          "id": "claude-opus-5-6",
+          "name": "Claude Opus 5.6"
+        },
+        {
+          "id": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6"
+        },
+        {
           "id": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5"
         },
@@ -25,8 +33,10 @@
         "claude-haiku-5-5",
         "claude-opus-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5",
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ]
     },
     {
@@ -44,16 +54,28 @@
           "name": "GPT-6.1 Terra"
         },
         {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol"
+        },
+        {
           "id": "gpt-6.1-sol",
           "name": "GPT-6.1 Sol"
+        },
+        {
+          "id": "gpt-6.3-astra",
+          "name": "GPT-6.3 Astra"
         }
       ],
       "priced_models": [
         "gpt-5.6-terra",
         "gpt-6-astra",
         "gpt-6-luna",
+        "gpt-6-sol",
         "gpt-6.1-sol",
-        "gpt-6.1-terra"
+        "gpt-6.1-terra",
+        "gpt-6.2-astra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
       ]
     },
     {
@@ -82,6 +104,14 @@
           "name": "Gemini 4 Hydrogen"
         },
         {
+          "id": "gemini-helium",
+          "name": "Gemini Helium"
+        },
+        {
+          "id": "gemini-4-neon",
+          "name": "Gemini 4 Neon"
+        },
+        {
           "id": "gemini-4-carbon",
           "name": "Gemini 4 Carbon"
         }
@@ -90,7 +120,9 @@
         "gemini-3.5-flash-lite",
         "gemini-4-argon",
         "gemini-4-carbon",
-        "gemini-4-hydrogen"
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-helium"
       ]
     },
     {
@@ -152,12 +184,16 @@
       "models": [
         {
           "id": "qwen3.7-plus"
+        },
+        {
+          "id": "qwen4-max"
         }
       ],
       "priced_models": [
         "qwen3.7-plus",
         "qwen3.8-flash",
-        "qwen3.8-max"
+        "qwen3.8-max",
+        "qwen4-max"
       ]
     },
     {
@@ -169,12 +205,16 @@
       "models": [
         {
           "id": "qwen3.7-plus"
+        },
+        {
+          "id": "qwen4-max"
         }
       ],
       "priced_models": [
         "qwen3.7-plus",
         "qwen3.8-flash",
-        "qwen3.8-max"
+        "qwen3.8-max",
+        "qwen4-max"
       ]
     },
     {
@@ -217,6 +257,9 @@
       "models": [
         {
           "id": "glm-5.3-flash"
+        },
+        {
+          "id": "glm-5.4"
         }
       ]
     },
@@ -229,12 +272,16 @@
       "models": [
         {
           "id": "glm-5.3-flash"
+        },
+        {
+          "id": "glm-5.4"
         }
       ],
       "priced_models": [
         "glm-5.3",
         "glm-5.3-flash",
-        "glm-5.3-flashx"
+        "glm-5.3-flashx",
+        "glm-5.4"
       ]
     },
     {
@@ -279,8 +326,10 @@
         "claude-haiku-5-5",
         "claude-opus-5",
         "claude-opus-5-5",
+        "claude-opus-5-6",
         "claude-sonnet-5",
-        "claude-sonnet-5-5"
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-6"
       ]
     }
   ]

@@ -14,8 +14,9 @@ var ErrClosed = errors.New("schedule: scheduler is closed")
 type Host interface {
 	// Check says whether the schedule's phone can take its task now: ""
 	// when it can, or why not, one of the Skip constants. SkipBusy and
-	// SkipInUse wait (Scheduler.Wait) before the time is skipped; the
-	// others skip it at once.
+	// SkipInUse wait (Scheduler.Wait) before the time is skipped, and
+	// SkipOffline waits less (Scheduler.Connect); the others skip it at
+	// once.
 	Check(s Schedule) string
 	// Run does the schedule's task and returns r with how it ended (End,
 	// Summary, Met and what it used). It blocks until the task ends, or
@@ -35,15 +36,22 @@ const (
 	// hands waits this long for it, from when Pinky finds it due, then is
 	// skipped.
 	DefaultWait = 15 * time.Minute
+	// DefaultConnect: a time due while the phone is not connected waits
+	// this long for it, as Pinky may be connecting to it: after Pinky
+	// starts or the computer wakes, when late times are found, or after a
+	// drop on Wi-Fi. A phone that is away is told of soon, so that the
+	// person can still connect it and run the task.
+	DefaultConnect = 3 * time.Minute
 	// retry is how soon a time that waits is looked at again.
 	retry = time.Minute
 )
 
 // Scheduler runs a Store's schedules through a Host, one task at a time.
 type Scheduler struct {
-	Store *Store
-	Grace time.Duration
-	Wait  time.Duration
+	Store   *Store
+	Grace   time.Duration
+	Wait    time.Duration
+	Connect time.Duration
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -57,13 +65,14 @@ type Scheduler struct {
 }
 
 // wait is a due time that waits, and since when: later than it was due when
-// Pinky was not running then, or the computer slept.
-type wait struct{ due, since time.Time }
+// Pinky was not running then, or the computer slept. away is since when the
+// phone has not been connected; zero while it is.
+type wait struct{ due, since, away time.Time }
 
 // New returns a Scheduler for st.
 func New(st *Store) *Scheduler {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Scheduler{Store: st, Grace: DefaultGrace, Wait: DefaultWait, ctx: ctx, cancel: cancel}
+	return &Scheduler{Store: st, Grace: DefaultGrace, Wait: DefaultWait, Connect: DefaultConnect, ctx: ctx, cancel: cancel}
 }
 
 // OnEnded calls f, from any goroutine, when a scheduled task ends: a time
@@ -120,6 +129,9 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 			// skip as one (the skip reasons in docs/notes/schedules.md), and
 			// Pinky ran.
 			if now.Sub(w.since) < sc.Wait {
+				// Nobody looked at the phone: how long it has been away
+				// counts anew.
+				w.away = time.Time{}
 				waits[s.ID] = w
 				continue
 			}
@@ -127,10 +139,15 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 			continue
 		}
 		why := h.Check(s)
+		if why != SkipOffline {
+			w.away = time.Time{}
+		} else if w.away.IsZero() {
+			w.away = now
+		}
 		switch {
 		case why == "":
 			_ = sc.start(h, s, Run{Due: d.at, Missed: d.missed}, now)
-		case (why == SkipBusy || why == SkipInUse) && now.Sub(w.since) < sc.Wait:
+		case (why == SkipBusy || why == SkipInUse || why == SkipOffline && now.Sub(w.away) < sc.Connect) && now.Sub(w.since) < sc.Wait:
 			waits[s.ID] = w
 		default:
 			sc.skip(h, s, Run{Due: d.at, Missed: d.missed}, why, now)

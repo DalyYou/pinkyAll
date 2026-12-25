@@ -78,6 +78,11 @@ type Info struct {
 	// VirtualID is the VirtualPhone.ID a virtual phone runs as, to start
 	// it again from its page while it is offline; "" when not known.
 	VirtualID string `json:",omitempty"`
+	// Unread: the phone could not say its name, such as one adb lists as
+	// offline or waiting to be allowed. Name and Model are only what its
+	// connection says (adb's serial, its model code), and the gateway
+	// keeps the ones it knows the phone by.
+	Unread bool `json:",omitempty"`
 }
 
 // WiFiConnection is what an iPhone's provider knows of its Wi-Fi connection:

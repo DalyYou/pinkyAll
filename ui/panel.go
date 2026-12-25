@@ -157,6 +157,7 @@ func (a *app) newPanel() {
 		a.leavePanel()
 		a.panel.Invalidate()
 	})
+	a.floats = panelFloats()
 }
 
 // leavePanel has the keys answer nothing in the panel until the person
@@ -191,6 +192,12 @@ func (a *app) syncPanel() {
 		a.panel.Hide()
 		a.closeShot()
 	}
+	if want && !a.floats {
+		// Also those that came while the main window was in front.
+		for _, n := range a.approvals() {
+			a.notify(n)
+		}
+	}
 	a.panel.Invalidate()
 }
 
@@ -208,6 +215,14 @@ func (a *app) showPanel(focus bool) {
 	if len(a.approvals()) == 0 {
 		a.showMain()
 		return
+	}
+	if a.panel == nil {
+		return
+	}
+	if focus && !a.floats && a.panel.IsVisible() && !a.panel.IsFocused() {
+		// Under another window: GNOME brings a window that comes up to the
+		// front, and one that is open only says that it is ready.
+		a.panel.Hide()
 	}
 	if !a.panel.IsVisible() {
 		a.placePanel()

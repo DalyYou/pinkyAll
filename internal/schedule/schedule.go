@@ -119,7 +119,8 @@ const (
 	Skipped = "skipped"
 )
 
-// Why a run was skipped. Busy and InUse wait a while first (Host.Check).
+// Why a run was skipped. Busy, InUse and Offline wait a while first
+// (Host.Check).
 const (
 	SkipNotRunning = "not_running" // Pinky was not running when it was due
 	SkipLocked     = "locked"      // the phone was locked, or its screen off

@@ -762,7 +762,8 @@ func TestCustomAnthropicAddress(t *testing.T) {
 
 func TestFallbacksOnlyWhereSupported(t *testing.T) {
 	for model, want := range map[string]bool{"claude-opus-5-5": true, "claude-opus-5": true, "claude-fable-5-2": true,
-		"claude-sonnet-5-5": true, "claude-fable-5-1": true, "claude-sonnet-5": false, "claude-haiku-5-5": false, "claude-opus-5-5-20261101": true} {
+		"claude-sonnet-5-5": true, "claude-fable-5-1": true, "claude-sonnet-5": false, "claude-haiku-5-5": false, "claude-opus-5-5-20261101": true,
+		"claude-opus-5-6": true, "claude-sonnet-5-6": true} {
 		c := newClaude(Config{Provider: Anthropic, Model: model}.Normalize(), testKey, http.DefaultClient, "s", nil)
 		got := len(c.betas) == 2
 		if got != want {
@@ -856,6 +857,30 @@ func TestOpenAI(t *testing.T) {
 	tm, _ := msgs[3].(map[string]any)
 	if asst["role"] != "assistant" || asst["reasoning_content"] != "thinking…" || tm["role"] != "tool" || tm["tool_call_id"] != "c1" {
 		t.Fatalf("messages: %v", msgs)
+	}
+}
+
+// A finish whose arguments break off is no end of the task: the model
+// hears of it and finishes again.
+func TestOpenAIBrokenFinish(t *testing.T) {
+	h := newHarness(t)
+	finish := func(id, args string) any {
+		return map[string]any{"choices": []any{map[string]any{"message": map[string]any{"role": "assistant",
+			"tool_calls": []any{map[string]any{"id": id, "type": "function", "function": map[string]any{"name": finishName, "arguments": args}}}},
+			"finish_reason": "length"}}}
+	}
+	h.api.turns = []func(string, *http.Request) any{
+		func(string, *http.Request) any { return finish("c1", `{"outcome":"done","summary":"The alarm is`) },
+		func(last string, _ *http.Request) any {
+			if !strings.HasPrefix(last, "error: invalid_argument\n") {
+				t.Errorf("tool result: %q", last)
+			}
+			return finish("c2", `{"outcome":"done","summary":"The alarm is set."}`)
+		},
+	}
+	st := h.run(t, Config{Provider: OpenAI, Model: "gpt-6", BaseURL: anthropicURL + "/v1"}, "Set an alarm")
+	if st.End != Done || st.Summary != "The alarm is set." {
+		t.Fatalf("status: %+v", st)
 	}
 }
 
@@ -1019,6 +1044,18 @@ func TestPrices(t *testing.T) {
 		if got := p.cost(usage{input: 10_000}) * 100; !ok || math.Abs(got-want) > 1e-9 {
 			t.Errorf("%s: %v %v", model, got, ok)
 		}
+	}
+	// Most of a task's tokens are cache reads, which the 5.6 models charge
+	// as the 5.5 ones do, not as Opus 5 and Sonnet 5.
+	for model, want := range map[string]float64{"claude-opus-5-6": 0.20, "claude-opus-5-5": 0.20, "claude-opus-5": 0.50,
+		"claude-sonnet-5-6": 0.10, "claude-sonnet-5-5": 0.10, "claude-sonnet-5": 0.20} {
+		p, ok := priceOf(Config{Provider: Anthropic, Model: model})
+		if got := p.cost(usage{cacheRead: 10_000}) * 100; !ok || math.Abs(got-want) > 1e-9 {
+			t.Errorf("%s: a cache read costs %v, want %v", model, got, want)
+		}
+	}
+	if p, _ := priceOf(Config{Provider: Anthropic, Model: "claude-opus-5-6"}); p.input != 4 || p.output != 20 || p.cacheWrite != 5 {
+		t.Errorf("Opus 5.6: %+v", p)
 	}
 	// Haiku 5.5 costs 5 times as much once a prompt is over 100K tokens.
 	p, _ := priceOf(Config{Provider: Anthropic, Model: "claude-haiku-5-5"})

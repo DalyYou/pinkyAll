@@ -84,7 +84,7 @@ func TestSimProvider(t *testing.T) {
 		if a.ID == "com.apple.Preferences" && a.Name == "Settings" && a.System {
 			found = true
 		}
-		if a.ID == "com.facebook.WebDriverAgentRunner.xctrunner" {
+		if a.ID == simHelperID(p.Dir)+".xctrunner" {
 			t.Error("the helper is listed as an app")
 		}
 	}

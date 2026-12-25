@@ -53,7 +53,7 @@ mkdir -p ~/.claude/skills/pinky && cp docs/SKILL.md ~/.claude/skills/pinky/SKILL
 
 `--scope user` makes Pinky available in every folder; without it, Claude Code adds it to the folder it runs in only.
 
-When Pinky updates, `pinkyctl mcp` keeps the agent's session and reconnects to the new version by itself. It then reads the new version's tools, and when they differ from those the agent listed it sends `notifications/tools/list_changed`. A client that ignores it keeps the old definitions, and may drop arguments they lack before they reach Pinky: until the agent lists the tools again, the result of a call of a tool that changed (once per tool), or that passes arguments its definitions lack, ends with a note that the tools come from an older Pinky and that the MCP server must be restarted to use the current ones.
+When Pinky updates, `pinkyctl mcp` keeps the agent's session and reconnects to the new version by itself. It then reads the new version's tools, and when they differ from those the agent listed it sends `notifications/tools/list_changed` (to a client on the protocol of 2026-07-28, which has no `initialize`, on each `subscriptions/listen` it opened for changes of the tools). A client that ignores it keeps the old definitions, and may drop arguments they lack before they reach Pinky: until the agent lists the tools again, the result of a call of a tool that changed (once per tool), or that passes arguments its definitions lack, ends with a note that the tools come from an older Pinky and that the MCP server must be restarted to use the current ones.
 
 `pinkyctl` is the command that Homebrew's cask (`brew install --cask diygod/tap/pinky`) and the Linux packages put on the `PATH`. Without them, or for agents started from the Dock or the Start menu, which may not see the terminal's `PATH`, give the app's own executable instead: `/Applications/Pinky.app/Contents/MacOS/Pinky` on a Mac, `Pinky.exe` in `%LOCALAPPDATA%\Programs\Pinky` on Windows, `/opt/pinky/pinky` (the .deb) or `~/.local/pinky.app/pinky` (the .tar.gz's `install.sh`) on Linux.
 
@@ -188,7 +188,7 @@ note: "<the person's note>"
 
 | Error | Meaning |
 | --- | --- |
-| `device_offline` | The phone is not connected. A lease survives 60 s of disconnection. `phone_connect` and `phone_task_run` say what the status line of each phone Pinky knows says ("Not seen on Wi-Fi" for one), and what to tell the person about it |
+| `device_offline` | The phone is not connected. A lease survives 60 s of disconnection. A call waits for a phone Pinky is opening (one just plugged in, a Simulator that just booted), and says that Pinky is still connecting to it when that takes longer than the call has. `phone_connect` and `phone_task_run` say what the status line of each phone Pinky knows says ("Not seen on Wi-Fi" for one), and what to tell the person about it |
 | `device_paused` | The person paused Pinky's connection to the phone (Pause connection in its ⋯ menu), and nothing was done. Pinky neither streams nor controls it, and a task on it ended when it was paused. Ask the person to resume it (Resume on its page, or plug it in by cable), or use another phone; then call `phone_connect` again. `phone_connect` returns it for a paused phone too |
 | `device_busy` | Pinky on the phone runs a task of its own on the phone (or Pinky on another computer uses it), and only one of them uses the phone at a time, so nothing was done. The message names the task when it has a name. Try again in a while, or tell the person: they can stop that task on the phone or let it finish. The phone shows busy in Pinky meanwhile. If the person presses Stop on the phone's pill while your task holds the phone, your next call returns `stopped` |
 | `lease_held` | Another MCP session holds the phone; `holder` names its agent and task |
@@ -848,7 +848,7 @@ Every call answers within 45 s of reaching Pinky, however slowly the phone answe
 - in `phone_wait_for`, the wait ends with `matched: false` and the last screen read;
 - in an approval wait, the call returns `approval_pending` early enough to leave 10 s for what follows;
 - in `phone_observe` with `screenshot` or `save`, the result is `settled` with the screen and without a picture ([above](#phone_observe));
-- in `phone_connect`, the waits for its phone (one Pinky opens again, one moving to another connection for the task, one the device service lost that Pinky restarted the service for) end 15 s before the call's time does, which the first read gets: the result is `device_offline` with the phone's state ("is offline (Connecting)", or "not back yet" from the move), or `device_needs_setup` (`device_service`) saying that Pinky restarted the service and the phone is not back yet.
+- in `phone_connect`, the waits for its phone (one Pinky opens, one moving to another connection for the task, one the device service lost that Pinky restarted the service for) end 15 s before the call's time does, which the first read gets: the result is `device_offline` with the phone's state ("is offline (Connecting)", or "not back yet" from the move), or `device_needs_setup` (`device_service`) saying that Pinky restarted the service and the phone is not back yet.
 
 An approval's own timeout and `phone_handoff` keep their times: those calls return `approval_pending` and are repeated.
 

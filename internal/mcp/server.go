@@ -228,6 +228,12 @@ func (s *Server) AgentSaid(device, agent, text string) error {
 	return s.g.AgentSaid(device, agent, text)
 }
 
+// WaitBack waits while the phone of the task of Pinky's own agent is
+// offline (gateway.Gateway.WaitBack).
+func (s *Server) WaitBack(ctx context.Context, device string) (back, step bool) {
+	return s.g.WaitBack(ctx, device)
+}
+
 // TaskOf is the id of the task Pinky's own agent runs on a phone, "" when
 // it runs none. agent is the agent whose task it does (ConnectFor), ""
 // for Pinky's own.

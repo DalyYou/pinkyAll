@@ -127,6 +127,117 @@ func TestSensitive(t *testing.T) {
 	}
 }
 
+// A number beside a word that addresses use too is no address by itself:
+// days of the month, metro lines, sizes, minutes on the way.
+func TestSensitiveNumbersInEverydayNotes(t *testing.T) {
+	for _, text := range []string{
+		"每月 5 号发工资，10 号还信用卡",
+		"我知道 5 号要交房租",
+		"上班坐地铁 2 号线",
+		"从南京西路 3 号口出站",
+		"家住地铁 2 号线附近",
+		"家里 5 号要交燃气费",
+		"加 95 号汽油",
+		"鞋穿 42 号",
+		"住 5 号房间时喜欢高楼层",
+		"只看 2 室 1 厅的房子",
+		"3番出口から出る",
+		"電車は1番線に乗る",
+		"毎月5番目の日に払う",
+		"靴は26号",
+		"Commutes 40 minutes each way",
+		"Only likes restaurants within a 10 minute drive",
+		"Buys coffee at 8:30 on the way to work",
+		"Wants 2 stops on the way home",
+		"Runs 5 km every other way",
+		"Works 10 minutes from Main Street",
+		"Has 2 kids in drive school",
+		"找餐厅时人均预算 1000-2000 日元",
+		"Rent stays under ¥150000",
+		"Budget is 1000 - 2000 yen a person",
+		"预算 999-1999 元",
+		"公司在每月 5 号发工资",
+		"人民广场 2 号线换乘",
+		"这里 5 号休息",
+		"Lives 3 blocks from Main Street",
+	} {
+		if Sensitive(text) {
+			t.Errorf("Sensitive(%q) = true, want false", text)
+		}
+	}
+	for _, text := range []string{
+		"家在中山路 12 号",
+		"建国路甲88号",
+		"东交民巷甲 3 号",
+		"公司搬到静安寺 1266 号",
+		"望京花园 12 号",
+		"建国路 88-2 号",
+		"建国路88号门口见",
+		"弥敦道 100 號",
+		"忠孝東路四段 100 號",
+		"张家村 12 号",
+		"住在碧桂园 12 号",
+		"外卖送到碧桂园 12 号",
+		"住在望京 10 号院",
+		"寄到幸福小区 5 号楼",
+		"快递放 3 栋 1203 室",
+		"延安西路 1088 弄",
+		"神南1丁目2番3号",
+		"神南2番3号",
+		"神南 12 番地",
+		"メゾン渋谷 301号室",
+		"Lives at 12 Main St",
+		"lives at 12 ocean drive",
+		"Office is at 1251 Avenue of the Americas",
+		"Home is 350 W 42nd Street",
+		"Lives at 28000 12 Mile Road",
+		"Works 5 minutes from 12 Main Street",
+		"卡 138 0013 8000 元",
+		"号码 13800138000元",
+		"$4111111111111111",
+		"翠湖苑 5 号",
+		"玉兰公寓 6 号",
+		"金星大厦 3 号",
+		"时光广场 9 号",
+		"李家庄 12 号",
+		"平安里 5 号",
+		"公司在金星大厦 3 号",
+		"寄给玉兰公寓 6 号",
+		"收货地是翠湖苑 5 号",
+		"张家村 3 组 12 号",
+		"幸福小区东门 5 号",
+		"中山路东侧 12 号",
+		"中山路, 12 号",
+		"中山路 12、14 号",
+		"中山路 8 附 3 号",
+		"中山路 123 号口腔诊所旁",
+		"A 座 8 室",
+		"民生里 5 鄰 12 號",
+		"三民路 12 之 3 號",
+		"翠湖邨 5 號",
+		"彩雲大廈 5 號",
+		"荔枝徑 12 號",
+		"青葉町 2番3-5号",
+		"2番3の5号",
+		"青葉団地 5号棟 203",
+		"青葉ハイツ 12号",
+		"三条通 5号",
+		"14 all saints road",
+		"9 Stoke by Clare Road",
+		"14 Miles Lane",
+		"12 Mile Road",
+		"56 GB Road",
+		"电话 555-1234 元",
+		"¥1380013-8000123",
+		"$555-1234567",
+		"银行卡 1234567-7654321 元",
+	} {
+		if !Sensitive(text) {
+			t.Errorf("Sensitive(%q) = false, want true", text)
+		}
+	}
+}
+
 func TestNotesBudget(t *testing.T) {
 	if notes(nil) != "" {
 		t.Fatal("notes of none")

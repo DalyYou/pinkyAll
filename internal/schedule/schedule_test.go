@@ -582,6 +582,124 @@ func TestTickWaitsFromWhenItIsFound(t *testing.T) {
 	})
 }
 
+// TestTickWaitsForThePhoneToConnect: a time due while the phone is away, as
+// it is while Pinky connects to it after a start or the computer's wake,
+// waits a little for it and is skipped only then.
+func TestTickWaitsForThePhoneToConnect(t *testing.T) {
+	setup := func(t *testing.T) (*Scheduler, *host, func() []Run) {
+		st := newStore(t)
+		sc := New(st)
+		t.Cleanup(sc.Close)
+		h := newHost()
+		h.check = SkipOffline
+		s, err := st.Save(Schedule{Task: "The only one", Repeat: Once, Date: "2026-11-13", Times: []string{"08:00"}}, at(shanghai, "2026-11-13 06:00"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Pinky starts at 08:20, and the phone is not there yet.
+		if next := sc.Tick(at(shanghai, "2026-11-13 08:20"), h); !next.Equal(at(shanghai, "2026-11-13 08:21")) {
+			t.Errorf("next tick %v, want a minute later", next)
+		}
+		runs := func() []Run { got, _ := st.Get(s.ID); return got.Runs }
+		if r := runs(); len(r) != 0 {
+			t.Fatalf("skipped without a wait: %+v", r)
+		}
+		return sc, h, runs
+	}
+
+	t.Run("it connects", func(t *testing.T) {
+		sc, h, runs := setup(t)
+		h.check = ""
+		sc.Tick(at(shanghai, "2026-11-13 08:21"), h)
+		h.wait(t)
+		if r := runs(); len(r) != 1 || r[0].End != "done" {
+			t.Errorf("runs: %+v", r)
+		}
+	})
+	t.Run("it does not", func(t *testing.T) {
+		sc, h, runs := setup(t)
+		sc.Tick(at(shanghai, "2026-11-13 08:22"), h)
+		if r := runs(); len(r) != 0 {
+			t.Fatalf("skipped before its 3 minutes: %+v", r)
+		}
+		sc.Tick(at(shanghai, "2026-11-13 08:23"), h)
+		if r := runs(); len(r) != 1 || r[0].End != Skipped || r[0].Reason != SkipOffline {
+			t.Errorf("runs: %+v", r)
+		}
+	})
+	t.Run("it drops off while the time waits for its task", func(t *testing.T) {
+		sc, h, runs := setup(t)
+		h.check = SkipBusy
+		sc.Tick(at(shanghai, "2026-11-13 08:22"), h)
+		h.check = SkipOffline
+		sc.Tick(at(shanghai, "2026-11-13 08:30"), h)
+		if r := runs(); len(r) != 0 {
+			t.Fatalf("skipped as it dropped off: %+v", r)
+		}
+		h.check = SkipBusy
+		sc.Tick(at(shanghai, "2026-11-13 08:31"), h)
+		h.check = ""
+		sc.Tick(at(shanghai, "2026-11-13 08:32"), h)
+		h.wait(t)
+		if r := runs(); len(r) != 1 || r[0].End != "done" {
+			t.Errorf("runs: %+v", r)
+		}
+	})
+	t.Run("it drops off after another schedule's task", func(t *testing.T) {
+		st := newStore(t)
+		sc := New(st)
+		defer sc.Close()
+		h := newHost()
+		release := make(chan struct{})
+		h.run = func(s Schedule, r Run) Run {
+			if s.Task == "The first" {
+				<-release
+			}
+			r.End = "done"
+			return r
+		}
+		created := at(shanghai, "2026-11-13 06:00")
+		if _, err := st.Save(Schedule{Task: "The first", Repeat: Once, Date: "2026-11-13", Times: []string{"08:00"}}, created); err != nil {
+			t.Fatal(err)
+		}
+		second, err := st.Save(Schedule{Task: "The second", Repeat: Once, Date: "2026-11-13", Times: []string{"08:02"}}, created)
+		if err != nil {
+			t.Fatal(err)
+		}
+		runs := func() []Run { got, _ := st.Get(second.ID); return got.Runs }
+		h.check = SkipOffline
+		sc.Tick(at(shanghai, "2026-11-13 08:20"), h)
+		h.check = ""
+		sc.Tick(at(shanghai, "2026-11-13 08:21"), h) // the first runs, and the second waits for it
+		sc.Tick(at(shanghai, "2026-11-13 08:30"), h)
+		close(release)
+		h.wait(t)
+		// The phone was there for the first's task; it has been away
+		// since now, not since 08:20.
+		h.check = SkipOffline
+		sc.Tick(at(shanghai, "2026-11-13 08:31"), h)
+		if r := runs(); len(r) != 0 {
+			t.Fatalf("skipped as it dropped off: %+v", r)
+		}
+		h.check = ""
+		sc.Tick(at(shanghai, "2026-11-13 08:32"), h)
+		h.wait(t)
+		if r := runs(); len(r) != 1 || r[0].End != "done" {
+			t.Errorf("the second's runs: %+v", r)
+		}
+	})
+	t.Run("it comes and goes past the longest wait", func(t *testing.T) {
+		sc, h, runs := setup(t)
+		h.check = SkipBusy
+		sc.Tick(at(shanghai, "2026-11-13 08:34"), h)
+		h.check = SkipOffline
+		sc.Tick(at(shanghai, "2026-11-13 08:35"), h)
+		if r := runs(); len(r) != 1 || r[0].Reason != SkipOffline {
+			t.Errorf("runs: %+v", r)
+		}
+	})
+}
+
 func TestSchedulerCloseAndRunNowConcurrency(t *testing.T) {
 	now := at(shanghai, "2026-11-13 09:00")
 

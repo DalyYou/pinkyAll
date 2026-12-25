@@ -313,6 +313,8 @@ func TestProxyBoundsConnections(t *testing.T) {
 	if _, err := c.Read(make([]byte, 1)); err == nil || isTimeout(err) {
 		t.Fatalf("the third connection stayed open: %v", err)
 	}
+	// The proxy closes it first and then logs it.
+	waitFor(t, "the refusal's log line", func() bool { return lines.Load() == 1 })
 
 	for _, c := range open {
 		c.Close()

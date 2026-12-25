@@ -2,15 +2,19 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/DIYgod/pinky/internal/api"
 	"github.com/DIYgod/pinky/internal/update"
@@ -97,6 +101,50 @@ func (g *fakeToolsGateway) stop() {
 			return
 		}
 	}
+}
+
+// shimPipes is a shim in a data folder of its own, what it reads from its
+// agent, and the agent's transport to it.
+func shimPipes(t *testing.T) (api.Dirs, *shimSession, io.Reader, *sdk.IOTransport) {
+	t.Helper()
+	base := "/tmp" // Unix socket paths must stay short
+	if runtime.GOOS == "windows" {
+		base = ""
+	}
+	home, err := os.MkdirTemp(base, "pinky-shim-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(home) })
+	t.Setenv(api.HomeEnv, home)
+	d, err := api.DefaultDirs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	s := newShimSession(d, "tok", outW)
+	s.poll = 20 * time.Millisecond
+	return d, s, inR, &sdk.IOTransport{Reader: outR, Writer: inW}
+}
+
+// runShim connects the shim to the gateway and runs it until the test ends.
+func runShim(t *testing.T, s *shimSession, agentIn io.Reader) {
+	t.Helper()
+	conn, err := api.Dial(s.dirs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	br, err := greetMCP(conn, "tok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go s.run(conn, br, agentIn)
+	t.Cleanup(func() { agentIn.(io.Closer).Close() })
+}
+
+func markRestart(d api.Dirs) {
+	(&update.Updater{StatePath: filepath.Join(d.Config, "update.json")}).MarkRestart()
 }
 
 // TestShimToolsAfterAnUpdate: when the shim reconnects to a newer Pinky
@@ -219,6 +267,188 @@ func TestShimToolsAfterAnUpdate(t *testing.T) {
 	}
 	if r := call("8", `{"task":"d","connection":"helper"}`); strings.Contains(r, "Note from Pinky") {
 		t.Fatalf("a note after listing again: %s", r)
+	}
+}
+
+// startSDKGateway is a gateway on the socket with the MCP server of the SDK,
+// as Pinky's: it speaks every protocol version the SDK does.
+func startSDKGateway(t *testing.T, d api.Dirs, version string, connectProps ...string) (stop func()) {
+	t.Helper()
+	ln, err := api.Listen(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	props := map[string]any{}
+	for _, p := range connectProps {
+		props[p] = map[string]any{"type": "string"}
+	}
+	srv := sdk.NewServer(&sdk.Implementation{Name: "pinky", Version: version}, nil)
+	srv.AddTool(&sdk.Tool{Name: "phone_connect", InputSchema: map[string]any{"type": "object", "properties": props}},
+		func(context.Context, *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
+			return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: "connected"}}}, nil
+		})
+	g := &fakeToolsGateway{ln: ln, conns: make(chan net.Conn, 4)}
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			g.conns <- c
+			br := bufio.NewReader(c)
+			if _, err := br.ReadBytes('\n'); err != nil {
+				continue
+			}
+			io.WriteString(c, `{"ok":true}`+"\n")
+			srv.Connect(context.Background(), &sdk.IOTransport{Reader: io.NopCloser(br), Writer: c}, nil)
+		}
+	}()
+	return g.stop
+}
+
+// An agent on the protocol without initialize (2026-07-28), as Claude Code
+// 2.1.358 speaks it, hears of changed tools as well: after an update, and after
+// the person quit Pinky and opened a newer one.
+func TestShimToolsWithoutInitialize(t *testing.T) {
+	for _, update := range []bool{true, false} {
+		name := "quit"
+		if update {
+			name = "update"
+		}
+		t.Run(name, func(t *testing.T) {
+			d, s, agentIn, agentOut := shimPipes(t)
+			stop := startSDKGateway(t, d, "2026.1110.20", "task")
+			runShim(t, s, agentIn)
+
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			changed := make(chan struct{}, 4)
+			cl := sdk.NewClient(&sdk.Implementation{Name: "t", Version: "1"}, &sdk.ClientOptions{
+				ToolListChangedHandler: func(context.Context, *sdk.ToolListChangedRequest) { changed <- struct{}{} }})
+			cs, err := cl.Connect(ctx, agentOut, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer cs.Close()
+			if v := cs.InitializeResult().ProtocolVersion; v < "2026-07-28" {
+				t.Fatalf("the agent speaks %s, with an initialize", v)
+			}
+			call := func() string {
+				t.Helper()
+				res, err := cs.CallTool(ctx, &sdk.CallToolParams{Name: "phone_connect", Arguments: map[string]any{"task": "a"}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				var b strings.Builder
+				for _, c := range res.Content {
+					b.WriteString(c.(*sdk.TextContent).Text + "\n")
+				}
+				return b.String()
+			}
+			if _, err := cs.ListTools(ctx, nil); err != nil {
+				t.Fatal(err)
+			}
+
+			if update {
+				markRestart(d)
+			}
+			stop()
+			if !update {
+				for !strings.Contains(call(), "Pinky is not running") {
+					time.Sleep(10 * time.Millisecond)
+				}
+			}
+			t.Cleanup(startSDKGateway(t, d, "2026.1110.27", "task", "connection"))
+			select {
+			case <-changed:
+			case <-time.After(5 * time.Second):
+				t.Error("the agent did not hear that the tools changed")
+			}
+			r := call()
+			for _, want := range []string{"Note from Pinky", "2026.1110.27", "Pinky 2026.1110.20", "`connection`"} {
+				if !strings.Contains(r, want) {
+					t.Fatalf("note lacks %q: %s", want, r)
+				}
+			}
+			if _, err := cs.ListTools(ctx, nil); err != nil {
+				t.Fatal(err)
+			}
+			if r := call(); strings.Contains(r, "Note from Pinky") {
+				t.Fatalf("a note after listing again: %s", r)
+			}
+		})
+	}
+}
+
+// A subscription the agent opens while Pinky is closed is taken, not
+// refused, and hears of the tools of the Pinky opened later; one it
+// cancelled meanwhile does not.
+func TestShimSubscribeWhilePinkyIsClosed(t *testing.T) {
+	d, s, agentIn, agentOut := shimPipes(t)
+	stop := startSDKGateway(t, d, "2026.1110.20", "task")
+	runShim(t, s, agentIn)
+	lines := make(chan string, 16)
+	go func() {
+		r := bufio.NewReader(agentOut.Reader)
+		for {
+			line, err := r.ReadString('\n')
+			if err != nil {
+				return
+			}
+			lines <- line
+		}
+	}()
+	next := func() string {
+		t.Helper()
+		select {
+		case l := <-lines:
+			return l
+		case <-time.After(5 * time.Second):
+			t.Fatal("no message from the shim")
+			return ""
+		}
+	}
+	const meta = `"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"t","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}`
+	send := func(id, method, params string) {
+		io.WriteString(agentOut.Writer, `{"jsonrpc":"2.0","id":`+id+`,"method":"`+method+`","params":{`+params+meta+"}}\n")
+	}
+	// The agent first tries a protocol newer than Pinky's, and is refused.
+	io.WriteString(agentOut.Writer, `{"jsonrpc":"2.0","id":0,"method":"tools/list","params":{`+
+		strings.Replace(meta, "2026-07-28", "2099-01-01", 1)+"}}\n")
+	if l := next(); !strings.Contains(l, `"error"`) {
+		t.Fatalf("a protocol Pinky does not speak: %s", l)
+	}
+	send("1", "tools/list", "")
+	next()
+	stop()
+	for id := 2; ; id++ {
+		send(strconv.Itoa(id), "tools/call", `"name":"phone_connect","arguments":{},`)
+		if strings.Contains(next(), "Pinky is not running") {
+			break
+		}
+	}
+	for _, id := range []string{`"gone"`, `"kept"`} {
+		send(id, "subscriptions/listen", `"notifications":{"toolsListChanged":true},`)
+		if l := next(); !strings.Contains(l, "notifications/subscriptions/acknowledged") || !strings.Contains(l, id) {
+			t.Fatalf("subscribing while Pinky is closed: %s", l)
+		}
+	}
+	io.WriteString(agentOut.Writer, `{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"gone"}}`+"\n")
+	send("99", "tools/call", `"name":"phone_connect","arguments":{},`)
+	next()
+
+	t.Cleanup(startSDKGateway(t, d, "2026.1110.27", "task", "connection"))
+	for {
+		l := next()
+		if strings.Contains(l, `"gone"`) {
+			t.Fatalf("a message for a cancelled subscription: %s", l)
+		}
+		if strings.Contains(l, "notifications/tools/list_changed") {
+			if !strings.Contains(l, `"io.modelcontextprotocol/subscriptionId":"kept"`) {
+				t.Fatalf("list_changed without the subscription's id: %s", l)
+			}
+			return
+		}
 	}
 }
 

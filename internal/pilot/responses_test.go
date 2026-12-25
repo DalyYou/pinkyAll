@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -178,6 +179,49 @@ func TestCheckFallsBackToResponses(t *testing.T) {
 	}
 	if got := f.paths(); len(got) != 5 || got[3] != "/v1/chat/completions" {
 		t.Fatalf("requests: %v", got)
+	}
+}
+
+// OpenAI's newer models write their prompt cache by themselves and charge
+// more for those tokens than for other input: both APIs count them apart,
+// at their own price.
+func TestOpenAICacheWrites(t *testing.T) {
+	const chatCall = `{"choices":[{"message":{"role":"assistant","tool_calls":[{"id":"c1","type":"function",` +
+		`"function":{"name":"ready","arguments":"{\"word\":\"ready\"}"}}]},"finish_reason":"tool_calls"}],` +
+		`"usage":{"prompt_tokens":10000,"prompt_tokens_details":{"cached_tokens":8000,"cache_write_tokens":1900},"completion_tokens":50}}`
+	const respCall = `{"status":"completed","output":[{"type":"function_call","call_id":"c1","name":"ready","arguments":"{\"word\":\"ready\"}"}],` +
+		`"usage":{"input_tokens":10000,"input_tokens_details":{"cached_tokens":8000,"cache_write_tokens":1900,` +
+		`"cache_write_tokens_details":{"ttl_30m_tokens":1900,"ttl_12h_tokens":0}},"output_tokens":50}}`
+	f := newFakeOpenAI(t,
+		func(map[string]any) (int, string) { return 200, chatCall },
+		func(map[string]any) (int, string) { return 200, respCall })
+	for _, c := range []struct {
+		model, path string
+		cost        float64 // in millionths of a dollar
+	}{
+		{"gpt-5.6-terra", "/chat/completions", 100*2 + 8000*0.20 + 1900*2.50 + 50*12},
+		{"gpt-6.1-sol", "/responses", 100*2 + 8000*0.10 + 1900*2.50 + 50*10},
+	} {
+		cfg := Config{Service: OpenAI, Model: c.model, BaseURL: f.srv.URL}
+		apis := OpenAPIs("")
+		if c.path == "/responses" {
+			apis.setResponses(cfg.Normalize())
+		}
+		r := New(Options{HTTPClient: f.srv.Client(), APIs: apis, Usage: OpenUsage("")})
+		if res := r.CheckWith(context.Background(), cfg, "k"); !res.OK {
+			t.Fatalf("%s: %+v", c.model, res)
+		}
+		if got := f.paths(); got[len(got)-1] != c.path {
+			t.Fatalf("%s: requests %v", c.model, got)
+		}
+		rows := r.Usage("")
+		r.Close()
+		if len(rows) != 1 || rows[0].Input != 100 || rows[0].CacheRead != 8000 || rows[0].CacheWrite != 1900 || rows[0].Output != 50 {
+			t.Errorf("%s: usage %+v", c.model, rows)
+		}
+		if len(rows) == 1 && (rows[0].Tokens() != 10_050 || math.Abs(rows[0].Cost*1e6-c.cost) > 1e-6) {
+			t.Errorf("%s: %d tokens cost %v millionths, want 10050 and %v", c.model, rows[0].Tokens(), rows[0].Cost*1e6, c.cost)
+		}
 	}
 }
 

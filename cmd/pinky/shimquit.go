@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"io"
 	"net"
 	"time"
@@ -70,7 +71,12 @@ func quitServer(ctx context.Context) (quitConn, error) {
 	m.Use(func(next sdk.MethodHandler) sdk.MethodHandler {
 		return func(ctx context.Context, method string, req sdk.Request) (sdk.Result, error) {
 			if method == "tools/call" {
-				return &sdk.CallToolResult{IsError: true, Content: []sdk.Content{&sdk.TextContent{Text: notRunning}}}, nil
+				// The shim's own answer, read as a result: one built here
+				// would lack the resultType, which only the SDK can set.
+				var r response
+				json.Unmarshal(awayAnswer("0", method, notRunning), &r)
+				res := &sdk.CallToolResult{}
+				return res, json.Unmarshal(r.Result, res)
 			}
 			return next(ctx, method, req)
 		}

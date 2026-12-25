@@ -757,10 +757,11 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 		}
 	} else if d = g.taskPhoneLocked(s, title); d == nil {
 		// No phone runs this task: the one that is online, or with none,
-		// the one that waits for a step (connecting to it says which
-		// step). The session's phone for another task is no default, as
-		// that task may be another conversation's (shared.go).
-		var online, waiting, paused []*device
+		// the one Pinky is opening (below), or the one that waits for a
+		// step (connecting to it says which step). The session's phone for
+		// another task is no default, as that task may be another
+		// conversation's (shared.go).
+		var online, opening, waiting, paused []*device
 		for _, x := range g.devices {
 			switch {
 			case g.paused[x.id]:
@@ -771,7 +772,12 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 				// Found on Wi-Fi, and maybe not the person's (wifi.go).
 			case waitsForStep(x.info.State):
 				waiting = append(waiting, x)
+			case comingLocked(x):
+				opening = append(opening, x)
 			}
+		}
+		if len(online) == 0 {
+			online = opening
 		}
 		if len(online) == 0 {
 			online = waiting
@@ -818,7 +824,25 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 		return s.Connect(ctx, req)
 	}
 	if !d.online && !waitsForStep(d.info.State) {
+		// Just plugged in, a Simulator that just booted, or Pinky itself
+		// just started: the call waits for the phone Pinky is opening, as
+		// a task's calls do (gateOnce), leaving its first read the time
+		// firstScreen does.
+		wctx, cancel := ctx, context.CancelFunc(func() {})
+		if dl, ok := budgetDeadline(ctx); ok {
+			wctx, cancel = context.WithDeadline(ctx, dl.Add(-switchReserve))
+		}
+		g.waitComingLocked(wctx, d)
+		cancel()
+		if d.online || waitsForStep(d.info.State) {
+			g.mu.Unlock()
+			// From the start: anything may have changed meanwhile.
+			return s.Connect(ctx, req)
+		}
 		msg := g.offlineMessageLocked(d)
+		if comingLocked(d) {
+			msg = fmt.Sprintf("Pinky is still connecting to %s. Nothing was done; try again in a few seconds.", d.name())
+		}
 		g.mu.Unlock()
 		return errResult(ErrDeviceOffline, "%s", msg)
 	}
@@ -903,6 +927,31 @@ func (s *Session) Connect(ctx context.Context, req ConnectRequest) *Result {
 		return res
 	}
 	return sharedNote(withNote(readOnlyNote(withUnknownApps(g.firstScreen(ctx, l), unknown), req.ReadOnly), note), shared)
+}
+
+// comingLocked reports whether a phone that is offline is about to be
+// online: Pinky opens it, however long that takes, or it moves between its
+// connections. The caller holds g.mu.
+func comingLocked(d *device) bool {
+	return d.opening && d.info.State == driver.StateOnline || time.Now().Before(backBy(d))
+}
+
+// waitComingLocked waits for a phone that is about to be online
+// (comingLocked), until ctx ends. The caller holds g.mu, which it gives up
+// meanwhile.
+func (g *Gateway) waitComingLocked(ctx context.Context, d *device) {
+	for !d.online && comingLocked(d) && ctx.Err() == nil {
+		ch := d.wake
+		g.mu.Unlock()
+		t := time.NewTimer(time.Second) // a move that runs out wakes nobody
+		select {
+		case <-ch:
+		case <-t.C:
+		case <-ctx.Done():
+		}
+		t.Stop()
+		g.mu.Lock()
+	}
 }
 
 // waitingLocked reports whether a phone is connected but not open because

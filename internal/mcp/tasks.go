@@ -354,7 +354,8 @@ func (s *Server) taskRun(req *sdk.CallToolRequest, remote bool, in taskRunIn) *s
 
 // taskDevice resolves the phone of phone_task_run to its device id: by id,
 // name, or the start of its id; with none, as phone_connect does, the one
-// phone online, or with none online the one that waits for a step.
+// phone online, or with none online the one Pinky is opening, or the one
+// that waits for a step.
 func (s *Server) taskDevice(ref string) (string, *sdk.CallToolResult) {
 	var devs []gateway.DeviceView
 	if s.g != nil {
@@ -391,15 +392,20 @@ func (s *Server) taskDevice(ref string) (string, *sdk.CallToolResult) {
 		}
 		return "", render(&gateway.Result{Error: gateway.ErrInvalidArgument, Message: fmt.Sprintf("No phone matches %q. Connected phones:%s", ref, listed)})
 	}
-	var online, waiting []string
+	var online, opening, waiting []string
 	for _, d := range devs {
 		switch {
-		case found(d), d.Status == gateway.DeviceOffline, d.Status == gateway.DeviceConnecting:
+		case found(d), d.Status == gateway.DeviceOffline:
+		case d.Status == gateway.DeviceConnecting:
+			opening = append(opening, d.Info.ID)
 		case d.Status == gateway.DeviceNeedsSetup:
 			waiting = append(waiting, d.Info.ID)
 		default:
 			online = append(online, d.Info.ID)
 		}
+	}
+	if len(online) == 0 {
+		online = opening
 	}
 	if len(online) == 0 {
 		online = waiting

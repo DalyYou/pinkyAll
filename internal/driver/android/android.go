@@ -175,6 +175,10 @@ type Provider struct {
 
 	mu    sync.Mutex
 	props map[string]deviceProps // by serial and transport id
+	// connIDs is the phone each connection over the network was last read
+	// as, by serial and transport id. Unlike props it stays when the
+	// connection drops (dropProps), for connPhone.
+	connIDs map[string]string
 	// aidSerials maps the android_id of a phone that hides its serial from
 	// the shell to the serial it was seen with (phoneID).
 	aidSerials map[string]string
@@ -295,6 +299,7 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 	var wg sync.WaitGroup
 	for i, e := range entries {
 		infos[i] = infoFromEntry(e)
+		infos[i].Unread = true
 		if e.State != adb.StateDevice {
 			continue
 		}
@@ -305,6 +310,7 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 			defer cancel()
 			if pr, err := p.deviceProps(pctx, e); err == nil {
 				infos[i].Name, infos[i].Model, infos[i].OSVersion = pr.Name, pr.Model, pr.OSVersion
+				infos[i].Unread = false
 				if infos[i].Virtual {
 					infos[i].VirtualID = pr.AVD
 					p.avd.ranAt(pr.AVD, e.Serial)
@@ -327,6 +333,7 @@ func (p *Provider) List(ctx context.Context) ([]driver.Info, error) {
 		for i, e := range entries {
 			if props[i] != nil && p.knowsSerial(e) == named {
 				infos[i].ID = p.phoneID(e, *props[i])
+				p.keepConnID(e, infos[i].ID)
 			}
 		}
 	}
@@ -377,6 +384,11 @@ func (p *Provider) unread(entries []adb.DeviceEntry, infos []driver.Info, props 
 		}
 		if id != "" {
 			info.ID = id
+			if e.State == adb.StateOffline && info.Setup == "" {
+				// It left its network, and adb tries it again: no cable
+				// to reconnect, and clients say when it was last here.
+				info.Detail = ""
+			}
 		}
 		out = append(out, info)
 	}
@@ -384,8 +396,10 @@ func (p *Provider) unread(entries []adb.DeviceEntry, infos []driver.Info, props 
 }
 
 // connPhone is the id of the phone at a connection over the network as far
-// as the driver knows it without asking the phone: knownID, else the
-// paired phone that was last connected at that address
+// as the driver knows it without asking the phone: knownID, else the phone
+// it was before it dropped, as one the person connected with "adb connect"
+// that left its Wi-Fi (adb lists it as offline while it tries it again),
+// else the paired phone that was last connected at that address
 // (netStore.pairedAddr), where a Pinky that ran before, or the adb server
 // it left running, connected it. Another device may have the address by
 // now, so this only places a connection that is not in use.
@@ -393,7 +407,27 @@ func (p *Provider) connPhone(e adb.DeviceEntry) string {
 	if id := p.knownID(e); id != "" {
 		return id
 	}
+	p.mu.Lock()
+	id := p.connIDs[e.Serial+"#"+e.TransportID]
+	p.mu.Unlock()
+	if id != "" {
+		return id
+	}
 	return guidSerial(p.net.pairedGUID(e.Serial))
+}
+
+// keepConnID keeps which phone a connection over the network is, for
+// connPhone.
+func (p *Provider) keepConnID(e adb.DeviceEntry, id string) {
+	if !e.Wireless() {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.connIDs == nil {
+		p.connIDs = map[string]string{}
+	}
+	p.connIDs[e.Serial+"#"+e.TransportID] = id
 }
 
 // CheckHost implements driver.HostChecker, from what the last List found:
@@ -692,9 +726,16 @@ func (p *Provider) Open(ctx context.Context, id string) (driver.Device, error) {
 	return p.OpenDevice(ctx, id)
 }
 
+// openWait bounds an Open: it only reads from the phones (their
+// properties, Pinky's mark), which takes a phone that answers a moment,
+// and List waits while it marks one (identity.mark).
+const openWait = 30 * time.Second
+
 // OpenDevice is Open with the concrete type, for callers that use the
 // Android-only features (background mode).
 func (p *Provider) OpenDevice(ctx context.Context, id string) (*Device, error) {
+	ctx, cancel := context.WithTimeout(ctx, openWait)
+	defer cancel()
 	entries, err := p.devices(ctx)
 	if err != nil {
 		return nil, wrapErr(err)

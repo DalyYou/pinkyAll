@@ -161,8 +161,9 @@ func lockdownLanguageOf(e goios.DeviceEntry) func(context.Context) (string, erro
 // and opens it again, which starts the runner anew. A runner Pinky started
 // is gone when its test ended (testmanagerd ends it when the runner dies)
 // or the tunnel stopped; while it runs, a failed request is only that. A
-// runner Pinky did not start (Xcode's) gives no such sign: it is gone when
-// its port no longer takes connections.
+// runner Pinky did not start (Xcode's), and a Simulator's, whose test run
+// is not d.run, give no such sign: they are gone when their port no longer
+// takes connections.
 func (d *WDADevice) gone(err error) error {
 	if err == nil || errors.Is(err, driver.ErrOffline) {
 		return err

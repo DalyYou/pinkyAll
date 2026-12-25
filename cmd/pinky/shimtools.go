@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -21,7 +22,8 @@ import (
 // tools, and when they differ from those the agent listed:
 //
 //   - it tells the agent with notifications/tools/list_changed, after which
-//     a client that follows MCP lists the tools again; and
+//     a client that follows MCP lists the tools again (an agent on the
+//     protocol of 2026-07-28 hears it on the subscriptions it opened); and
 //   - until the agent has listed them again, the result of a call of a tool
 //     that changed, or that passes arguments the agent's definitions lack,
 //     says that the tools come from an older Pinky and that the MCP server
@@ -97,15 +99,41 @@ type response struct {
 	Result json.RawMessage `json:"result"`
 }
 
-// serverVersion reads serverInfo.version from an initialize result.
+// serverVersion reads Pinky's version from an initialize result, or from
+// any result of the protocol without initialize; "" when it has none.
 func serverVersion(result json.RawMessage) string {
+	type info struct {
+		Version string `json:"version"`
+	}
 	var r struct {
-		ServerInfo struct {
-			Version string `json:"version"`
-		} `json:"serverInfo"`
+		ServerInfo info `json:"serverInfo"`
+		Meta       struct {
+			ServerInfo info `json:"io.modelcontextprotocol/serverInfo"`
+		} `json:"_meta"`
 	}
 	json.Unmarshal(result, &r)
-	return r.ServerInfo.Version
+	return cmp.Or(r.ServerInfo.Version, r.Meta.ServerInfo.Version)
+}
+
+// requestMeta is what a request of the protocol without initialize
+// (2026-07-28) says of its agent, for the shim's own requests: the
+// protocol's version, the client and what it can do. nil for a request of
+// an older protocol.
+func requestMeta(line []byte) json.RawMessage {
+	var r struct {
+		Params struct {
+			Meta struct {
+				Version      string          `json:"io.modelcontextprotocol/protocolVersion"`
+				Client       json.RawMessage `json:"io.modelcontextprotocol/clientInfo,omitempty"`
+				Capabilities json.RawMessage `json:"io.modelcontextprotocol/clientCapabilities,omitempty"`
+			} `json:"_meta"`
+		} `json:"params"`
+	}
+	if json.Unmarshal(line, &r) != nil || r.Params.Meta.Version == "" {
+		return nil
+	}
+	meta, _ := json.Marshal(r.Params.Meta)
+	return meta
 }
 
 // callTarget reads the tool a tools/call request calls and the names of
@@ -141,6 +169,7 @@ func (s *shimSession) answered(p pendingRequest, line []byte) []byte {
 	case "initialize":
 		s.tools.version = serverVersion(r.Result)
 	case "tools/list":
+		s.tools.version = cmp.Or(serverVersion(r.Result), s.tools.version)
 		if tools, ok := parseTools(r.Result); ok {
 			if p.cursor && s.tools.seen != nil {
 				for name, t := range tools {
@@ -266,6 +295,60 @@ func withNote(line []byte, note string) []byte {
 // tools again.
 var toolsListChanged = []byte(`{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}` + "\n")
 
+// tellToolsChanged tells the agent to list the tools again. An agent on the
+// protocol without initialize hears it only on subscriptions it opened,
+// each by its id.
+func (s *shimSession) tellToolsChanged() {
+	s.mu.Lock()
+	var ids []string
+	for id, p := range s.pending {
+		if p.listen {
+			ids = append(ids, id)
+		}
+	}
+	old := s.init != nil
+	s.mu.Unlock()
+	if old {
+		s.write(toolsListChanged)
+		return
+	}
+	for _, id := range ids {
+		s.write([]byte(`{"jsonrpc":"2.0","method":"notifications/tools/list_changed","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":` + id + `}}}` + "\n"))
+	}
+}
+
+// subscribed is the shim's own answer to a subscription to changes of the
+// tools, by the request's id, while Pinky is away.
+func subscribed(id string) []byte {
+	return []byte(`{"jsonrpc":"2.0","method":"notifications/subscriptions/acknowledged","params":{"_meta":{"io.modelcontextprotocol/subscriptionId":` + id +
+		`},"notifications":{"toolsListChanged":true}}}` + "\n")
+}
+
+// wantsTools reports whether a subscriptions/listen request asks for
+// changes of the tools.
+func wantsTools(line []byte) bool {
+	var r struct {
+		Params struct {
+			Notifications struct {
+				Tools bool `json:"toolsListChanged"`
+			} `json:"notifications"`
+		} `json:"params"`
+	}
+	return json.Unmarshal(line, &r) == nil && r.Params.Notifications.Tools
+}
+
+// unlistenLocked forgets the subscription a notifications/cancelled ends.
+func (s *shimSession) unlistenLocked(line []byte) {
+	var r struct {
+		Params struct {
+			ID json.RawMessage `json:"requestId"`
+		} `json:"params"`
+	}
+	if json.Unmarshal(line, &r) == nil && s.pending[string(r.Params.ID)].listen {
+		delete(s.pending, string(r.Params.ID))
+	}
+}
+
 // refreshTools reads the tools of the gateway the shim just reconnected to
 // and reports whether the agent should list them again: it listed tools
 // that differ from these.
@@ -273,13 +356,18 @@ func (s *shimSession) refreshTools(conn net.Conn, br *bufio.Reader) (changed boo
 	s.mu.Lock()
 	s.seq++
 	id := fmt.Sprintf("pinky-tools-%d", s.seq)
+	params := ""
+	if s.init == nil {
+		params = `,"params":{"_meta":` + string(s.meta) + `}`
+	}
 	s.mu.Unlock()
 	conn.SetDeadline(time.Now().Add(30 * time.Second))
 	defer conn.SetDeadline(time.Time{})
-	if _, err := conn.Write([]byte(`{"jsonrpc":"2.0","id":"` + id + `","method":"tools/list"}` + "\n")); err != nil {
+	if _, err := conn.Write([]byte(`{"jsonrpc":"2.0","id":"` + id + `","method":"tools/list"` + params + "}\n")); err != nil {
 		return false
 	}
 	var tools map[string]shimTool
+	var version string
 	for {
 		line, err := br.ReadBytes('\n')
 		if err != nil {
@@ -293,11 +381,12 @@ func (s *shimSession) refreshTools(conn net.Conn, br *bufio.Reader) (changed boo
 		if tools, ok = parseTools(r.Result); !ok {
 			return false
 		}
+		version = serverVersion(r.Result)
 		break
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.tools.now = tools
+	s.tools.now, s.tools.version = tools, cmp.Or(version, s.tools.version)
 	return s.tools.seen != nil && !sameTools(s.tools.seen, tools)
 }
 

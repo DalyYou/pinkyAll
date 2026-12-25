@@ -211,6 +211,33 @@ func TestWDAGone(t *testing.T) {
 	}
 }
 
+// TestWDAGoneSimulator: a Simulator's WDA is reached at a URL and its test
+// run is not a wdaRun, so a refused connection is all that says it ended.
+// Any call must then report the phone gone, and so must the lock state,
+// which the gateway polls while no agent uses the phone.
+func TestWDAGoneSimulator(t *testing.T) {
+	srv := httptest.NewServer(&fakeWDA{})
+	c := newWDAURL(srv.URL, "")
+	d := &WDADevice{c: c}
+	c.gone = d.gone
+	if _, err := c.status(context.Background()); err != nil {
+		t.Fatalf("while it runs: %v", err)
+	}
+	// A call that ran out of time says nothing about WDA.
+	ended, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := c.status(ended); err == nil || errors.Is(err, driver.ErrOffline) {
+		t.Fatalf("canceled: %v, want an error that is not ErrOffline", err)
+	}
+	srv.Close()
+	if _, err := c.status(context.Background()); !errors.Is(err, driver.ErrOffline) {
+		t.Fatalf("nothing listens any more: %v, want ErrOffline", err)
+	}
+	if _, err := d.Locked(context.Background()); !errors.Is(err, driver.ErrOffline) {
+		t.Fatalf("lock state, nothing listens any more: %v, want ErrOffline", err)
+	}
+}
+
 func TestPickWDARunner(t *testing.T) {
 	app := func(id, name string) installationproxy.AppInfo {
 		return installationproxy.AppInfo{"CFBundleIdentifier": id, "CFBundleName": name, "CFBundleExecutable": name}

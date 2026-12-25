@@ -71,6 +71,12 @@ func TestBrandInfo(t *testing.T) {
 	if branded(info) {
 		t.Error("an older brand reads as this one")
 	}
+	// On a Simulator, Appium uninstalls every other app with WDA's name.
+	sim := runnerInfo("iPhoneSimulator")
+	brandInfo(sim, nil)
+	if got := sim["CFBundleName"]; got != "Pinky Helper" {
+		t.Errorf("CFBundleName on a Simulator = %v", got)
+	}
 }
 
 // pickRunnerAppFinds reports whether Pinky picks an app with this

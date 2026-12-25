@@ -46,7 +46,7 @@ func TestGatewayAgentQuestionMenu(t *testing.T) {
 			tt.SetSize(ga.panelSize()) // as fitPanel sizes the window
 		}
 		tt.Frame()
-		tt.Advance(clickGuard)
+		tt.Advance(pastGuard)
 		if err := tt.Click("More options"); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -89,6 +89,13 @@ func TestGatewayAgentQuestionMenu(t *testing.T) {
 	})
 	if !pay.AllowTask {
 		t.Fatalf("payment approval %+v", pay)
+	}
+	// The phones are read before the approvals (sync), so the phone may
+	// still show as working, with a dot that pulses (pastGuard).
+	for i := range ga.devices {
+		if ga.devices[i].Info.ID == pay.DeviceID {
+			ga.devices[i].Status = gateway.DeviceWorking
+		}
 	}
 	for _, v := range views {
 		if texts := moreOptions(v.name, v.tt); !slices.Contains(texts, "Allow for this task") {
