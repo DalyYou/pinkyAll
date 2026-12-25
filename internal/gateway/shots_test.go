@@ -118,6 +118,77 @@ func TestBeforeReusesTheAfterPicture(t *testing.T) {
 	}
 }
 
+// screenOnlyHookDev wraps a hookDev as a desktop with no element tree or OCR.
+type screenOnlyHookDev struct{ *hookDev }
+
+func (d *screenOnlyHookDev) Observe(ctx context.Context, o driver.ObserveOptions) (*screen.Screen, error) {
+	s, err := d.hookDev.Observe(ctx, o)
+	if err == nil {
+		s.Elements = nil
+	}
+	return s, err
+}
+func (d *screenOnlyHookDev) ScreenOnly() bool { return true }
+
+type screenOnlyHookProvider struct{ dev *screenOnlyHookDev }
+
+func (p screenOnlyHookProvider) Platform() driver.Platform { return p.dev.Info().Platform }
+func (p screenOnlyHookProvider) List(context.Context) ([]driver.Info, error) {
+	return []driver.Info{p.dev.Info()}, nil
+}
+func (p screenOnlyHookProvider) Open(context.Context, string) (driver.Device, error) { return p.dev, nil }
+
+func screenOnlyShotGateway(t *testing.T) (*Gateway, *screenOnlyHookDev, string) {
+	t.Helper()
+	dir := t.TempDir()
+	hd := &screenOnlyHookDev{&hookDev{Device: demo.NewDevice("win", "DESKTOP-8TPN5UM", driver.Windows)}}
+	g, err := New(Options{
+		Providers: []driver.Provider{screenOnlyHookProvider{dev: hd}}, Policy: testPolicy(t), TrustNewAgents: true,
+		ApprovalTimeout: 3 * time.Second, MaxBlock: 2 * time.Second, SettleMax: 200 * time.Millisecond,
+		PollInterval: 5 * time.Millisecond, DiscoverEvery: 20 * time.Millisecond,
+		DataDir: dir, NoScreenshots: false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { g.Close() })
+	return g, hd, dir
+}
+
+// TestScreenOnlyEachActionGetsItsOwnPicture: without an element tree the
+// screen key does not change between clicks, so the input count must keep
+// the kept picture from being reused as the next action's after picture.
+func TestScreenOnlyEachActionGetsItsOwnPicture(t *testing.T) {
+	ctx := context.Background()
+	g, hd, dir := screenOnlyShotGateway(t)
+	var shots atomic.Int32
+	hd.setShot(func() { shots.Add(1) })
+	s, _ := connect(t, g, "Click twice")
+	g.Flush()
+	before := shots.Load()
+	mustStatus(t, s.Act(ctx, Call{}, Action{Tool: "tap", Point: &screen.Point{X: 100, Y: 100}}), StatusSettled)
+	g.Flush()
+	mustStatus(t, s.Act(ctx, Call{}, Action{Tool: "tap", Point: &screen.Point{X: 200, Y: 200}}), StatusSettled)
+	g.Flush()
+	mustStatus(t, s.Observe(ctx, ObserveRequest{}), StatusSettled)
+	steps := toolSteps(t, g, "Click twice", "phone_tap")
+	if len(steps) != 2 {
+		t.Fatalf("tap steps: %+v", steps)
+	}
+	if steps[0].Before == "" || steps[0].After == "" || steps[0].Before == steps[0].After {
+		t.Fatalf("first tap pictures: %+v", steps[0])
+	}
+	if steps[1].Before == "" || steps[1].After == "" || steps[1].Before != steps[0].After || steps[1].After == steps[1].Before || steps[1].After == steps[0].After {
+		t.Fatalf("second tap pictures: %+v", steps)
+	}
+	if n := shots.Load() - before; n < 2 {
+		t.Fatalf("%d screenshots after two taps, want at least 2", n)
+	}
+	if n := len(mediaFiles(dir)); n < 3 {
+		t.Fatalf("%d files, want at least 3", n)
+	}
+}
+
 func TestShotOfBlockedAppNeverStored(t *testing.T) {
 	t.Run("action ends on it", func(t *testing.T) {
 		g, hd, dir := shotGateway(t)

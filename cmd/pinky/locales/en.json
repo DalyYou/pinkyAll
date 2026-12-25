@@ -728,7 +728,7 @@
   },
   "addPhoneChooseTitle": "Which device?",
   "@addPhoneChooseTitle": {
-    "description": "Add phone, first step: the heading above two cards to pick from, Android and iPhone / iPad."
+    "description": "Add phone, first step: the heading above the cards to pick from, Android, iPhone / iPad, iPhone via WDA URL and Remote Windows PC."
   },
   "addPhoneChooseVirtual": "Virtual phone",
   "@addPhoneChooseVirtual": {
@@ -14115,5 +14115,21 @@
   "webMirrorLANLinkDesc": "Open on another device on the same network. Trust this computer's certificate first (below).",
   "webMirrorLANNoIP": "This computer has no private LAN address, so same-network access is unavailable.",
   "webMirrorLANToggle": "Allow devices on the same network",
-  "webMirrorLANWarning": "Anyone on the same network with the link sees every device connected to Pinky and everything on its screen, blocked apps and one-time codes included. Use only on a home or office network you trust."
+  "webMirrorLANWarning": "Anyone on the same network with the link sees every device connected to Pinky and everything on its screen, blocked apps and one-time codes included. Use only on a home or office network you trust.",
+  "addPhoneChooseWDA": "iPhone via WDA URL",
+  "@addPhoneChooseWDA": {
+    "description": "Add phone, first step: the title of the card for an iPhone whose WebDriverAgent runs on another computer."
+  },
+  "addPhoneChooseWDADesc": "Connect an iPhone through WDA on another computer",
+  "@addPhoneChooseWDADesc": {
+    "description": "Add phone, first step: under addPhoneChooseWDA on its card, what this choice does."
+  },
+  "addPhoneChooseWindows": "Remote Windows PC",
+  "@addPhoneChooseWindows": {
+    "description": "Add phone, first step: the title of the card for a Windows PC on the same LAN."
+  },
+  "addPhoneChooseWindowsDesc": "Add a remote Windows PC",
+  "@addPhoneChooseWindowsDesc": {
+    "description": "Add phone, first step: under addPhoneChooseWindows on its card, what this choice does."
+  }
 }

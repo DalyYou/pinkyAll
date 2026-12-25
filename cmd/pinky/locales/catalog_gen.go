@@ -2136,15 +2136,15 @@ func (msgs Messages) AddPhoneChooseIPhone() string {
 // AddPhoneChooseTitle says "Which device?"
 // in the language the app shows.
 //
-// Add phone, first step: the heading above two cards to pick from, Android
-// and iPhone / iPad.
+// Add phone, first step: the heading above the cards to pick from, Android,
+// iPhone / iPad, iPhone via WDA URL and Remote Windows PC.
 func AddPhoneChooseTitle() string { return In(i18n.Locale()).AddPhoneChooseTitle() }
 
 // AddPhoneChooseTitle says "Which device?"
 // in the language of msgs.
 //
-// Add phone, first step: the heading above two cards to pick from, Android
-// and iPhone / iPad.
+// Add phone, first step: the heading above the cards to pick from, Android,
+// iPhone / iPad, iPhone via WDA URL and Remote Windows PC.
 func (msgs Messages) AddPhoneChooseTitle() string {
 	return Catalog.Format(msgs.locale, "addPhoneChooseTitle", nil)
 }
@@ -38945,4 +38945,68 @@ func WebMirrorLANWarning() string { return In(i18n.Locale()).WebMirrorLANWarning
 // access is on.
 func (msgs Messages) WebMirrorLANWarning() string {
 	return Catalog.Format(msgs.locale, "webMirrorLANWarning", nil)
+}
+
+// AddPhoneChooseWDA says "iPhone via WDA URL"
+// in the language the app shows.
+//
+// Add phone, first step: the title of the card for an iPhone whose
+// WebDriverAgent runs on another computer.
+func AddPhoneChooseWDA() string { return In(i18n.Locale()).AddPhoneChooseWDA() }
+
+// AddPhoneChooseWDA says "iPhone via WDA URL"
+// in the language of msgs.
+//
+// Add phone, first step: the title of the card for an iPhone whose
+// WebDriverAgent runs on another computer.
+func (msgs Messages) AddPhoneChooseWDA() string {
+	return Catalog.Format(msgs.locale, "addPhoneChooseWDA", nil)
+}
+
+// AddPhoneChooseWDADesc says "Connect an iPhone through WDA on another computer"
+// in the language the app shows.
+//
+// Add phone, first step: under addPhoneChooseWDA on its card, what this
+// choice does.
+func AddPhoneChooseWDADesc() string { return In(i18n.Locale()).AddPhoneChooseWDADesc() }
+
+// AddPhoneChooseWDADesc says "Connect an iPhone through WDA on another computer"
+// in the language of msgs.
+//
+// Add phone, first step: under addPhoneChooseWDA on its card, what this
+// choice does.
+func (msgs Messages) AddPhoneChooseWDADesc() string {
+	return Catalog.Format(msgs.locale, "addPhoneChooseWDADesc", nil)
+}
+
+// AddPhoneChooseWindows says "Remote Windows PC"
+// in the language the app shows.
+//
+// Add phone, first step: the title of the card for a Windows PC on the same
+// LAN.
+func AddPhoneChooseWindows() string { return In(i18n.Locale()).AddPhoneChooseWindows() }
+
+// AddPhoneChooseWindows says "Remote Windows PC"
+// in the language of msgs.
+//
+// Add phone, first step: the title of the card for a Windows PC on the same
+// LAN.
+func (msgs Messages) AddPhoneChooseWindows() string {
+	return Catalog.Format(msgs.locale, "addPhoneChooseWindows", nil)
+}
+
+// AddPhoneChooseWindowsDesc says "Add a remote Windows PC"
+// in the language the app shows.
+//
+// Add phone, first step: under addPhoneChooseWindows on its card, what this
+// choice does.
+func AddPhoneChooseWindowsDesc() string { return In(i18n.Locale()).AddPhoneChooseWindowsDesc() }
+
+// AddPhoneChooseWindowsDesc says "Add a remote Windows PC"
+// in the language of msgs.
+//
+// Add phone, first step: under addPhoneChooseWindows on its card, what this
+// choice does.
+func (msgs Messages) AddPhoneChooseWindowsDesc() string {
+	return Catalog.Format(msgs.locale, "addPhoneChooseWindowsDesc", nil)
 }

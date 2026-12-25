@@ -2397,5 +2397,24 @@
   "webMirrorLANNoIP": "这台电脑没有私有局域网地址，无法开启同局域网访问。",
   "webMirrorLANToggle": "允许同一局域网内的设备访问",
   "webMirrorLANWarning": "同一网络下拿到链接的任何人都能看到 Pinky 连接的每台设备及其画面，包括被屏蔽的 App 和一次性验证码。请只在可信的家庭或办公网络中使用。",
-  "unlockOpen": "解锁"
+  "unlockOpen": "解锁",
+  "addPhoneChooseWDA": "另一台电脑的 iPhone",
+  "@addPhoneChooseWDA": {
+    "description": "添加设备第一步：通过另一台电脑上的 WDA 连接 iPhone 的卡片标题。"
+  },
+  "addPhoneChooseWDADesc": "通过另一台电脑上的 WDA 连接 iPhone",
+  "@addPhoneChooseWDADesc": {
+    "description": "添加设备第一步：addPhoneChooseWDA 卡片上的说明。"
+  },
+  "addPhoneChooseWindows": "远端 Windows 电脑",
+  "@addPhoneChooseWindows": {
+    "description": "添加设备第一步：同一局域网内远端 Windows 电脑的卡片标题。"
+  },
+  "addPhoneChooseWindowsDesc": "添加远端 Windows 电脑",
+  "@addPhoneChooseWindowsDesc": {
+    "description": "添加设备第一步：addPhoneChooseWindows 卡片上的说明。"
+  },
+  "@addPhoneChooseTitle": {
+    "description": "添加设备第一步：卡片上方的标题，卡片包括 Android、iPhone / iPad、另一台电脑的 iPhone 与远端 Windows 电脑。"
+  }
 }

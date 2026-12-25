@@ -1185,6 +1185,11 @@ func (d *Device) Apps(ctx context.Context) ([]driver.App, error) {
 	return nil, driver.ErrUnsupported
 }
 
+// ScreenOnly implements driver.ScreenOnly: Observe on this path gives no
+// element tree and this driver reads no text from the screen's pixels, so the
+// agent needs a screenshot after each action to see what it did.
+func (d *Device) ScreenOnly() bool { return true }
+
 // Stream returns the live screen: the WebRTC VP8 track when a signal URL is
 // configured, falling back to the MJPEG stream otherwise.
 func (d *Device) Stream(ctx context.Context, opt driver.StreamOptions) (driver.Stream, error) {

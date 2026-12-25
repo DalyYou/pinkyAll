@@ -1768,7 +1768,8 @@ func (s *Session) Observe(ctx context.Context, req ObserveRequest) *Result {
 		res.Message = strings.TrimSpace(res.Message + " " + noOCRMessage)
 	}
 	_, blocked := g.policy.Blocked(cur.App)
-	if !req.Screenshot && save == "" {
+	wantShot := req.Screenshot || g.screenOnly(l.dev)
+	if !wantShot && save == "" {
 		g.startShot(l.dev, cur)
 	} else {
 		tried := false // to save, so the message says how that went
@@ -1781,7 +1782,7 @@ func (s *Session) Observe(ctx context.Context, req ObserveRequest) *Result {
 			img, cov, err := g.screenshot(ctx, l.dev, cur, took)
 			switch {
 			case err == nil:
-				if req.Screenshot {
+				if wantShot {
 					res.Screenshot = img
 				}
 				if save != "" {

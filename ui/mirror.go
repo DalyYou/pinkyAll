@@ -934,11 +934,11 @@ func (a *app) waitingWay(t *gateway.TaskView, s gateway.StepView) shotMarks {
 	return shotMarks{}
 }
 
-// drawOverlay outlines the step's target and, while the agent touches,
-// draws the touch with two ripples, as the prototype does. A step that
-// waits for the person to allow a swipe, a drag or a pinch also shows the
-// finger's way (way), as its approval card does. pw and ph are the size of
-// the picture in r.
+// drawOverlay outlines the step's target, or marks its click point when
+// there is no element tree, and while the agent touches, draws the touch
+// with two ripples, as the prototype does. A step that waits for the person
+// to allow a swipe, a drag or a pinch also shows the finger's way (way), as
+// its approval card does. pw and ph are the size of the picture in r.
 func drawOverlay(pt *mg.Painter, r mg.Rect, p *palette, s gateway.StepView, kind stepKind, way shotMarks, pw, ph float32, tile bool) {
 	// The positions are in the screen's pixels, and the whole screen fills a
 	// smaller picture: most recordings, and the live ones of some phones. A
@@ -974,6 +974,28 @@ func drawOverlay(pt *mg.Painter, r mg.Rect, p *palette, s gateway.StepView, kind
 		if way.pinch() {
 			drawArrow(pt, []mg.Point{at(way.point2), at(way.to2)}, tile, p.ovl, halo)
 		}
+	}
+	if s.Target.Empty() && s.Point != (screen.Point{}) && kind != stepNow {
+		// A desktop has no element tree, so there is no target box: mark the
+		// click's point instead, in replay and in step thumbnails.
+		cx, cy := r.X+float32(s.Point.X)*sx, r.Y+float32(s.Point.Y)*sy
+		radius := float32(16)
+		if tile {
+			radius = 9
+		}
+		var ring mg.Path
+		ring.Circle(cx, cy, radius)
+		pt.StrokePath(&ring, 2, p.ovl)
+		var halo, center mg.Path
+		if !tile {
+			halo.Circle(cx, cy, 9)
+			pt.FillPath(&halo, mg.RGBA(255, 255, 255, 0.9))
+			center.Circle(cx, cy, 6)
+		} else {
+			center.Circle(cx, cy, 3)
+		}
+		pt.FillPath(&center, p.ovl)
+		return
 	}
 	if kind != stepNow || s.Point == (screen.Point{}) {
 		return

@@ -55,6 +55,28 @@ func TestOverlayFitsThePicture(t *testing.T) {
 	}
 }
 
+// A desktop has no element tree, so a step has no Target box; its click point
+// still gets a mark in replay and in step thumbnails.
+func TestOverlayMarksPointWithoutTarget(t *testing.T) {
+	const w, h = 270, 600
+	point := screen.Point{X: 540, Y: 1200}
+	for _, tile := range []bool{false, true} {
+		tt := mg.NewTester(func(ctx *mg.Context) {
+			p := pal(ctx)
+			mg.Box(ctx).Size(w, h).Background(hex("#000000")).Draw(func(pt *mg.Painter, r mg.Rect) {
+				step := gateway.StepView{Point: point, Screen: screen.Size{W: 1080, H: 2400}}
+				drawOverlay(pt, r, p, step, stepDone, shotMarks{}, 1080, 2400, tile)
+			})
+		}, w, h)
+		tt.Frame()
+		got := drawnIn(tt.Image())
+		cx, cy := w/2, h/2
+		if got.Empty() || got.Min.X > cx || got.Max.X < cx || got.Min.Y > cy || got.Max.Y < cy {
+			t.Fatalf("tile=%v: mark at %v, want around (%d,%d)", tile, got, cx, cy)
+		}
+	}
+}
+
 // drawnIn is the box around what is drawn on a black picture.
 func drawnIn(img image.Image) image.Rectangle {
 	var out image.Rectangle

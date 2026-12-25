@@ -97,6 +97,19 @@ func shotKey(s *screen.Screen) string {
 	return b.String()
 }
 
+// shotKeyOf is shotKey for device d, plus the input count on a screen-only
+// desktop: without an element tree its screen key would not change between
+// actions, so the picture kept before an action would be shown as its result.
+// The caller holds g.mu.
+func (g *Gateway) shotKeyOf(d *device, s *screen.Screen) string {
+	key := shotKey(s)
+	dev, _ := g.screenOfLocked(d)
+	if so, ok := dev.(driver.ScreenOnly); ok && so.ScreenOnly() {
+		key += fmt.Sprintf("|in:%d", d.inputs)
+	}
+	return key
+}
+
 // recording reports whether steps get screenshots.
 func (g *Gateway) recording() bool { return g.store != nil && !g.opt.NoScreenshots }
 
@@ -107,9 +120,9 @@ func (g *Gateway) startShot(d *device, s *screen.Screen) *bgShot {
 	if !g.recording() || !recordableScreen(g.policy, s) {
 		return nil
 	}
-	key := shotKey(s)
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	key := g.shotKeyOf(d, s)
 	if k := d.kept; k != nil && k.key == key {
 		return k
 	}
@@ -349,12 +362,12 @@ func (g *Gateway) keepImage(d *device, s *screen.Screen, img image.Image, covere
 	if !g.recording() || img == nil || !recordableScreen(g.policy, s) {
 		return nil
 	}
-	p := &bgShot{key: shotKey(s), app: s.App, img: img, state: shotKept, reads: []*screen.Screen{s}, covered: covered}
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if d.person {
 		return nil
 	}
+	p := &bgShot{key: g.shotKeyOf(d, s), app: s.App, img: img, state: shotKept, reads: []*screen.Screen{s}, covered: covered}
 	if q := d.shot; q != nil && q.key == p.key && len(q.uses) == 0 {
 		g.dropShotLocked(d, q) // this one replaces it
 	}
@@ -371,7 +384,7 @@ func (g *Gateway) beforeShot(d *device, s *screen.Screen) *bgShot {
 	if s == nil {
 		s = d.last
 	}
-	if s == nil || d.kept == nil || d.kept.key != shotKey(s) {
+	if s == nil || d.kept == nil || d.kept.key != g.shotKeyOf(d, s) {
 		return nil
 	}
 	return d.kept

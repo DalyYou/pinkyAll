@@ -2354,7 +2354,9 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		limit = a.settleLimit(limit)
 	}
 	st := g.settleAction(ctx, d, limit, liveFrom(a, p, began))
+	readAt := time.Now()
 	next, err := g.observe(ctx, d, true)
+	read := time.Since(readAt)
 	if err != nil {
 		res := statusResult(StatusUncertain, "The action was sent, but the screen could not be read afterwards (%v). Observe before anything else; do not repeat it blindly.", err)
 		if errors.Is(err, errOutOfTime) {
@@ -2385,7 +2387,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	// from this read (appswitch.go).
 	d.inputAt = time.Now()
 	g.mu.Unlock()
-	res := g.screenResult(l, next, false)
+	res := g.screenResult(l, next, g.screenOnly(d))
 	res.Status = StatusSettled
 	if note := g.tapSwitched(l, a, p, from, next, onBG); note != "" {
 		// A notification may have come over the target as the touch went
@@ -2443,6 +2445,22 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	}
 	idx := g.recordStep(l, step, a, c, p, res, start, before, "", text)
 	g.useShot(shot, l.task, idx, true)
+	if g.screenOnly(d) {
+		// A desktop with no element tree and no OCR gives the agent no text
+		// diff to tell what the action did. Attach the checked screenshot so
+		// every action closes the observe-act loop with a picture.
+		if img, cov, err := g.screenshot(ctx, d, next, read); err == nil {
+			res.Screenshot = img
+			if cov.hidden > 0 {
+				res.Message = strings.TrimSpace(res.Message + " Notifications and cards of blocked apps are covered in the screenshot.")
+			}
+			if cov.codes > 0 {
+				res.Message = strings.TrimSpace(res.Message + " One-time codes on the screen are covered in the screenshot.")
+			}
+		} else if res.Rule == "" {
+			res.Message = strings.TrimSpace(res.Message + " No picture of the result: " + err.Error() + " Call phone_observe { screenshot: true } to see the screen.")
+		}
+	}
 	return res
 }
 
@@ -2935,6 +2953,18 @@ func (g *Gateway) noOCR(d *device) bool {
 
 // noOCRMessage answers phone_observe { ocr: true } where noOCR.
 const noOCRMessage = "This computer cannot read text from the screen's pixels (no OCR), so text that no element shows is missing; a screenshot shows it."
+
+// screenOnly reports whether the device's reads give neither an element tree
+// nor OCR text, so the agent sees the screen only in a picture. For these
+// devices the gateway attaches the checked screenshot to each action result,
+// so the agent can see what its action did without a separate phone_observe.
+func (g *Gateway) screenOnly(d *device) bool {
+	g.mu.Lock()
+	dev, _ := g.screenOfLocked(d)
+	g.mu.Unlock()
+	so, ok := dev.(driver.ScreenOnly)
+	return ok && so.ScreenOnly()
+}
 
 func notificationsOnly(evs []screen.Event) []screen.Event {
 	var keep []screen.Event

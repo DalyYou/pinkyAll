@@ -551,7 +551,7 @@ func (a *app) recordingView(c *mg.Context, t gateway.TaskView, pl *recPlayer) {
 						if pl.pos-mk.At < 2*time.Second && mk.Step >= 0 && mk.Step < len(t.Steps) {
 							s := t.Steps[mk.Step]
 							known := s.Screen != (screen.Size{}) || max(pl.picW, pl.picH) > recording.Smaller.LongSide
-							if !s.Target.Empty() && known {
+							if (!s.Target.Empty() || s.Point != (screen.Point{})) && known {
 								pt.Clip(r, inner, func() {
 									drawOverlay(pt, r, p, s, stepDone, shotMarks{}, float32(pl.picW), float32(pl.picH), false)
 								})

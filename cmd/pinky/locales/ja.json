@@ -2397,5 +2397,24 @@
   "webMirrorLANNoIP": "このパソコンにプライベート LAN アドレスがないため、同じネットワークからのアクセスを有効にできません。",
   "webMirrorLANToggle": "同じネットワーク上のデバイスからのアクセスを許可する",
   "webMirrorLANWarning": "同じネットワーク上でリンクを持つ人は、Pinky に接続されたすべてのデバイスと画面（ブロックされたアプリやワンタイムコードを含む）を見られます。信頼できる家庭や職場のネットワークだけで使ってください。",
-  "unlockOpen": "ロック解除"
+  "unlockOpen": "ロック解除",
+  "addPhoneChooseWDA": "別のパソコンの iPhone",
+  "@addPhoneChooseWDA": {
+    "description": "デバイス追加の最初のステップ：別のパソコンで WDA を動かしている iPhone のカードのタイトル。"
+  },
+  "addPhoneChooseWDADesc": "別のパソコンの WDA で iPhone に接続",
+  "@addPhoneChooseWDADesc": {
+    "description": "デバイス追加の最初のステップ：addPhoneChooseWDA のカードの説明。"
+  },
+  "addPhoneChooseWindows": "リモート Windows パソコン",
+  "@addPhoneChooseWindows": {
+    "description": "デバイス追加の最初のステップ：同じ LAN 内のリモート Windows パソコンのカードのタイトル。"
+  },
+  "addPhoneChooseWindowsDesc": "リモートの Windows パソコンを追加",
+  "@addPhoneChooseWindowsDesc": {
+    "description": "デバイス追加の最初のステップ：addPhoneChooseWindows のカードの説明。"
+  },
+  "@addPhoneChooseTitle": {
+    "description": "デバイス追加の最初のステップ：カードの上の見出し。カードは Android、iPhone / iPad、別のパソコンの iPhone、リモート Windows パソコン。"
+  }
 }

@@ -163,23 +163,17 @@ func (a *app) addChoose(c *mg.Context) {
 		}
 		choice(icAndroid, "Android", locales.AddPhoneChooseAndroid(), "android")
 		choice(icIphone, "iPhone / iPad", locales.AddPhoneChooseIPhone(), "iphone")
+		// An iPhone with WebDriverAgent already running on another computer is
+		// added by its two URLs, without a cable or usbmuxd here.
+		choice(icPlug, locales.AddPhoneChooseWDA(), locales.AddPhoneChooseWDADesc(), "wda")
+		// A Windows PC running the windows_remote command and screen agents is
+		// added by its control address, token and MJPEG screen address.
+		choice(icMonitor, locales.AddPhoneChooseWindows(), locales.AddPhoneChooseWindowsDesc(), "windows")
 	})
-	// An iPhone with WebDriverAgent already running on another computer is
-	// added by its two URLs, without a cable or usbmuxd here.
-	if linkButton(c, locales.AddWDAEntry()).Clicked() {
-		s.step = "wda"
-		s.snapshot(a)
-	}
-	// A Windows PC running the windows_remote command and screen agents is
-	// added by its control address, token and MJPEG screen address.
-	if linkButton(c, locales.AddWindowsEntry()).Clicked() {
-		s.step = "windows"
-		s.snapshot(a)
-	}
 	if a.launcher() == nil {
 		return
 	}
-	// Virtual phones: a row under the two, as fewer people want one.
+	// Virtual phones: a row under the four, as fewer people want one.
 	title, desc := locales.AddPhoneChooseVirtual(), locales.AddPhoneChooseVirtualPC()
 	if guideOS == "darwin" {
 		desc = locales.AddPhoneChooseVirtualMac()

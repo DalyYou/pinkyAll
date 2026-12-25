@@ -72,9 +72,11 @@ func StatusLine(res *gateway.Result) string {
 			parts = append(parts, "partial: true")
 		}
 	}
-	if !res.Full && res.Screen != nil && len(res.Diff) == 0 && len(res.Steps) == 0 && !res.Early {
+	if !res.Full && res.Screen != nil && len(res.Diff) == 0 && len(res.Steps) == 0 && !res.Early && res.Screenshot == nil {
 		// After a read that settle_ms made early, the action may not have
-		// shown yet: "no change" could make the agent repeat it.
+		// shown yet: "no change" could make the agent repeat it. A screen-only
+		// desktop has no elements to diff, so "no change" would be misleading
+		// when we attach a picture of the result.
 		parts = append(parts, "no change")
 	}
 	return strings.Join(parts, " · ")

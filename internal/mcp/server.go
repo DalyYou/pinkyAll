@@ -19,11 +19,23 @@ import (
 )
 
 // Instructions are sent to clients at initialization.
-const Instructions = `Pinky lets you operate the person's real phone, while they watch, approve risky steps and can take over.
-When another of your tools does a step directly (the app's own MCP server, an API, a command line tool), use it instead of
-the phone, unless the person asked for that step on the phone.
+const Instructions = `Pinky lets you operate the person's real phone or Windows PC, while they watch, approve risky steps and can take over.
+On a phone, when another of your tools does a step directly (the app's own MCP server, an API, a command line tool), use it instead of
+the phone, unless the person asked for that step on the phone. On a desktop device such as a Windows PC, hand the whole task to Pinky's
+own agent with phone_task_run { task, device } as the very first step and follow it with phone_task_wait: Pinky drives the PC directly
+from the picture inside its own loop, without the local screenshot-cropping and coordinate-guessing that miss buttons. Do not call
+phone_connect first: your lease would make Pinky's own agent fail with ErrLeaseHeld (in use by your session). If you are already
+connected, phone_release before phone_task_run. Never run winapp ui, shell commands, or
+the remote PC's control client directly, and do not save screenshots to crop or OCR them yourself to guess x,y. If phone_task_run is
+unsupported (Pinky's window closed or Ask Pinky off), drive the PC step by step with phone_* instead: a Windows PC has no element tree
+by design, so read it with phone_observe { screenshot: true } and act by x,y, phone_type and phone_key (phone_tap { button: "right" }
+right-clicks). Coordinates are screen pixels on the first line of the screen (screen WxH), not the monitor's native resolution; use
+those pixels as phone_tap expects. Pinky has no other desktop-specific tools, and phone_launch and phone_apps do not work on Windows:
+tap the open window on the picture. Reads and actions on a Windows PC return a picture of the screen, so read it to see what each step
+did; call phone_observe { screenshot: true } if one has no picture.
 Start a task with phone_connect (a one-line task name the person sees). Each action waits for the screen to settle and returns
-the new screen, or only what changed (+ added, - removed, ~ changed), so you rarely need phone_observe.
+the new screen, or only what changed (+ added, - removed, ~ changed); on a phone with an element tree you rarely need phone_observe,
+while on a Windows PC the picture is the result.
 When you need to read several screens of one vertical list, use phone_read_list instead of a swipe/observe loop.
 It returns compact page-labelled text with overlap removed. If it says partial, pass its continuation only when you need more.
 It never asks the person: when it stops at blocked_by_policy, swipe there with phone_swipe instead.

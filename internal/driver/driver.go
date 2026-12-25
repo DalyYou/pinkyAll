@@ -616,6 +616,14 @@ type TextReader interface {
 	ReadsText() bool
 }
 
+// ScreenOnly is a Device whose reads give neither an element tree nor OCR
+// text: the agent sees the screen only in a picture, so it acts by x,y and
+// needs that picture after each action to know what it did. The gateway
+// attaches a screenshot to action results for these devices.
+type ScreenOnly interface {
+	ScreenOnly() bool
+}
+
 // LanguageReporter is a Device that knows the language its phone is set
 // to, as the gateway needs it to read pictures of the screen with OCR in
 // the order the driver reads them (ocr.LanguagesFor). Language returns at

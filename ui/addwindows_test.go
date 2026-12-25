@@ -21,7 +21,7 @@ func TestAddWindows(t *testing.T) {
 	ta.add.reset(ta.app)
 	tt := mg.NewTester(ta.view, 1280, 820)
 	tt.Frame()
-	if err := tt.Click(locales.AddWindowsEntry()); err != nil {
+	if err := tt.Click(locales.AddPhoneChooseWindows()); err != nil {
 		t.Fatal(err)
 	}
 	if ta.add.step != "windows" {
@@ -54,6 +54,35 @@ func TestAddWindows(t *testing.T) {
 	if ta.add.step != "" || st.winControl != "" || st.winToken != "" || st.winMJPEG != "" || st.winSignal != "" || st.winSignalToken != "" {
 		t.Errorf("add state not reset: step %q, fields %q/%q/%q/%q/%q", ta.add.step,
 			st.winControl, st.winToken, st.winMJPEG, st.winSignal, st.winSignalToken)
+	}
+}
+
+// TestAddChooseCards checks that the four ways to add a device are all cards
+// with their own titles and descriptions, and that the two extra cards enter
+// the WDA and Windows steps.
+func TestAddChooseCards(t *testing.T) {
+	ta := newTestApp(t, fakeapi.NoPhones)
+	ta.sync()
+	ta.page = pageAddPhone
+	ta.add.reset(ta.app)
+	tt := mg.NewTester(ta.view, 1280, 820)
+	tt.Frame()
+	// All four card titles and descriptions are visible on the choose page.
+	for _, txt := range []string{
+		"Android", locales.AddPhoneChooseAndroid(),
+		"iPhone / iPad", locales.AddPhoneChooseIPhone(),
+		locales.AddPhoneChooseWDA(), locales.AddPhoneChooseWDADesc(),
+		locales.AddPhoneChooseWindows(), locales.AddPhoneChooseWindowsDesc(),
+	} {
+		if !tt.HasText(txt) {
+			t.Fatalf("choose page does not show %q; texts: %v", txt, tt.Texts())
+		}
+	}
+	if err := tt.Click(locales.AddPhoneChooseWDA()); err != nil {
+		t.Fatal(err)
+	}
+	if ta.add.step != "wda" {
+		t.Fatalf("step = %q, want wda", ta.add.step)
 	}
 }
 

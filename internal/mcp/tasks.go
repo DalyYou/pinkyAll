@@ -126,7 +126,7 @@ func (s *Server) taskRunner() Tasks {
 
 type taskRunIn struct {
 	Task     string   `json:"task" jsonschema:"The whole task, in words, as you would give it to a person: what to do, on which app if you know, and what to report back. Pinky's agent works from these words and the screen alone."`
-	Device   string   `json:"device,omitempty" jsonschema:"The phone, by device id or name. Optional when one phone is connected."`
+	Device   string   `json:"device,omitempty" jsonschema:"The phone or Windows PC, by device id or name. Optional when one device is connected."`
 	Apps     []string `json:"apps,omitempty" jsonschema:"Optional: the only apps the task needs, by name or id, as in phone_connect."`
 	ReadOnly bool     `json:"read_only,omitempty" jsonschema:"Run the task read-only, as in phone_connect: for tasks that only look and report."`
 }
@@ -164,8 +164,11 @@ func (s *Server) addTaskTools(srv *sdk.Server, remote bool) {
 	readOnly := &sdk.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: boolp(false)}
 
 	sdk.AddTool(srv, &sdk.Tool{Name: "phone_task_run", Title: "Hand Pinky a task",
-		Description: "Hand a whole task to Pinky's own agent, which does it on the phone by itself with the model the person chose in Pinky, " +
-			"instead of you driving the phone step by step: for simple tasks you need only the outcome of (set an alarm, look something up in an app). " +
+		Description: "Hand a whole task to Pinky's own agent, which does it on the phone or Windows PC by itself with the model the person chose in Pinky, " +
+			"instead of you driving the device step by step. On a Windows PC or other desktop, call this as your very first step, before phone_connect: " +
+			"its element list is empty by design, so Pinky's agent acts on the picture directly in its own loop rather than your estimating x,y from cropped screenshots, " +
+			"and a phone_connect lease of yours would make it fail with ErrLeaseHeld (release the device first if you already connected). " +
+			"For simple phone tasks you need only the outcome of (set an alarm, look something up in an app). " +
 			"Returns at once with a task_id; follow it with phone_task_wait until it ends, then read its summary. " +
 			"The task works as you: your first connection asks the person, your scope and their rules apply, and the person sees it in Pinky and may stop it or take over. " +
 			"You cannot answer its approvals; the person does. One task a phone at a time, and not on a phone you hold: release it first. " +

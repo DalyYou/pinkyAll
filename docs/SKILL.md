@@ -1,18 +1,26 @@
 ---
 name: pinky
-description: Operate the person's real iPhone or Android phone through Pinky's phone_* MCP tools, with the person watching, approving risky steps and able to take over. Use it for any task on their phone.
+description: Operate the person's real iPhone, Android phone or Windows PC through Pinky's phone_* MCP tools, with the person watching, approving risky steps and able to take over. Use it for any task on their phone or Windows PC.
 ---
 
-# Using a phone through Pinky
+# Using a phone or Windows PC through Pinky
 
-Pinky gives you the person's real phone. They watch every step in the Pinky app, approve risky ones, and can take over or stop you at any moment. Pinky enforces its rules itself: nothing you write can approve an action, and trying to get around a rule only wastes the person's time.
+Pinky gives you the person's real phone or Windows PC. They watch every step in the Pinky app, approve risky ones, and can take over or stop you at any moment. Pinky enforces its rules itself: nothing you write can approve an action, and trying to get around a rule only wastes the person's time.
 
-When another of your tools does a step directly, such as the app's own MCP server, an API or a command line tool, use it instead of the phone: that is quicker and surer than tapping through the app. Do the step on the phone when the person asked for it there.
+On a phone, when another of your tools does a step directly, such as the app's own MCP server, an API or a command line tool, use it instead of the phone: that is quicker and surer than tapping through the app. Do the step on the phone when the person asked for it there. This exception does not apply to a Windows PC or other desktop device: always drive those through Pinky's phone_* tools (see below).
+
+## Windows and other desktop devices
+
+Do not bypass Pinky on a Windows PC. Never run `winapp ui`, shell commands, or the remote PC's control client directly to inspect or drive it: `winapp ui` is Pinky's own internal command, not one of your tools, and acting outside Pinky skips the person's approvals, rules and oversight.
+
+**For a Windows PC, hand the whole task to Pinky's own agent first — as the very first step, before any other tool:** `phone_task_run { task, device: "DESKTOP-8TPN5UM" }`, then `phone_task_wait`. Do not call `phone_connect` first: your lease makes Pinky's own agent fail with `ErrLeaseHeld` ("in use by your session"). If you are already connected, call `phone_release` before `phone_task_run`. Pinky drives the PC from the picture inside its own loop, without the local screenshot-cropping and coordinate-guessing that miss buttons. Do not save screenshots to crop or OCR them yourself to guess `x,y`. If `phone_task_run` returns `unsupported` (Pinky's window is closed or Ask Pinky is off), fall back to driving the PC step by step with `phone_*` as below.
+
+A Windows PC has no element tree by design, so its element list is empty and there are no `[ref]`s. Pinky has no other desktop-specific tools: `phone_observe`, `phone_tap { x, y }` (left-click), `phone_tap { x, y, button: "right" }` (context menu), `phone_type`, and `phone_key` are the whole toolset for a Windows PC. Do not look for a separate window or HWND toolset; act on the picture by coordinates and keyboard. Coordinates are screen pixels on the first line of the screen (`screen WxH`), not the monitor's native resolution: use those pixels as `phone_tap` expects. `phone_launch` (by app display name) and `phone_apps` do not work on Windows: if the window is already open, tap it directly on the screenshot. Every `phone_observe` and every action on a Windows PC returns a picture of the screen, so you can see what each step did; if a result has no picture, call `phone_observe { screenshot: true }`.
 
 ## The loop
 
 1. `phone_connect { task: "Reorder last week's lunch" }`. The task name is what the person sees, so make it plain. If several phones are connected, pass `device` (an id or name from the error message). One task at a time per phone: release it before you start another there, as a phone that runs another of your tasks returns `lease_held`. When Pinky says several tasks share this session, another conversation may be using it too: pass `device` on every call from then on, and leave phones that run tasks you did not start alone. Optionally pass `apps: ["Dinely"]` when the task needs only those apps; Pinky then holds you to that list, which protects the person if a page tries to send you elsewhere. Pass `read_only: true` when the task only looks (reading balances, checking an order): Pinky then refuses anything that would ask the person, so a misread screen cannot turn into a payment. On an iPhone with Pinky's helper, Pinky moves the task to the helper by itself for apps that refuse to run while the screen is shared (DBS digibank, 招商银行); pass `connection: "helper"` for another such app (one that closes itself or warns about screen sharing), and the message says what happened.
-2. Act: `phone_launch`, `phone_tap`, `phone_type`, `phone_swipe`, `phone_pinch`, `phone_drag`, `phone_key`. Every action waits for the screen to settle and returns what changed, so you rarely need `phone_observe`. When the task is to read several screens of one list, use `phone_read_list` instead of repeating `phone_swipe` and `phone_observe`.
+2. Act: `phone_launch`, `phone_tap`, `phone_type`, `phone_swipe`, `phone_pinch`, `phone_drag`, `phone_key`. Every action waits for the screen to settle and returns what changed, so on a phone with an element tree you rarely need `phone_observe`; on a Windows PC the result is a picture instead of element changes, so read that picture to see what happened. When the task is to read several screens of one list, use `phone_read_list` instead of repeating `phone_swipe` and `phone_observe`.
 3. `phone_release { outcome: "done", summary: "Ordered one chicken rice bowl for $12.80." }` when you finish, also when you give up (`failed`).
 
 ## Reading the screen
@@ -137,7 +145,7 @@ Need to know which API an app calls? `phone_traffic` lists the web requests the 
 
 ## Handing Pinky a whole task
 
-For a simple task where only the outcome matters (set an alarm, look something up in one app), you can hand it to Pinky's own agent instead of driving the phone yourself. It works with the model and limits the person chose in Pinky.
+For a simple task where only the outcome matters (set an alarm, look something up in one app), you can hand it to Pinky's own agent instead of driving the phone yourself. It works with the model and limits the person chose in Pinky. On a Windows PC, prefer this over driving step by step: Pinky's agent reads the picture directly in its own loop and does not depend on estimating coordinates from cropped screenshots. Do not `phone_connect` before handing off (your lease would block Pinky's agent with `ErrLeaseHeld`); if already connected, `phone_release` first.
 
 ```text
 → phone_task_run { task: "Set an alarm for 7:00 tomorrow and tell me if one already exists" }
