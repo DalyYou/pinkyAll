@@ -217,6 +217,10 @@ type Settings struct {
 	// WebMirrorControl lets pages opened with the mirror's control token
 	// use the phone: taps, drags, Back and Home, as on the window mirror.
 	WebMirrorControl bool
+	// WebMirrorLAN serves the mirror over HTTPS on this computer's own
+	// LAN addresses, so another device on the same LAN can watch and, with
+	// the control token, use the phone. Off by default.
+	WebMirrorLAN bool
 	// WebApprovals lets phones the person added answer approvals in a
 	// browser, through the web mirror and Tailscale, each answer confirmed
 	// with the phone's passkey (internal/webapproval). Off by default.

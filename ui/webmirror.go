@@ -31,6 +31,13 @@ type WebMirror interface {
 	// Tailnet says where `tailscale serve` gives the mirror to the
 	// tailnet; URL is the page without its token.
 	Tailnet(ctx context.Context) RemoteTailnet
+	// LANURL is the same-LAN HTTPS address, "" while LAN is off or this
+	// computer has no private IPv4 address.
+	LANURL() string
+	// CertPEM is the LAN certificate to trust on LAN devices, and
+	// CertFingerprint its SHA-256 in colon-separated hex.
+	CertPEM() []byte
+	CertFingerprint() string
 }
 
 // webMirrorState is Settings › Phones › Web mirror's.
@@ -111,6 +118,7 @@ func (a *app) webMirrorSettings(c *mg.Context) {
 				a.webMirrorLinks(c.Key("control"), tn, wm.ControlToken(), locales.WebMirrorControlLink(), locales.WebMirrorControlTailnetLink(),
 					locales.WebMirrorControlLinkDesc(), locales.WebMirrorControlTailnetLinkDesc())
 			}
+			a.webMirrorLANSettings(c, wm)
 			a.webApprovalsSettings(c, tn)
 			settingRow(c, locales.WebMirrorNewLink(), locales.WebMirrorNewLinkDesc(), true, func() {
 				mg.Row(c).Gap(sp3).AlignItems(mg.Center).Children(func() {
@@ -125,6 +133,67 @@ func (a *app) webMirrorSettings(c *mg.Context) {
 					}
 				})
 			})
+		})
+	})
+}
+
+// webMirrorLANSettings is the same-LAN HTTPS section under Web mirror. It
+// stays off by default; when on, it shows the LAN links and the certificate
+// the person trusts once on their LAN devices (decisions 1B + 2B).
+func (a *app) webMirrorLANSettings(c *mg.Context, wm WebMirror) {
+	p := pal(c)
+	st := &a.settings
+	a.toggleRow(c, "web-mirror-lan", locales.WebMirrorLANToggle(), locales.WebMirrorLANDesc(), false, &st.WebMirrorLAN)
+	if !st.WebMirrorLAN {
+		return
+	}
+	if err := wm.Err(); err != nil {
+		mg.Text(c, locales.WebMirrorLANFailed(err.Error())).FontSize(fsSmall).TextColor(p.red).Role(mg.RoleStatus).Margin(0, sp4, sp2, sp4)
+	}
+	mg.Row(c).Gap(sp2).AlignItems(mg.Start).Padding(10, sp3).Radius(rControl).Background(p.amberTint).Border(1, p.amberLine).Margin(0, sp4, sp2, sp4).
+		Children(func() {
+			mg.Icon(c, icAlert).FontSize(iconBody).TextColor(p.amber)
+			mg.Text(c, locales.WebMirrorLANWarning()).FontSize(fsSmall).LineHeight(1.4).Grow(1).MinWidth(0)
+		})
+	lan := wm.LANURL()
+	if lan == "" {
+		mg.Text(c, locales.WebMirrorLANNoIP()).FontSize(fsSmall).TextColor(p.ink2).Margin(0, sp4, sp2, sp4)
+		return
+	}
+	a.webMirrorLANLink(c.Key("lan-view"), lan, wm.Token(), locales.WebMirrorLANLink(), locales.WebMirrorLANLinkDesc())
+	if st.WebMirrorControl && wm.ControlToken() != "" {
+		a.webMirrorLANLink(c.Key("lan-control"), lan, wm.ControlToken(),
+			locales.WebMirrorLANControlLink(), locales.WebMirrorLANControlLinkDesc())
+	}
+	commandRow(c, locales.WebMirrorLANCertTitle(), locales.WebMirrorLANCertDesc(),
+		wm.CertFingerprint(), locales.WebMirrorLANCertFingerprint(), false, func() {
+			mg.Row(c).Gap(sp2).AlignItems(mg.Center).Children(func() {
+				if button(c.Key("cert-open"), locales.WebMirrorLANCertDownload(), btnOpt{small: true}).Clicked() {
+					openURL(c, webmirror.URL()+"cert.pem", func(error) {})
+				}
+				if button(c.Key("cert-copy"), "", btnOpt{small: true, icon: icCopy, label: locales.WebMirrorLANCertCopy()}).Clicked() {
+					a.copy(c, string(wm.CertPEM()), locales.WebMirrorLANCertCopied())
+				}
+			})
+		})
+}
+
+// webMirrorLANLink is one row of a same-LAN link with its token, with Copy
+// (and Open, since the LAN URL opens on another device only if it is reachable
+// here too). c is keyed apart for each kind of link.
+func (a *app) webMirrorLANLink(c *mg.Context, lan, token, title, desc string) {
+	if token == "" {
+		return
+	}
+	settingRow(c, title, desc, false, func() {
+		mg.Row(c).Gap(8).AlignItems(mg.Center).Children(func() {
+			mg.Text(c, lan+"#…").Font("monospace").FontSize(12.5)
+			if button(c.Key("open"), locales.WebMirrorOpen(), btnOpt{small: true}).Clicked() {
+				openURL(c, lan+"#"+token, func(error) {})
+			}
+			if button(c.Key("copy"), "", btnOpt{small: true, icon: icCopy, label: locales.WebMirrorCopyLink()}).Clicked() {
+				a.copy(c, lan+"#"+token, locales.WebMirrorCopiedLink())
+			}
 		})
 	})
 }

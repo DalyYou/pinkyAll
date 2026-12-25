@@ -2820,7 +2820,7 @@
   "@checkForbidden": {
     "description": "A check of the model: the service answered HTTP 403, refusing the request: the key may not be allowed to use the model, or the service may not take requests from the person's country, region or network (some services don't serve every country, or refuse some networks' addresses); settingsAskCheckDetail follows with its words."
   },
-  "checkHelperExpired":"Pinky on {phone} stopped working on {when, date, ::MMMMEEEEdjmm}: its signature ran out. Install it again with pinkyctl helper install on a Mac with Xcode; signed with a free Apple ID, it lasts 7 days.",
+  "checkHelperExpired": "Pinky on {phone} stopped working on {when, date, ::MMMMEEEEdjmm}: its signature ran out. Install it again with pinkyctl helper install on a Mac with Xcode; signed with a free Apple ID, it lasts 7 days.",
   "@checkHelperExpired": {
     "description": "Checkup and the Phone screen, Pinky on the iPhone (WebDriverAgent): the signature (provisioning profile) made with the person's Apple ID ran out, so the iPhone no longer starts Pinky on the iPhone; pinkyctl helper install is a command that stays as it is; the button below opens how to install it. phone is the iPhone's name; when is when it ran out, with the time.",
     "placeholders": {
@@ -13764,7 +13764,7 @@
   "@webMirrorFailed": {
     "description": "Settings › Phones › Web mirror: in red under the switch when the mirror could not start, as when another program uses its port. error is the system's own words, in English."
   },
-  "webMirrorIntro": "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the device there if you allow it below.",
+  "webMirrorIntro": "Watch a device's screen in a web browser, on this computer, on another device on the same network, or on your other devices through Tailscale, and use the device there if you allow it below.",
   "@webMirrorIntro": {
     "description": "Settings › Phones › Web mirror: under the heading webMirrorTitle, what the web mirror is. Tailscale is a product name: keep it."
   },
@@ -13812,7 +13812,7 @@
   "@webMirrorPageEnded": {
     "description": "The web mirror's page in a browser: the phone's video ended, as when the phone was unplugged."
   },
-  "webMirrorPageInsecure": "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows.",
+  "webMirrorPageInsecure": "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows, or turn on same-network access in Settings.",
   "@webMirrorPageInsecure": {
     "description": "The web mirror's page in a browser opened over plain HTTP from another device, where WebCodecs is not available. tailnet is Tailscale's word: keep it."
   },
@@ -14055,5 +14055,65 @@
   "phoneWindowShowInPinky": "Show in Pinky",
   "@phoneWindowShowInPinky": {
     "description": "Button in a phone's own window while the phone shows no live screen (offline, paused, connecting, waiting for a step): opens the phone's page in Pinky's main window."
-  }
+  },
+  "@webMirrorLANCertCopied": {
+    "description": "Settings › Phones › Web mirror: the toast after copying the LAN certificate."
+  },
+  "@webMirrorLANCertCopy": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the Copy certificate button."
+  },
+  "@webMirrorLANCertDesc": {
+    "description": "Settings › Phones › Web mirror: how to trust the self-signed LAN certificate on another device."
+  },
+  "@webMirrorLANCertDownload": {
+    "description": "Settings › Phones › Web mirror: the button that downloads the LAN certificate."
+  },
+  "@webMirrorLANCertFingerprint": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the displayed certificate fingerprint."
+  },
+  "@webMirrorLANCertTitle": {
+    "description": "Settings › Phones › Web mirror: the title of the row showing the LAN certificate's fingerprint."
+  },
+  "@webMirrorLANControlLink": {
+    "description": "Settings › Phones › Web mirror: the row of the control link on the same LAN."
+  },
+  "@webMirrorLANControlLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANControlLink."
+  },
+  "@webMirrorLANDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANToggle, what same-LAN access does."
+  },
+  "@webMirrorLANFailed": {
+    "description": "Settings › Phones › Web mirror: in red when the LAN listener could not start. error is the system's own words, in English."
+  },
+  "@webMirrorLANLink": {
+    "description": "Settings › Phones › Web mirror: the row of the mirror's link on the same LAN."
+  },
+  "@webMirrorLANLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANLink."
+  },
+  "@webMirrorLANNoIP": {
+    "description": "Settings › Phones › Web mirror: shown when the computer has no private LAN address."
+  },
+  "@webMirrorLANToggle": {
+    "description": "Settings › Phones › Web mirror: the switch that allows another device on the same LAN to open the mirror over HTTPS."
+  },
+  "@webMirrorLANWarning": {
+    "description": "Settings › Phones › Web mirror: the amber warning while same-LAN access is on."
+  },
+  "webMirrorLANCertCopied": "Certificate copied",
+  "webMirrorLANCertCopy": "Copy certificate",
+  "webMirrorLANCertDesc": "Open the LAN link on another device and accept the self-signed certificate once, checking that its SHA-256 fingerprint matches this one. It stays trusted after Pinky restarts. Download or copy the certificate below if your browser needs it.",
+  "webMirrorLANCertDownload": "Download certificate",
+  "webMirrorLANCertFingerprint": "SHA-256 fingerprint of the LAN certificate",
+  "webMirrorLANCertTitle": "Certificate to trust on LAN devices",
+  "webMirrorLANControlLink": "Control link on this network",
+  "webMirrorLANControlLinkDesc": "On this network, for the person who has the control link.",
+  "webMirrorLANDesc": "Serve the mirror over HTTPS on this computer's own LAN addresses, so another device on the same Wi-Fi or Ethernet can watch and, with the control link, use the device.",
+  "webMirrorLANFailed": "Couldn't turn on same-network access: {error}",
+  "webMirrorLANLink": "On this network",
+  "webMirrorLANLinkDesc": "Open on another device on the same network. Trust this computer's certificate first (below).",
+  "webMirrorLANNoIP": "This computer has no private LAN address, so same-network access is unavailable.",
+  "webMirrorLANToggle": "Allow devices on the same network",
+  "webMirrorLANWarning": "Anyone on the same network with the link sees every device connected to Pinky and everything on its screen, blocked apps and one-time codes included. Use only on a home or office network you trust."
 }

@@ -28,6 +28,9 @@ func (fakeMirror) Err() error                    { return nil }
 func (fakeMirror) Tailnet(context.Context) RemoteTailnet {
 	return RemoteTailnet{Name: "macbook.tail1234.ts.net", URL: "https://macbook.tail1234.ts.net:8443/"}
 }
+func (fakeMirror) LANURL() string         { return "" }
+func (fakeMirror) CertPEM() []byte        { return nil }
+func (fakeMirror) CertFingerprint() string { return "" }
 
 // fakeApprovals is the approvals page as Settings sees it: a phone's
 // request comes once a link is made.

@@ -2281,7 +2281,7 @@
   "webMirrorCopyLink": "拷贝链接",
   "webMirrorCopyTailnetLink": "拷贝 tailnet 链接",
   "webMirrorFailed": "无法开启网页投屏：{error}",
-  "webMirrorIntro": "在网页浏览器中观看设备屏幕，可以在这台电脑上，也可以通过 Tailscale 在你的其他设备上；在下方允许后，还能在网页上操作设备。",
+  "webMirrorIntro": "在网页浏览器中观看设备屏幕，可以在这台电脑上、同一局域网的其他设备上，或通过 Tailscale 在你的其他设备上；在下方允许后，还能在网页上操作设备。",
   "webMirrorLink": "在这台电脑上",
   "webMirrorLinkDesc": "用 Safari、Chrome 或 Edge 打开。",
   "webMirrorNewLink": "更换链接",
@@ -2293,7 +2293,7 @@
   "webMirrorPageBadToken": "这个链接已失效：它的密钥已被更换。请在 Pinky 中重新拷贝：「设置 › 设备 › 网页投屏」。",
   "webMirrorPageConnecting": "正在连接 Pinky…",
   "webMirrorPageEnded": "设备画面中断了，正在重新连接…",
-  "webMirrorPageInsecure": "浏览器只在安全网页上解码视频。请打开 Pinky 显示的 tailnet 链接（https://…）。",
+  "webMirrorPageInsecure": "浏览器只在安全网页上解码视频。请打开 Pinky 显示的 tailnet 链接（https://…），或在设置中开启同局域网访问。",
   "webMirrorPageNoPhone": "Pinky 没有连接任何设备，正在等待…",
   "webMirrorPageNoToken": "这个链接缺少密钥。请在 Pinky 中重新拷贝：「设置 › 设备 › 网页投屏」。",
   "webMirrorPageNoWebCodecs": "这个浏览器无法为网页投屏解码视频。请使用较新的 Safari、Chrome 或 Edge。",
@@ -2330,5 +2330,72 @@
   "wiFiStoppedDesc": "{name} 的 Wi-Fi 连接已停止，手机重启后就会这样。插一次线，再点“重新启用 Wi-Fi 连接”即可恢复。",
   "wiFiTitle": "Wi-Fi 连接",
   "wiFiUse": "改用 Wi-Fi 连接…",
-  "wiFiUseAgain": "重新启用 Wi-Fi 连接"
+  "wiFiUseAgain": "重新启用 Wi-Fi 连接",
+  "@webMirrorIntro": {
+    "description": "Settings › Phones › Web mirror: LAN access."
+  },
+  "@webMirrorLANCertCopied": {
+    "description": "Settings › Phones › Web mirror: the toast after copying the LAN certificate."
+  },
+  "@webMirrorLANCertCopy": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the Copy certificate button."
+  },
+  "@webMirrorLANCertDesc": {
+    "description": "Settings › Phones › Web mirror: how to trust the self-signed LAN certificate on another device."
+  },
+  "@webMirrorLANCertDownload": {
+    "description": "Settings › Phones › Web mirror: the button that downloads the LAN certificate."
+  },
+  "@webMirrorLANCertFingerprint": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the displayed certificate fingerprint."
+  },
+  "@webMirrorLANCertTitle": {
+    "description": "Settings › Phones › Web mirror: the title of the row showing the LAN certificate's fingerprint."
+  },
+  "@webMirrorLANControlLink": {
+    "description": "Settings › Phones › Web mirror: the row of the control link on the same LAN."
+  },
+  "@webMirrorLANControlLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANControlLink."
+  },
+  "@webMirrorLANDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANToggle, what same-LAN access does."
+  },
+  "@webMirrorLANFailed": {
+    "description": "Settings › Phones › Web mirror: in red when the LAN listener could not start. error is the system's own words, in English."
+  },
+  "@webMirrorLANLink": {
+    "description": "Settings › Phones › Web mirror: the row of the mirror's link on the same LAN."
+  },
+  "@webMirrorLANLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANLink."
+  },
+  "@webMirrorLANNoIP": {
+    "description": "Settings › Phones › Web mirror: shown when the computer has no private LAN address."
+  },
+  "@webMirrorLANToggle": {
+    "description": "Settings › Phones › Web mirror: the switch that allows another device on the same LAN to open the mirror over HTTPS."
+  },
+  "@webMirrorLANWarning": {
+    "description": "Settings › Phones › Web mirror: the amber warning while same-LAN access is on."
+  },
+  "@webMirrorPageInsecure": {
+    "description": "Settings › Phones › Web mirror: LAN access."
+  },
+  "webMirrorLANCertCopied": "证书已复制",
+  "webMirrorLANCertCopy": "复制证书",
+  "webMirrorLANCertDesc": "在另一台设备上打开局域网链接并接受自签证书一次，核对它的 SHA-256 指纹与此处一致即可；Pinky 重启后仍保持信任。若浏览器需要，可在下方下载或复制证书。",
+  "webMirrorLANCertDownload": "下载证书",
+  "webMirrorLANCertFingerprint": "局域网证书的 SHA-256 指纹",
+  "webMirrorLANCertTitle": "需在局域网设备上信任的证书",
+  "webMirrorLANControlLink": "同一局域网内的控制链接",
+  "webMirrorLANControlLinkDesc": "在同一网络内，供持有控制链接的人使用。",
+  "webMirrorLANDesc": "在本机局域网地址上通过 HTTPS 提供网页投屏，同一 Wi-Fi 或有线网络下的其他设备即可观看；开启控制后还能操作设备。",
+  "webMirrorLANFailed": "无法开启同局域网访问：{error}",
+  "webMirrorLANLink": "在同一局域网内",
+  "webMirrorLANLinkDesc": "在同一网络的其他设备上打开。请先在下方信任这台电脑的证书。",
+  "webMirrorLANNoIP": "这台电脑没有私有局域网地址，无法开启同局域网访问。",
+  "webMirrorLANToggle": "允许同一局域网内的设备访问",
+  "webMirrorLANWarning": "同一网络下拿到链接的任何人都能看到 Pinky 连接的每台设备及其画面，包括被屏蔽的 App 和一次性验证码。请只在可信的家庭或办公网络中使用。",
+  "unlockOpen": "解锁"
 }

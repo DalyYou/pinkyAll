@@ -2281,7 +2281,7 @@
   "webMirrorCopyLink": "リンクをコピー",
   "webMirrorCopyTailnetLink": "tailnet のリンクをコピー",
   "webMirrorFailed": "Web ミラーをオンにできませんでした：{error}",
-  "webMirrorIntro": "Web ブラウザでデバイスの画面を見られます。このパソコンでも、Tailscale 経由でほかのデバイスでも見られ、下で許可すればそこからデバイスを操作することもできます。",
+  "webMirrorIntro": "Web ブラウザでデバイスの画面を見られます。このパソコン、同じネットワークの別のデバイス、または Tailscale 経由のほかのデバイスで見られ、下で許可すればそこからデバイスを操作することもできます。",
   "webMirrorLink": "このパソコンで",
   "webMirrorLinkDesc": "Safari、Chrome または Edge で開きます。",
   "webMirrorNewLink": "リンクを新しくする",
@@ -2293,7 +2293,7 @@
   "webMirrorPageBadToken": "このリンクはもう使えません。キーが新しくなりました。Pinky の「設定 › デバイス › Web ミラー」でコピーし直してください。",
   "webMirrorPageConnecting": "Pinky に接続しています…",
   "webMirrorPageEnded": "デバイスの画面が止まりました。再接続しています…",
-  "webMirrorPageInsecure": "ブラウザは安全なページでしか動画をデコードしません。Pinky に表示される tailnet のリンク（https://…）を開いてください。",
+  "webMirrorPageInsecure": "ブラウザは安全なページでしか動画をデコードしません。Pinky に表示される tailnet のリンク（https://…）を開くか、設定で同じネットワークからのアクセスを有効にしてください。",
   "webMirrorPageNoPhone": "Pinky にデバイスがつながっていません。待っています…",
   "webMirrorPageNoToken": "このリンクにはキーがありません。Pinky の「設定 › デバイス › Web ミラー」でコピーし直してください。",
   "webMirrorPageNoWebCodecs": "このブラウザでは Web ミラーの動画をデコードできません。新しい Safari、Chrome または Edge を使ってください。",
@@ -2330,5 +2330,72 @@
   "wiFiStoppedDesc": "{name} の Wi-Fi 接続が停止しました。スマホを再起動するとこうなります。一度ケーブルで接続し、「Wi-Fi 接続を再開」を選んでください。",
   "wiFiTitle": "Wi-Fi 接続",
   "wiFiUse": "Wi-Fi 接続に切り替え…",
-  "wiFiUseAgain": "Wi-Fi 接続を再開"
+  "wiFiUseAgain": "Wi-Fi 接続を再開",
+  "@webMirrorIntro": {
+    "description": "Settings › Phones › Web mirror: LAN access."
+  },
+  "@webMirrorLANCertCopied": {
+    "description": "Settings › Phones › Web mirror: the toast after copying the LAN certificate."
+  },
+  "@webMirrorLANCertCopy": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the Copy certificate button."
+  },
+  "@webMirrorLANCertDesc": {
+    "description": "Settings › Phones › Web mirror: how to trust the self-signed LAN certificate on another device."
+  },
+  "@webMirrorLANCertDownload": {
+    "description": "Settings › Phones › Web mirror: the button that downloads the LAN certificate."
+  },
+  "@webMirrorLANCertFingerprint": {
+    "description": "Settings › Phones › Web mirror: the accessibility label of the displayed certificate fingerprint."
+  },
+  "@webMirrorLANCertTitle": {
+    "description": "Settings › Phones › Web mirror: the title of the row showing the LAN certificate's fingerprint."
+  },
+  "@webMirrorLANControlLink": {
+    "description": "Settings › Phones › Web mirror: the row of the control link on the same LAN."
+  },
+  "@webMirrorLANControlLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANControlLink."
+  },
+  "@webMirrorLANDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANToggle, what same-LAN access does."
+  },
+  "@webMirrorLANFailed": {
+    "description": "Settings › Phones › Web mirror: in red when the LAN listener could not start. error is the system's own words, in English."
+  },
+  "@webMirrorLANLink": {
+    "description": "Settings › Phones › Web mirror: the row of the mirror's link on the same LAN."
+  },
+  "@webMirrorLANLinkDesc": {
+    "description": "Settings › Phones › Web mirror: under webMirrorLANLink."
+  },
+  "@webMirrorLANNoIP": {
+    "description": "Settings › Phones › Web mirror: shown when the computer has no private LAN address."
+  },
+  "@webMirrorLANToggle": {
+    "description": "Settings › Phones › Web mirror: the switch that allows another device on the same LAN to open the mirror over HTTPS."
+  },
+  "@webMirrorLANWarning": {
+    "description": "Settings › Phones › Web mirror: the amber warning while same-LAN access is on."
+  },
+  "@webMirrorPageInsecure": {
+    "description": "Settings › Phones › Web mirror: LAN access."
+  },
+  "webMirrorLANCertCopied": "証明書をコピーしました",
+  "webMirrorLANCertCopy": "証明書をコピー",
+  "webMirrorLANCertDesc": "別のデバイスで LAN のリンクを開き、自己署名証明書を一度だけ受け入れます。その SHA-256 フィンガープリントが下と一致することを確認してください。Pinky を再起動しても信頼は維持されます。必要なら下から証明書をダウンロードまたはコピーできます。",
+  "webMirrorLANCertDownload": "証明書をダウンロード",
+  "webMirrorLANCertFingerprint": "LAN 証明書の SHA-256 フィンガープリント",
+  "webMirrorLANCertTitle": "LAN デバイスで信頼する証明書",
+  "webMirrorLANControlLink": "同じネットワーク上の制御リンク",
+  "webMirrorLANControlLinkDesc": "同じネットワーク上で、制御リンクを持つ人が使えます。",
+  "webMirrorLANDesc": "このパソコンの LAN アドレスで HTTPS のミラーを配信し、同じ Wi-Fi や有線ネットワークの別のデバイスから画面を見られるようにします。制御を許可すれば操作もできます。",
+  "webMirrorLANFailed": "同じネットワークからのアクセスを有効にできませんでした：{error}",
+  "webMirrorLANLink": "同じネットワーク上で",
+  "webMirrorLANLinkDesc": "同じネットワークの別のデバイスで開きます。先に下でこのパソコンの証明書を信頼してください。",
+  "webMirrorLANNoIP": "このパソコンにプライベート LAN アドレスがないため、同じネットワークからのアクセスを有効にできません。",
+  "webMirrorLANToggle": "同じネットワーク上のデバイスからのアクセスを許可する",
+  "webMirrorLANWarning": "同じネットワーク上でリンクを持つ人は、Pinky に接続されたすべてのデバイスと画面（ブロックされたアプリやワンタイムコードを含む）を見られます。信頼できる家庭や職場のネットワークだけで使ってください。",
+  "unlockOpen": "ロック解除"
 }

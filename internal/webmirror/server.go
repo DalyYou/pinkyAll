@@ -3,10 +3,15 @@
 // and, while the person allows it, lets the browser use the phone
 // (input.go).
 //
-// It is off by default, the person turns it on in Settings, and it
-// listens on this computer only (Addr). Other devices reach it through
+// It is off by default, the person turns it on in Settings, and its main
+// listener is on this computer only (Addr). Other devices reach it through
 // Tailscale, which the person points at it with `tailscale serve`; Pinky
 // never runs that itself; Tailscale Funnel's public requests are refused.
+// When the person turns on same-LAN access, a separate HTTPS listener
+// (SetLAN) serves this computer's own private IPv4 addresses with a
+// persistent self-signed certificate, so another device on the same LAN
+// can watch and, with the control token, use the phone; approvals stay
+// Tailscale-only.
 // Every page needs one of the mirror's own tokens, never the agent token:
 // one can only watch, the other can also use the phone and exists only
 // while the person allows control. Both live in memory only, so a new
@@ -28,6 +33,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"crypto/tls"
 	_ "embed"
 	"encoding/base64"
 	"encoding/json"
@@ -88,10 +94,22 @@ type Options struct {
 	// answers approvals in the browser (internal/webapproval), which does
 	// its own checks besides. The mirror itself never reaches approvals.
 	Approvals http.Handler
+	// LANPort enables the separate HTTPS listener for same-LAN access, on
+	// 0.0.0.0:<LANPort>; "" leaves it off. LANIPs overrides lanIPs() for
+	// tests. LANConfigDir is where loadCert keeps the certificate and key
+	// across restarts.
+	LANPort      string
+	LANIPs       func() []net.IP
+	LANConfigDir string
+	// Addr overrides Addr for tests; "" uses the constant.
+	Addr string
 }
 
 // ApprovalsPath is where Options.Approvals is served.
 const ApprovalsPath = "/approvals"
+
+// contextKey marks a request served by the LAN listener.
+type contextKey struct{}
 
 // Server is the web mirror.
 type Server struct {
@@ -101,6 +119,14 @@ type Server struct {
 	mu  sync.Mutex
 	ln  net.Listener
 	srv *http.Server
+	// The separate same-LAN HTTPS listener and its persistent certificate.
+	lanLn          net.Listener
+	lanSrv         *http.Server
+	lanCert        *tls.Certificate
+	lanCertPEM     []byte
+	lanFingerprint string
+	lanIPs         []net.IP
+	lanErr         error
 	// token can only watch; controlToken can also use the phone, and is
 	// "" while the person does not allow that. Both in memory only.
 	token        string
@@ -136,9 +162,13 @@ func (s *Server) Set(on bool) error {
 		s.stopLocked()
 		return nil
 	}
-	ln, err := net.Listen("tcp", Addr)
+	addr := s.opt.Addr
+	if addr == "" {
+		addr = Addr
+	}
+	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		s.err = fmt.Errorf("listen on %s: %w", Addr, err)
+		s.err = fmt.Errorf("listen on %s: %w", addr, err)
 		return s.err
 	}
 	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 10 * time.Second}
@@ -148,7 +178,7 @@ func (s *Server) Set(on bool) error {
 			s.log.Warn("web mirror stopped", "err", err)
 		}
 	}()
-	s.log.Info("web mirror on", "addr", Addr)
+	s.log.Info("web mirror on", "addr", addr)
 	return nil
 }
 
@@ -164,16 +194,47 @@ func (s *Server) On() bool {
 func (s *Server) Err() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.err
+	if s.err != nil {
+		return s.err
+	}
+	return s.lanErr
 }
 
 // URL is the page's address on this computer.
 func URL() string { return "http://" + Addr + "/" }
 
+// LANURL is the same-LAN HTTPS address, "" while the LAN listener is off or
+// this computer has no private IPv4 address.
+func (s *Server) LANURL() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.lanSrv == nil || len(s.lanIPs) == 0 {
+		return ""
+	}
+	return "https://" + s.lanIPs[0].String() + ":" + s.opt.LANPort + "/"
+}
+
+// CertPEM is the LAN listener's certificate, for the person to trust once on
+// their LAN devices; nil while LAN is off.
+func (s *Server) CertPEM() []byte {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]byte(nil), s.lanCertPEM...)
+}
+
+// CertFingerprint is the SHA-256 of the LAN certificate in colon-separated
+// hex, "" while LAN is off.
+func (s *Server) CertFingerprint() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.lanFingerprint
+}
+
 // Close turns the web mirror off.
 func (s *Server) Close() { s.Set(false) }
 
 func (s *Server) stopLocked() {
+	s.stopLANLocked()
 	if s.srv == nil {
 		return
 	}
@@ -184,6 +245,73 @@ func (s *Server) stopLocked() {
 	s.closeConnsLocked(false)
 	s.ln, s.srv = nil, nil
 	s.log.Info("web mirror off")
+}
+
+// SetLAN turns the separate same-LAN HTTPS listener on or off. The mirror
+// itself must be on for LAN links to work; turning the mirror off also stops
+// LAN. A failed LAN start is kept in Err so Settings can show it.
+func (s *Server) SetLAN(on bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lanErr = nil
+	if !on {
+		s.stopLANLocked()
+		return nil
+	}
+	if s.lanSrv != nil {
+		return nil
+	}
+	if s.srv == nil {
+		s.lanErr = errors.New("turn on the web mirror first")
+		return s.lanErr
+	}
+	ips := lanIPs
+	if s.opt.LANIPs != nil {
+		ips = s.opt.LANIPs
+	}
+	addrs := ips()
+	if len(addrs) == 0 {
+		s.lanErr = errors.New("no private IPv4 address on this computer")
+		return s.lanErr
+	}
+	cert, pemBytes, fp, err := loadCert(s.opt.LANConfigDir, addrs)
+	if err != nil {
+		s.lanErr = fmt.Errorf("LAN certificate: %w", err)
+		return s.lanErr
+	}
+	port := s.opt.LANPort
+	if port == "" {
+		port = DefaultLANPort
+	}
+	ln, err := net.Listen("tcp", "0.0.0.0:"+port)
+	if err != nil {
+		s.lanErr = fmt.Errorf("listen on LAN port %s: %w", port, err)
+		return s.lanErr
+	}
+	srv := &http.Server{
+		Handler:           s.lanHandler(addrs),
+		ReadHeaderTimeout: 10 * time.Second,
+		TLSConfig:         &tls.Config{Certificates: []tls.Certificate{*cert}, MinVersion: tls.VersionTLS12},
+	}
+	s.lanLn, s.lanSrv, s.lanCert, s.lanCertPEM, s.lanFingerprint, s.lanIPs = ln, srv, cert, pemBytes, fp, addrs
+	go func() {
+		if err := srv.ServeTLS(ln, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			s.log.Warn("web mirror LAN stopped", "err", err)
+		}
+	}()
+	s.log.Info("web mirror LAN on", "port", port, "cert", fp)
+	return nil
+}
+
+func (s *Server) stopLANLocked() {
+	if s.lanSrv == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	s.lanSrv.Shutdown(ctx)
+	s.lanLn, s.lanSrv, s.lanCert, s.lanCertPEM, s.lanFingerprint, s.lanIPs = nil, nil, nil, nil, "", nil
+	s.log.Info("web mirror LAN off")
 }
 
 // closeConnsLocked ends the WebSockets that may use the phone, or every
@@ -301,6 +429,7 @@ func (s *Server) Handler() http.Handler {
 		defer s.leave()
 		ws.ServeHTTP(w, r)
 	})
+	mux.HandleFunc("GET /cert.pem", s.serveCert)
 	if s.opt.Approvals != nil {
 		mux.Handle(ApprovalsPath, s.opt.Approvals)
 		mux.Handle(ApprovalsPath+"/", s.opt.Approvals)
@@ -350,9 +479,80 @@ func (s *Server) ownHost(r *http.Request) bool {
 // serve` adds (X-Forwarded-*, Tailscale-*).
 func proxied(r *http.Request) bool { return Proxied(r) }
 
+// lanHandler serves the page, WebSocket and certificate over the LAN HTTPS
+// listener. It checks LAN host names, never mounts Approvals, and marks the
+// request so Proxied treats direct LAN traffic as local, not Tailscale.
+func (s *Server) lanHandler(ips []net.IP) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", s.servePage)
+	ws := websocket.Server{Handshake: s.handshake, Handler: s.serveViewer}
+	mux.HandleFunc("GET "+WebSocketPath, func(w http.ResponseWriter, r *http.Request) {
+		if !s.enter() {
+			http.Error(w, "Too many browsers on Pinky's web mirror.", http.StatusServiceUnavailable)
+			return
+		}
+		defer s.leave()
+		ws.ServeHTTP(w, r)
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Tailscale-Funnel-Request") != "" {
+			http.Error(w, "Pinky's web mirror is not for Tailscale Funnel.", http.StatusForbidden)
+			return
+		}
+		if !s.lanOwnHost(r, ips) {
+			http.Error(w, "Pinky's web mirror answers only at this computer's own names.", http.StatusForbidden)
+			return
+		}
+		mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), contextKey{}, true)))
+	})
+}
+
+// serveCert returns the LAN certificate for the person to trust on their
+// LAN devices. It goes only through the loopback listener, never to LAN
+// devices themselves.
+func (s *Server) serveCert(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	pemBytes := append([]byte(nil), s.lanCertPEM...)
+	s.mu.Unlock()
+	if len(pemBytes) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/x-pem-file")
+	h.Set("Cache-Control", "no-store")
+	h.Set("Content-Disposition", `attachment; filename="pinky-lan-cert.pem"`)
+	h.Set("X-Content-Type-Options", "nosniff")
+	w.Write(pemBytes)
+}
+
+// lanOwnHost reports whether r names this computer on the LAN: a loopback
+// address or one of its own private IPv4s. A name that DNS-rebound to this
+// address is refused.
+func (s *Server) lanOwnHost(r *http.Request, ips []net.IP) bool {
+	name := hostName(r.Host)
+	if loopbackName(name) {
+		return true
+	}
+	ip := net.ParseIP(name)
+	if ip == nil {
+		return false
+	}
+	for _, own := range ips {
+		if own.Equal(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 // Proxied reports whether r came through a proxy such as `tailscale
-// serve` (proxied). A process on this computer can fake it.
+// serve` (proxied). A process on this computer can fake it. Direct LAN
+// requests are not through a proxy.
 func Proxied(r *http.Request) bool {
+	if r.Context().Value(contextKey{}) != nil {
+		return false
+	}
 	if !loopbackName(hostName(r.Host)) {
 		return true
 	}

@@ -37845,14 +37845,14 @@ func (msgs Messages) WebMirrorFailed(error string) string {
 	return Catalog.Format(msgs.locale, "webMirrorFailed", map[string]any{"error": error})
 }
 
-// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the de…"
+// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer, on another device on the same network, or on your other d…"
 // in the language the app shows.
 //
 // Settings › Phones › Web mirror: under the heading webMirrorTitle,
 // what the web mirror is. Tailscale is a product name: keep it.
 func WebMirrorIntro() string { return In(i18n.Locale()).WebMirrorIntro() }
 
-// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer or on your other devices through Tailscale, and use the de…"
+// WebMirrorIntro says "Watch a device's screen in a web browser, on this computer, on another device on the same network, or on your other d…"
 // in the language of msgs.
 //
 // Settings › Phones › Web mirror: under the heading webMirrorTitle,
@@ -38035,7 +38035,7 @@ func (msgs Messages) WebMirrorPageEnded() string {
 	return Catalog.Format(msgs.locale, "webMirrorPageEnded", nil)
 }
 
-// WebMirrorPageInsecure says "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows."
+// WebMirrorPageInsecure says "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows, or turn on same-net…"
 // in the language the app shows.
 //
 // The web mirror's page in a browser opened over plain HTTP from another
@@ -38043,7 +38043,7 @@ func (msgs Messages) WebMirrorPageEnded() string {
 // keep it.
 func WebMirrorPageInsecure() string { return In(i18n.Locale()).WebMirrorPageInsecure() }
 
-// WebMirrorPageInsecure says "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows."
+// WebMirrorPageInsecure says "Browsers decode video only on secure pages. Open the tailnet link (https://…) that Pinky shows, or turn on same-net…"
 // in the language of msgs.
 //
 // The web mirror's page in a browser opened over plain HTTP from another
@@ -38709,4 +38709,240 @@ func PhoneWindowShowInPinky() string { return In(i18n.Locale()).PhoneWindowShowI
 // in Pinky's main window.
 func (msgs Messages) PhoneWindowShowInPinky() string {
 	return Catalog.Format(msgs.locale, "phoneWindowShowInPinky", nil)
+}
+
+// WebMirrorLANCertCopied says "Certificate copied"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the toast after copying the LAN
+// certificate.
+func WebMirrorLANCertCopied() string { return In(i18n.Locale()).WebMirrorLANCertCopied() }
+
+// WebMirrorLANCertCopied says "Certificate copied"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the toast after copying the LAN
+// certificate.
+func (msgs Messages) WebMirrorLANCertCopied() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertCopied", nil)
+}
+
+// WebMirrorLANCertCopy says "Copy certificate"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the accessibility label of the Copy
+// certificate button.
+func WebMirrorLANCertCopy() string { return In(i18n.Locale()).WebMirrorLANCertCopy() }
+
+// WebMirrorLANCertCopy says "Copy certificate"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the accessibility label of the Copy
+// certificate button.
+func (msgs Messages) WebMirrorLANCertCopy() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertCopy", nil)
+}
+
+// WebMirrorLANCertDesc says "Open the LAN link on another device and accept the self-signed certificate once, checking that its SHA-256 fingerprin…"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: how to trust the self-signed LAN
+// certificate on another device.
+func WebMirrorLANCertDesc() string { return In(i18n.Locale()).WebMirrorLANCertDesc() }
+
+// WebMirrorLANCertDesc says "Open the LAN link on another device and accept the self-signed certificate once, checking that its SHA-256 fingerprin…"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: how to trust the self-signed LAN
+// certificate on another device.
+func (msgs Messages) WebMirrorLANCertDesc() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertDesc", nil)
+}
+
+// WebMirrorLANCertDownload says "Download certificate"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the button that downloads the LAN
+// certificate.
+func WebMirrorLANCertDownload() string { return In(i18n.Locale()).WebMirrorLANCertDownload() }
+
+// WebMirrorLANCertDownload says "Download certificate"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the button that downloads the LAN
+// certificate.
+func (msgs Messages) WebMirrorLANCertDownload() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertDownload", nil)
+}
+
+// WebMirrorLANCertFingerprint says "SHA-256 fingerprint of the LAN certificate"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the accessibility label of the
+// displayed certificate fingerprint.
+func WebMirrorLANCertFingerprint() string { return In(i18n.Locale()).WebMirrorLANCertFingerprint() }
+
+// WebMirrorLANCertFingerprint says "SHA-256 fingerprint of the LAN certificate"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the accessibility label of the
+// displayed certificate fingerprint.
+func (msgs Messages) WebMirrorLANCertFingerprint() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertFingerprint", nil)
+}
+
+// WebMirrorLANCertTitle says "Certificate to trust on LAN devices"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the title of the row showing the LAN
+// certificate's fingerprint.
+func WebMirrorLANCertTitle() string { return In(i18n.Locale()).WebMirrorLANCertTitle() }
+
+// WebMirrorLANCertTitle says "Certificate to trust on LAN devices"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the title of the row showing the LAN
+// certificate's fingerprint.
+func (msgs Messages) WebMirrorLANCertTitle() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANCertTitle", nil)
+}
+
+// WebMirrorLANControlLink says "Control link on this network"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the row of the control link on the
+// same LAN.
+func WebMirrorLANControlLink() string { return In(i18n.Locale()).WebMirrorLANControlLink() }
+
+// WebMirrorLANControlLink says "Control link on this network"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the row of the control link on the
+// same LAN.
+func (msgs Messages) WebMirrorLANControlLink() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANControlLink", nil)
+}
+
+// WebMirrorLANControlLinkDesc says "On this network, for the person who has the control link."
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: under webMirrorLANControlLink.
+func WebMirrorLANControlLinkDesc() string { return In(i18n.Locale()).WebMirrorLANControlLinkDesc() }
+
+// WebMirrorLANControlLinkDesc says "On this network, for the person who has the control link."
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: under webMirrorLANControlLink.
+func (msgs Messages) WebMirrorLANControlLinkDesc() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANControlLinkDesc", nil)
+}
+
+// WebMirrorLANDesc says "Serve the mirror over HTTPS on this computer's own LAN addresses, so another device on the same Wi-Fi or Ethernet can…"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: under webMirrorLANToggle, what
+// same-LAN access does.
+func WebMirrorLANDesc() string { return In(i18n.Locale()).WebMirrorLANDesc() }
+
+// WebMirrorLANDesc says "Serve the mirror over HTTPS on this computer's own LAN addresses, so another device on the same Wi-Fi or Ethernet can…"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: under webMirrorLANToggle, what
+// same-LAN access does.
+func (msgs Messages) WebMirrorLANDesc() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANDesc", nil)
+}
+
+// WebMirrorLANFailed says "Couldn't turn on same-network access: {error}"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: in red when the LAN listener could
+// not start. error is the system's own words, in English.
+func WebMirrorLANFailed(error string) string { return In(i18n.Locale()).WebMirrorLANFailed(error) }
+
+// WebMirrorLANFailed says "Couldn't turn on same-network access: {error}"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: in red when the LAN listener could
+// not start. error is the system's own words, in English.
+func (msgs Messages) WebMirrorLANFailed(error string) string {
+	return Catalog.Format(msgs.locale, "webMirrorLANFailed", map[string]any{"error": error})
+}
+
+// WebMirrorLANLink says "On this network"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the row of the mirror's link on the
+// same LAN.
+func WebMirrorLANLink() string { return In(i18n.Locale()).WebMirrorLANLink() }
+
+// WebMirrorLANLink says "On this network"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the row of the mirror's link on the
+// same LAN.
+func (msgs Messages) WebMirrorLANLink() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANLink", nil)
+}
+
+// WebMirrorLANLinkDesc says "Open on another device on the same network. Trust this computer's certificate first (below)."
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: under webMirrorLANLink.
+func WebMirrorLANLinkDesc() string { return In(i18n.Locale()).WebMirrorLANLinkDesc() }
+
+// WebMirrorLANLinkDesc says "Open on another device on the same network. Trust this computer's certificate first (below)."
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: under webMirrorLANLink.
+func (msgs Messages) WebMirrorLANLinkDesc() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANLinkDesc", nil)
+}
+
+// WebMirrorLANNoIP says "This computer has no private LAN address, so same-network access is unavailable."
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: shown when the computer has no
+// private LAN address.
+func WebMirrorLANNoIP() string { return In(i18n.Locale()).WebMirrorLANNoIP() }
+
+// WebMirrorLANNoIP says "This computer has no private LAN address, so same-network access is unavailable."
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: shown when the computer has no
+// private LAN address.
+func (msgs Messages) WebMirrorLANNoIP() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANNoIP", nil)
+}
+
+// WebMirrorLANToggle says "Allow devices on the same network"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the switch that allows another device
+// on the same LAN to open the mirror over HTTPS.
+func WebMirrorLANToggle() string { return In(i18n.Locale()).WebMirrorLANToggle() }
+
+// WebMirrorLANToggle says "Allow devices on the same network"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the switch that allows another device
+// on the same LAN to open the mirror over HTTPS.
+func (msgs Messages) WebMirrorLANToggle() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANToggle", nil)
+}
+
+// WebMirrorLANWarning says "Anyone on the same network with the link sees every device connected to Pinky and everything on its screen, blocked a…"
+// in the language the app shows.
+//
+// Settings › Phones › Web mirror: the amber warning while same-LAN
+// access is on.
+func WebMirrorLANWarning() string { return In(i18n.Locale()).WebMirrorLANWarning() }
+
+// WebMirrorLANWarning says "Anyone on the same network with the link sees every device connected to Pinky and everything on its screen, blocked a…"
+// in the language of msgs.
+//
+// Settings › Phones › Web mirror: the amber warning while same-LAN
+// access is on.
+func (msgs Messages) WebMirrorLANWarning() string {
+	return Catalog.Format(msgs.locale, "webMirrorLANWarning", nil)
 }

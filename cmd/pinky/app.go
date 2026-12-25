@@ -437,6 +437,11 @@ func startSettings(rg *runningGateway, s ui.Settings, log *slog.Logger) {
 		if err := rg.Mirror.Set(true); err != nil {
 			log.Warn("settings: web mirror", "err", err)
 		}
+		if s.WebMirrorLAN {
+			if err := rg.Mirror.SetLAN(true); err != nil {
+				log.Warn("settings: web mirror LAN", "err", err)
+			}
+		}
 	}
 	if rg.Mirror != nil {
 		rg.Mirror.Approvals.Set(s.WebMirror && s.WebApprovals)
@@ -571,6 +576,9 @@ func applySettings(rg *runningGateway, old, s ui.Settings, log *slog.Logger) {
 	}
 	if rg.Mirror != nil && s.WebMirror != old.WebMirror {
 		warn("web mirror", rg.Mirror.Set(s.WebMirror))
+	}
+	if rg.Mirror != nil && (s.WebMirror && s.WebMirrorLAN) != (old.WebMirror && old.WebMirrorLAN) {
+		warn("web mirror LAN", rg.Mirror.SetLAN(s.WebMirror && s.WebMirrorLAN))
 	}
 	if rg.Mirror != nil && (s.WebMirror && s.WebApprovals) != (old.WebMirror && old.WebApprovals) {
 		// Off, with the switch or the mirror, forgets every phone added.

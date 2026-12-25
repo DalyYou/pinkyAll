@@ -24,7 +24,7 @@ import (
 // It also serves the page that answers approvals in the browser
 // (internal/webapproval), off until Settings turns it on; that page
 // reaches the gateway's Needs and Decide, never the mirror's Source.
-func newWebMirror(g *gateway.Gateway, log *slog.Logger) *webMirror {
+func newWebMirror(g *gateway.Gateway, log *slog.Logger, configDir string) *webMirror {
 	approvals := webapproval.New(webapproval.Options{
 		Source:  g,
 		Log:     log,
@@ -34,12 +34,14 @@ func newWebMirror(g *gateway.Gateway, log *slog.Logger) *webMirror {
 		Text:    webApprovalsText,
 	})
 	return &webMirror{Server: webmirror.New(webmirror.Options{
-		Source:    g,
-		Log:       log,
-		OwnNames:  tailnetNames,
-		Owner:     tailnetOwner,
-		Text:      webMirrorText,
-		Approvals: approvals.Handler(),
+		Source:       g,
+		Log:          log,
+		OwnNames:     tailnetNames,
+		Owner:        tailnetOwner,
+		Text:         webMirrorText,
+		Approvals:    approvals.Handler(),
+		LANPort:      webmirror.DefaultLANPort,
+		LANConfigDir: configDir,
 	}), Approvals: approvals}
 }
 
@@ -185,6 +187,13 @@ func printMirrorLinks(f *os.File, m *webmirror.Server) {
 	fmt.Fprintf(f, "Web mirror at %s#%s\n", webmirror.URL(), m.Token())
 	if ctl := m.ControlToken(); ctl != "" {
 		fmt.Fprintf(f, "Web mirror with control at %s#%s\n", webmirror.URL(), ctl)
+	}
+	if lan := m.LANURL(); lan != "" {
+		fmt.Fprintf(f, "Same-LAN web mirror at %s#%s\n", lan, m.Token())
+		if ctl := m.ControlToken(); ctl != "" {
+			fmt.Fprintf(f, "Same-LAN web mirror with control at %s#%s\n", lan, ctl)
+		}
+		fmt.Fprintf(f, "Trust this computer's LAN certificate (fingerprint %s) on LAN devices.\n", m.CertFingerprint())
 	}
 	fmt.Fprintln(f, "Keep these links secret: anyone with one can watch the phones, or use them.")
 }
