@@ -217,6 +217,7 @@ func TestGatewayLunch(t *testing.T) {
 	}
 	ga.waitFor(t, "the payment approval again", func() (ok bool) { pay, ok = ga.need(isPayment); return })
 	tt.Frame()
+	tt.Advance(clickGuard)
 	if err := tt.Click("Allow"); err != nil {
 		t.Fatal(err)
 	}
@@ -537,6 +538,7 @@ func TestGatewayAgentCardKeepsChoice(t *testing.T) {
 	if ga.agents.choice[again.ID] != string(gateway.ScopeApps) || ga.agents.apps[again.ID] != "Dinely, Notes" || !hasText(tt, "2 apps chosen") {
 		t.Fatalf("the second card: choice %q, chosen %q: %q", ga.agents.choice[again.ID], ga.agents.apps[again.ID], tt.Texts())
 	}
+	tt.Advance(clickGuard)
 	if err := tt.Click("Deny"); err != nil {
 		t.Fatal(err)
 	}

@@ -672,6 +672,22 @@ class Overlays(
             w.buttons.addView(button(service.getString(R.string.phone_decline), danger = true, onClick = decide("deny")))
             w.buttons.addView(button(service.getString(R.string.phone_hand_back), primary = true, onClick = decide("allow_once")))
         }
+        guardTouches(w.buttons)
+    }
+
+    // guardTouches has the card's buttons drop a finger that comes down
+    // right after they came up (TouchGuard). A screen reader's click is no
+    // touch, and answers at once.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun guardTouches(buttons: LinearLayout) {
+        val shownAt = SystemClock.uptimeMillis()
+        for (i in 0 until buttons.childCount) {
+            // Without its down, the view takes the rest of the touch for no
+            // press, and does not click.
+            buttons.getChildAt(i).setOnTouchListener { _, e ->
+                e.actionMasked == MotionEvent.ACTION_DOWN && TouchGuard.tooSoon(shownAt, e.eventTime)
+            }
+        }
     }
 
     // ownOverlays counts Pinky's overlays in the windows the agent's screen

@@ -8,6 +8,8 @@ struct Draft: Equatable {
     /// Text or a link the shortcut passed along, as on Android's Share to
     /// Pinky: it goes with the task (the core's `shared`).
     var shared: String
+    /// It was longer: `shared` is its beginning (the core's `shared_cut`).
+    var cut: Bool
 }
 
 /// Where NewTaskIntent leaves its draft for the task screen.
@@ -48,8 +50,12 @@ struct NewTaskIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let shared = String((shared ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxShared))
-        Drafts.shared.pending = Draft(task: (task ?? "").trimmingCharacters(in: .whitespacesAndNewlines), shared: shared)
+        // Counted as the core counts, in code points: a Character of Hindi
+        // or Thai, or a Windows line break, is more than one.
+        let all = (shared ?? "").trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars
+        let shared = String(all.prefix(Self.maxShared))
+        Drafts.shared.pending = Draft(
+            task: (task ?? "").trimmingCharacters(in: .whitespacesAndNewlines), shared: shared, cut: all.count > Self.maxShared)
         return .result()
     }
 

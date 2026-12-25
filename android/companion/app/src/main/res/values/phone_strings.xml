@@ -372,6 +372,7 @@
     <string name="phone_ask_share_hint">What should Pinky do with it? Leave it empty to have it explained.</string>
     <string name="phone_ask_share_default">Tell me about what I shared.</string>
     <string name="phone_ask_task_title">New task</string>
+    <string name="phone_ask_first_characters">Only the first %1$,d characters go with the task.</string>
     <string name="phone_ask_first_pictures">Only the first %1$d pictures go with the task.</string>
     <string name="phone_ask_nothing">Nothing Pinky can use was shared: only text, links and pictures.</string>
     <string name="phone_ask_picture_failed">A picture couldn\'t be read.</string>

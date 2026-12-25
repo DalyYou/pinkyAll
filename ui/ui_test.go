@@ -330,6 +330,7 @@ func TestApprovalPanelKeys(t *testing.T) {
 			t.Errorf("panel lacks %q: %q", want, tt.Texts())
 		}
 	}
+	tt.Advance(clickGuard)
 	if err := tt.Click("Next approval"); err != nil {
 		t.Fatal(err)
 	}
@@ -371,6 +372,7 @@ func TestApprovalPanelKeysWaitForTheClick(t *testing.T) {
 			if len(ta.answered) != 0 || !hasText(tt, "Pay $12.80?") {
 				t.Fatalf("%s before a click answered the approval: %q", k.name, tt.Texts())
 			}
+			tt.Advance(clickGuard)
 			if err := tt.Click("Pay $12.80?"); err != nil {
 				t.Fatal(err)
 			}
@@ -393,6 +395,7 @@ func TestApprovalPanelForgetsTheFocus(t *testing.T) {
 			ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
 			w, h := ta.panelSize()
 			tt := mg.NewTester(ta.panelView, w, h)
+			tt.Advance(clickGuard)
 			if err := tt.Click("Allow"); err != nil {
 				t.Fatal(err)
 			}
@@ -431,6 +434,7 @@ func TestApprovalPanelKeysAreForOneApproval(t *testing.T) {
 		w, h := ta.panelSize()
 		tt := mg.NewTester(ta.panelView, w, h)
 		tt.Frame()
+		tt.Advance(clickGuard)
 		return ta, tt
 	}
 	for name, key := range map[string]mg.Key{"Return": mg.KeyEnter, "Space": mg.KeySpace, "Esc": mg.KeyEscape} {
@@ -450,6 +454,7 @@ func TestApprovalPanelKeysAreForOneApproval(t *testing.T) {
 			if key == mg.KeySpace {
 				return
 			}
+			tt.Advance(clickGuard)
 			if err := tt.Click("Delete a group?"); err != nil {
 				t.Fatal(err)
 			}
@@ -489,6 +494,7 @@ func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
 		w, h := ga.panelSize()
 		tt := mg.NewTester(ga.panelView, w, h)
 		tt.Frame()
+		tt.Advance(clickGuard)
 		first := ga.approvals()[0]
 		r, ok := tt.Find("Allow")
 		if !ok || first.Agent != "Codex" {
@@ -506,6 +512,7 @@ func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
 		if len(ga.answered) != 0 {
 			t.Error("a press on Codex's Allow let Stranger in")
 		}
+		tt.Advance(clickGuard)
 		if err := tt.Click("Allow"); err != nil {
 			t.Fatal(err)
 		}
@@ -519,6 +526,7 @@ func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
 		w, h := ta.panelSize()
 		tt := mg.NewTester(ta.panelView, w, h)
 		tt.Frame()
+		tt.Advance(clickGuard)
 		if err := tt.Click(locales.NeedsMoreOptions()); err != nil {
 			t.Fatal(err)
 		}
@@ -533,6 +541,148 @@ func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
 		tt.Advance(time.Second)
 		if hasText(tt, locales.NeedsAllowTask()) {
 			t.Error("the menu opened on one approval stays open for the next")
+		}
+	})
+}
+
+// An approval that just came, or moved to where another one was, takes no
+// click for a moment: the person meant it for what was there before, as
+// with the second click of a double-click.
+func TestApprovalThatJustCameTakesNoClick(t *testing.T) {
+	click := func(tt *mg.Tester, x, y float32) {
+		tt.Move(x, y)
+		tt.Press(x, y)
+		tt.Release(x, y)
+		tt.Frame()
+	}
+	allow := func(t *testing.T, tt *mg.Tester) (float32, float32) {
+		t.Helper()
+		r, ok := tt.Find("Allow")
+		if !ok {
+			t.Fatalf("no Allow: %q", tt.Texts())
+		}
+		return r.X + r.W/2, r.Y + r.H/2
+	}
+	answers := func(ta *testApp) (ids []string) {
+		for _, x := range ta.answered {
+			ids = append(ids, x.need.ID)
+		}
+		return ids
+	}
+	ask := func(id string) gateway.NeedView {
+		return gateway.NeedView{ID: id, Kind: gateway.NeedApproval, DeviceID: "pixel", DeviceName: "Pixel 9", App: "Shop",
+			Agent: "Codex", Title: "Buy " + id + "?", Created: time.Now(), Deadline: time.Now().Add(time.Minute)}
+	}
+	open := func(t *testing.T, view func(*testApp) func(*mg.Context), w, h int, ids ...string) (*testApp, *mg.Tester, func(ids ...string)) {
+		ta := newTestApp(t, fakeapi.OnePhone)
+		ta.waitFor(t, "an approval", func() bool { return len(ta.approvals()) == 1 })
+		put := func(ids ...string) {
+			ta.needs = nil
+			for _, id := range ids {
+				ta.needs = append(ta.needs, ask(id))
+			}
+		}
+		put(ids...)
+		tt := mg.NewTester(view(ta), w, h)
+		tt.Frame()
+		return ta, tt, func(ids ...string) { put(ids...); tt.Frame() }
+	}
+	panel := func(ta *testApp) func(*mg.Context) { return ta.panelView }
+	column := func(ta *testApp) func(*mg.Context) { return ta.rightPanel }
+
+	t.Run("the panel comes up", func(t *testing.T) {
+		ta, tt, _ := open(t, panel, panelW, panelH, "a")
+		x, y := allow(t, tt)
+		tt.Advance(clickGuard - 50*time.Millisecond)
+		click(tt, x, y)
+		tt.Key(0, mg.KeyEnter)
+		tt.Frame()
+		if got := answers(ta); len(got) != 0 {
+			t.Fatalf("a click as the panel came up answered %q", got)
+		}
+		tt.Advance(100 * time.Millisecond)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 {
+			t.Errorf("a click after it answered %q", got)
+		}
+	})
+	t.Run("another takes its place in the panel", func(t *testing.T) {
+		ta, tt, wait := open(t, panel, panelW, panelH, "a", "b")
+		tt.Advance(clickGuard)
+		x, y := allow(t, tt)
+		wait("b") // a ran out
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 0 {
+			t.Fatalf("a click meant for the one before answered %q", got)
+		}
+		tt.Advance(clickGuard)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 || got[0] != "b" {
+			t.Errorf("a click after it answered %q", got)
+		}
+	})
+	t.Run("the arrows", func(t *testing.T) {
+		ta, tt, _ := open(t, panel, panelW, panelH, "a", "b")
+		tt.Advance(clickGuard)
+		if err := tt.Click(locales.PanelNext()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		x, y := allow(t, tt)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 || got[0] != "b" {
+			t.Errorf("a click after Next answered %q", got)
+		}
+	})
+	t.Run("a double-click in Needs you", func(t *testing.T) {
+		ta, tt, wait := open(t, column, 320, 820, "a", "b")
+		x, y := allow(t, tt)
+		click(tt, x, y)
+		wait("b")
+		tt.Advance(200 * time.Millisecond)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 || got[0] != "a" {
+			t.Fatalf("a double-click answered %q", got)
+		}
+		tt.Advance(clickGuard)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 2 || got[1] != "b" {
+			t.Errorf("a click after it answered %q", got)
+		}
+	})
+	t.Run("the first in Needs you", func(t *testing.T) {
+		ta, tt, wait := open(t, column, 320, 820)
+		wait("a")
+		x, y := allow(t, tt)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 0 {
+			t.Fatalf("a click as it came answered %q", got)
+		}
+		tt.Advance(clickGuard)
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 {
+			t.Errorf("a click after it answered %q", got)
+		}
+	})
+	t.Run("another comes below", func(t *testing.T) {
+		ta, tt, wait := open(t, column, 320, 820, "a")
+		x, y := allow(t, tt)
+		wait("a", "b")
+		click(tt, x, y)
+		if got := answers(ta); len(got) != 1 || got[0] != "a" {
+			t.Errorf("a click on the one that stayed answered %q", got)
+		}
+	})
+	t.Run("a note keeps the keyboard", func(t *testing.T) {
+		ta, tt, wait := open(t, column, 320, 820, "a", "b")
+		ta.noting["b"] = true
+		tt.Frame()
+		tt.Type("too")
+		wait("b") // b moves up while the person types
+		tt.Type(" dear")
+		tt.Frame()
+		if got := ta.notes["b"]; got != "too dear" {
+			t.Errorf("the note says %q", got)
 		}
 	})
 }

@@ -384,6 +384,7 @@ func TestAgentWaitsForSetupStep(t *testing.T) {
 			t.Errorf("%s: the handoff card: %q", lang, tt.Texts())
 		}
 	}
+	tt.Advance(clickGuard)
 	if err := tt.Click(locales.NeedsDone()); err != nil {
 		t.Fatal(err)
 	}

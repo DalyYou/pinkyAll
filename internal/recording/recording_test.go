@@ -215,11 +215,14 @@ func TestPlayback(t *testing.T) {
 	})
 
 	t.Run("from the middle", func(t *testing.T) {
-		s, err := Open(context.Background(), path, 2500*time.Millisecond)
+		s, err := Open(context.Background(), path, 2550*time.Millisecond)
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer s.Close()
+		if at := s.(interface{ At() time.Duration }).At(); at != 2500*time.Millisecond {
+			t.Errorf("the picture at 2.55 s is at %v, want 2.5 s", at)
+		}
 		begin := time.Now()
 		got := collect(t, s, 5*time.Second)
 		took := time.Since(begin)

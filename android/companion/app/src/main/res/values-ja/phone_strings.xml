@@ -333,6 +333,7 @@
     <string name="phone_ask_share_hint">Pinky に何をしてほしいですか？空のままなら内容を説明します。</string>
     <string name="phone_ask_share_default">共有した内容について教えて。</string>
     <string name="phone_ask_task_title">新しいタスク</string>
+    <string name="phone_ask_first_characters">タスクに付くのは最初の %1$,d 文字だけです。</string>
     <string name="phone_ask_first_pictures">タスクに付くのは最初の %1$d 枚の画像だけです。</string>
     <string name="phone_ask_nothing">Pinky が使えるものは共有されませんでした（テキスト、リンク、画像のみ）。</string>
     <string name="phone_ask_picture_failed">読み込めない画像がありました。</string>

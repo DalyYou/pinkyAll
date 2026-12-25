@@ -226,7 +226,8 @@ func (idx *index) addFragment(moof *mp4.MoofBox, moofAt int64, trex *mp4.TrexBox
 // recorded, as a live stream would arrive; the frames between that key
 // frame and from are sent at once, so the picture at from shows quickly.
 // Closing the stream stops it. Packets carry their time in the recording
-// as PTS.
+// as PTS. The stream has an At() time.Duration: the PTS of the picture at
+// from, the last one sent at once.
 func Open(ctx context.Context, path string, from time.Duration) (driver.Stream, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -252,6 +253,11 @@ func Open(ctx context.Context, path string, from time.Duration) (driver.Stream, 
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	p := &player{f: f, idx: idx, cancel: cancel, packets: make(chan driver.Packet, 8), done: make(chan struct{})}
+	for i, s := range idx.samples[start:] {
+		if at := fromTicks(s.t); i == 0 || at <= from {
+			p.at = at
+		}
+	}
 	go p.run(ctx, start, from)
 	return p, nil
 }
@@ -287,6 +293,7 @@ func (idx *index) paramsBefore(r io.ReaderAt, start int) ([][]byte, error) {
 type player struct {
 	f       *os.File
 	idx     *index
+	at      time.Duration // the picture's at from
 	cancel  context.CancelFunc
 	packets chan driver.Packet
 	done    chan struct{}
@@ -297,6 +304,7 @@ type player struct {
 
 func (p *player) Codec() driver.Codec           { return p.idx.codec }
 func (p *player) Size() (int, int)              { return p.idx.w, p.idx.h }
+func (p *player) At() time.Duration             { return p.at }
 func (p *player) Packets() <-chan driver.Packet { return p.packets }
 
 func (p *player) Err() error {

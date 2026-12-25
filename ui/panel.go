@@ -34,6 +34,24 @@ const (
 	panelApps = appsListHeight + 80
 )
 
+// clickGuard is how long an approval takes no click after it came or moved:
+// as long as a double-click takes at most, and enough to see it.
+const clickGuard = 500 * time.Millisecond
+
+// guardClicks, called last in an approval, keeps the pointer off it for
+// clickGuard from since, when it came or moved, and reports whether it does:
+// such a click was meant for what was there before, as the second one of a
+// double-click. The keyboard and assistive technology reach it all along.
+func guardClicks(c *mg.Context, since time.Time) bool {
+	left := clickGuard - c.Now().Sub(since)
+	if left <= 0 {
+		return false
+	}
+	c.After(left)
+	mg.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0)
+	return true
+}
+
 // panelHeight is the floating panel's height for need n, which it asks or
 // confirms: room for words of as many lines as they may take, and the
 // screenshot, which grows into what shorter words leave.
@@ -167,6 +185,7 @@ func (a *app) syncPanel() {
 		a.placePanel()
 		a.fitPanel()
 		a.leavePanel()
+		a.panelNeed = "" // it comes up under the pointer (guardClicks)
 		a.panel.ShowInactive()
 	case !want && a.panel.IsVisible():
 		a.panel.Hide()
@@ -232,15 +251,16 @@ func (a *app) panelView(c *mg.Context) {
 		a.panelIdx = max(0, len(asks)-1)
 	}
 	a.fitPanel()
+	guarded := false
 	card := mg.Column(c).Fill().Radius(14).Background(p.amberTint).Border(1, p.amberLine).Clip().
 		TabStop(false).FocusRing(false).ObserveInput(func(ev mg.InputEvent) {
-		if ev.Kind == mg.InputPointerDown {
+		if ev.Kind == mg.InputPointerDown && !guarded {
 			a.panelKeys = true
 		}
 	})
 	n, x, _ := a.panelShows()
 	if x == nil && n.ID != a.panelNeed {
-		a.panelNeed = n.ID
+		a.panelNeed, a.panelSince = n.ID, c.Now()
 		a.leavePanel()
 	}
 	noting := a.noting[n.ID]
@@ -409,6 +429,7 @@ func (a *app) panelView(c *mg.Context) {
 				})
 			})
 		})
+		guarded = guardClicks(c, a.panelSince)
 	})
 }
 

@@ -25,6 +25,7 @@ struct ContentView: View {
     @ObservedObject private var drafts = Drafts.shared
     /// What a shortcut passed along with the task (NewTaskIntent).
     @State private var shared = ""
+    @State private var sharedCut = false
     /// The box's text when the mic started: what is heard goes after it.
     @State private var beforeVoice = ""
 
@@ -195,7 +196,12 @@ struct ContentView: View {
             if !shared.isEmpty {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "paperclip").foregroundStyle(.secondary)
-                    Text(verbatim: shared).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: shared).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+                        if sharedCut {
+                            Text("Only the first \(NewTaskIntent.maxShared) characters go with the task.").font(.footnote)
+                        }
+                    }
                     Spacer(minLength: 0)
                     Button { shared = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }
                         .buttonStyle(.borderless)
@@ -238,10 +244,10 @@ struct ContentView: View {
                 Button {
                     dictation.stop()
                     let t = text
-                    let with = shared
+                    let (with, cut) = (shared, sharedCut)
                     typing = false
                     Task {
-                        await m.startTask(t, shared: with)
+                        await m.startTask(t, shared: with, cut: cut)
                         if m.problem == nil {
                             text = ""
                             shared = ""
@@ -266,7 +272,7 @@ struct ContentView: View {
         guard let d = drafts.pending else { return }
         drafts.pending = nil
         if !d.task.isEmpty { text = d.task }
-        shared = d.shared
+        (shared, sharedCut) = (d.shared, d.cut)
         if !d.task.isEmpty || !d.shared.isEmpty { typing = d.task.isEmpty }
     }
 

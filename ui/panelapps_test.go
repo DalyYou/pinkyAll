@@ -62,6 +62,7 @@ func TestPanelAppsPickerKeepsButtons(t *testing.T) {
 			t.Errorf("%q at %+v, outside the %dx%d panel", b, r, w, h)
 		}
 	}
+	panel.Advance(clickGuard)
 	if err := panel.Click("Deny"); err != nil {
 		t.Fatal(err)
 	}
@@ -83,6 +84,7 @@ func TestPanelAppsPickerKeys(t *testing.T) {
 		panel.Frame()
 		return hasText(panel, "Weather")
 	})
+	panel.Advance(clickGuard)
 	if err := panel.Click(locales.SettingsAgentsAppsSearch()); err != nil {
 		t.Fatal(err)
 	}

@@ -450,6 +450,11 @@ type app struct {
 	panelKeys bool   // Return and Esc answer in the floating panel (leavePanel)
 	panelLeft bool   // its next frame takes the focus off its buttons
 	panelNeed string // the approval it showed last, which panelKeys is for
+	// When that approval came into the panel, and when each card of Needs
+	// you came or moved, for guardClicks. cards is their order.
+	panelSince time.Time
+	cards      []string
+	cardSince  map[string]time.Time
 
 	noting   map[string]bool   // needs whose Deny with a note is open
 	notes    map[string]string // the notes

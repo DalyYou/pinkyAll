@@ -14,6 +14,7 @@ import (
 // rightPanel is the column of Needs you and Tasks.
 func (a *app) rightPanel(c *mg.Context) {
 	p := pal(c)
+	a.placeCards(c.Now())
 	mg.Scroll(c).Width(rightPanelWidth).Shrink(0).BorderWidth(0, 0, 0, 1).BorderColor(p.line).Background(p.wing).
 		Padding(sp5, sp4).Gap(sp6).Label(locales.NeedsAndTasksLabel()).Children(func() {
 		if len(a.needs) > 0 {
@@ -48,6 +49,24 @@ func (a *app) rightPanel(c *mg.Context) {
 		})
 		a.scheduledSection(c)
 	})
+}
+
+// placeCards notes which cards of Needs you came or moved since the last
+// frame: those from the first one that is not where it was. The cards of the
+// first frame were there when the person opened the window.
+func (a *app) placeCards(now time.Time) {
+	since, moved := make(map[string]time.Time, len(a.needs)), false
+	for i, n := range a.needs {
+		moved = moved || i >= len(a.cards) || a.cards[i] != n.ID
+		since[n.ID] = a.cardSince[n.ID]
+		if moved && a.cardSince != nil {
+			since[n.ID] = now
+		}
+	}
+	a.cards, a.cardSince = a.cards[:0], since
+	for _, n := range a.needs {
+		a.cards = append(a.cards, n.ID)
+	}
 }
 
 func (a *app) taskList(c *mg.Context) {
@@ -151,6 +170,7 @@ func (a *app) needCard(c *mg.Context, n gateway.NeedView, floating bool) {
 			}
 			a.approvalControls(c, n)
 		}
+		guardClicks(c, a.cardSince[n.ID])
 	})
 }
 

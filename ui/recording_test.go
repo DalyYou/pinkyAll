@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -403,6 +404,70 @@ func TestRecordingPausedSeekPicture(t *testing.T) {
 	}
 	if pl.pic != 2900*time.Millisecond {
 		t.Errorf("picture at %v after a paused seek to the end, want 2.9 s", pl.pic)
+	}
+}
+
+// stallAPI plays recordings from their files, and has each stream stop for
+// stall before its picture at the time at, as a busy computer does.
+type stallAPI struct {
+	gateway.API
+	at, stall time.Duration
+}
+
+type stallStream struct {
+	driver.Stream
+	packets chan driver.Packet
+}
+
+func (s stallStream) Packets() <-chan driver.Packet { return s.packets }
+func (s stallStream) At() time.Duration             { return s.Stream.(interface{ At() time.Duration }).At() }
+
+func (a stallAPI) OpenRecording(ctx context.Context, rec gateway.RecordingView, from time.Duration) (driver.Stream, error) {
+	in, err := recording.Open(ctx, rec.Path, from)
+	if err != nil {
+		return nil, err
+	}
+	s := stallStream{in, make(chan driver.Packet, 100)}
+	go func() {
+		defer close(s.packets)
+		for p := range in.Packets() {
+			if p.PTS == a.at {
+				time.Sleep(a.stall)
+			}
+			s.packets <- p
+		}
+	}()
+	return s, nil
+}
+
+// TestRecordingSeekWaitsForPicture has the pictures up to where a paused
+// seek goes stop halfway for longer than leadSettle: the player waits for
+// the picture at the time asked for, and does not stay on one before it.
+func TestRecordingSeekWaitsForPicture(t *testing.T) {
+	if err := video.Load(); err != nil {
+		t.Skip(err)
+	}
+	ta := newTestApp(t, fakeapi.OnePhone)
+	ta.app.api = stallAPI{ta.api, 7400 * time.Millisecond, 3 * leadSettle}
+	ta.openRecording("t", gateway.RecordingView{Path: writeStillRecording(t), Length: 8 * time.Second})
+	pl := ta.rec.pl
+	t.Cleanup(ta.closeRecording)
+	tt := mg.NewTester(func(c *mg.Context) {
+		ta.sync()
+		ta.recordingView(c, gateway.TaskView{ID: "t"}, pl)
+	}, 1280, 820)
+	ta.waitFor(t, "the first pictures", func() bool {
+		tt.Frame()
+		return pl.state == "playing" && pl.pic >= 300*time.Millisecond
+	})
+	pl.pause()
+	pl.seek(7950 * time.Millisecond)
+	ta.waitFor(t, "the last picture", func() bool {
+		tt.Frame()
+		return pl.settled && pl.player == nil
+	})
+	if pl.pic != 7900*time.Millisecond || pl.pos != 7950*time.Millisecond {
+		t.Errorf("picture at %v, the clock at %v after a paused seek to 7.95 s, want 7.9 s", pl.pic, pl.pos)
 	}
 }
 

@@ -46,6 +46,7 @@ func TestGatewayAgentQuestionMenu(t *testing.T) {
 			tt.SetSize(ga.panelSize()) // as fitPanel sizes the window
 		}
 		tt.Frame()
+		tt.Advance(clickGuard)
 		if err := tt.Click("More options"); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

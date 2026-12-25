@@ -332,6 +332,7 @@
     <string name="phone_ask_share_hint">要 Pinky 用它做什么？留空则让 Pinky 解释它。</string>
     <string name="phone_ask_share_default">说说我分享的内容。</string>
     <string name="phone_ask_task_title">新任务</string>
+    <string name="phone_ask_first_characters">只有前 %1$,d 个字会随任务发送。</string>
     <string name="phone_ask_first_pictures">只有前 %1$d 张图片会随任务发送。</string>
     <string name="phone_ask_nothing">分享的内容 Pinky 用不了：只支持文字、链接和图片。</string>
     <string name="phone_ask_picture_failed">有一张图片读取失败。</string>

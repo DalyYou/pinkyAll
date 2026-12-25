@@ -294,9 +294,10 @@ type StartRequest struct {
 	// What the person gave with the task besides its words (pilot.Extra):
 	// a question about the screen the phone shows as it starts (Pinky's
 	// floating entry), and what they shared into Pinky from another app.
-	Screen bool         `json:"screen,omitempty"`
-	Shared string       `json:"shared,omitempty"`
-	Images []StartImage `json:"images,omitempty"`
+	Screen    bool         `json:"screen,omitempty"`
+	Shared    string       `json:"shared,omitempty"`
+	SharedCut bool         `json:"shared_cut,omitempty"` // shared is only the beginning of it
+	Images    []StartImage `json:"images,omitempty"`
 	// NoMemory leaves the person's notes out of the task (pilot.Config).
 	NoMemory bool `json:"no_memory"`
 }
@@ -310,7 +311,7 @@ type StartImage struct {
 }
 
 func (r StartRequest) extra() pilot.Extra {
-	x := pilot.Extra{Screen: r.Screen, Shared: r.Shared}
+	x := pilot.Extra{Screen: r.Screen, Shared: r.Shared, SharedCut: r.SharedCut}
 	for _, im := range r.Images {
 		x.Images = append(x.Images, pilot.Image{Data: im.Data, MIME: im.MIME})
 	}

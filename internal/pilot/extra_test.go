@@ -24,6 +24,12 @@ func TestExtraPrompt(t *testing.T) {
 		!strings.Contains(p, "shared a picture") || !strings.Contains(p, "question about what they shared") {
 		t.Fatalf("shared: %q", p)
 	}
+	if strings.Contains(p, "left out") {
+		t.Fatalf("a whole text said to be cut: %q", p)
+	}
+	if p := (Extra{Shared: "Chapter 1", SharedCut: true}).prompt(); !strings.Contains(p, "\n</shared>\nThat is only its beginning, the first 20000 characters") {
+		t.Fatalf("a text cut short: %q", p)
+	}
 	if p := (Extra{Images: make([]Image, 2)}).prompt(); !strings.Contains(p, "shared 2 pictures") {
 		t.Fatalf("two pictures: %q", p)
 	}

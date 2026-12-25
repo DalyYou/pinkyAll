@@ -1782,6 +1782,23 @@
         }
       }
     },
+    "Only the first %lld characters go with the task." : {
+      "comment" : "The task box: a shortcut passed along a longer text",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タスクに付くのは最初の %lld 文字だけです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有前 %lld 个字会随任务发送。"
+          }
+        }
+      }
+    },
     "Open Pinky to answer." : {
       "comment" : "Notification body, after the approval's title",
       "localizations" : {

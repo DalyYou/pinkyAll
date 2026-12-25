@@ -27,13 +27,13 @@ func TestStartWithExtra(t *testing.T) {
 		t.Fatalf("an SVG: %+v", r)
 	}
 	if r := ctl.do(map[string]any{"cmd": "start", "task": "What's in it?", "key": "sk-test", "base_url": h.url, "model": "fake",
-		"screen": true, "shared": "https://example.com/menu",
+		"screen": true, "shared": "https://example.com/menu", "shared_cut": true,
 		"images": []map[string]any{{"mime": "image/jpeg", "data": big}}}); !r.OK {
 		t.Fatalf("start: %+v", r)
 	}
 	msg := <-first
 	for _, want := range []string{"<task>\nWhat's in it?\n</task>", "Place order", "what their phone shows right now",
-		"<shared>\nhttps://example.com/menu\n</shared>", "shared a picture"} {
+		"<shared>\nhttps://example.com/menu\n</shared>\nThat is only its beginning", "shared a picture"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("first message lacks %q:\n%s", want, msg)
 		}
