@@ -269,3 +269,43 @@ func TestStatusLines(t *testing.T) {
 		t.Errorf("logged %q, want %q", got, want)
 	}
 }
+
+func TestStatusLinesMarkCachedItems(t *testing.T) {
+	d := &Device{}
+	d.noteFront(&axpObject{PID: 37, ID: 1, IsApp: true}, true)
+	crumb := sbEl(801, -1, 0, traitStatusBar|traitButton, "Back to Safari", axpRect{16, 36, 80, 16})
+	reads := 0
+	s := idleRAX()
+	s.answer = func(r axpRequest) (*axpResponse, error) {
+		resp := &axpResponse{RequestType: r.Type}
+		switch {
+		case r.Type == axpReqFrontmostApp:
+			resp.Result = &axpObject{PID: 42, ID: 1, IsApp: true}
+		case r.Type == axpReqAttributes && r.Object.IsApp:
+			resp.Result = axpDict{axpAttrChildren: []any{crumb.Object}}
+		case r.Type == axpReqAttributes && r.Object.ID == 801:
+			reads++
+			resp.Result = axpDict{axpAttrFrame: crumb.Frame, axpAttrLabel: crumb.Label, axpAttrTraits: crumb.Traits}
+		default:
+			t.Fatalf("unexpected request: %+v", r)
+		}
+		return resp, nil
+	}
+	check := func(want string, wantReads int) {
+		t.Helper()
+		p, err := d.probeSpringBoard(t.Context(), s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := strings.Join(statusLines(p, 3, 0, 1125, 2436), "|")
+		if got != want || reads != wantReads || len(p.overlays) != 0 {
+			t.Errorf("logged %q, reads %d, overlays %d; want %q, %d reads and no overlays", got, reads, len(p.overlays), want, wantReads)
+		}
+	}
+	const first = `801 48,108 240x48 traits=0x800001 button "Back to Safari"`
+	check(first, 1)
+	crumb.Label, crumb.Frame = "Back to Mail", axpRect{20, 36, 60, 16}
+	check(first+" (cached)", 1)
+	d.noteFront(&axpObject{PID: 37, ID: 2, IsApp: true}, true)
+	check(`801 60,108 180x48 traits=0x800001 button "Back to Mail"`, 2)
+}

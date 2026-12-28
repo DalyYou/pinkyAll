@@ -3,6 +3,7 @@ package schedule
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"sync"
 	"time"
 )
@@ -52,6 +53,7 @@ type Scheduler struct {
 	Grace   time.Duration
 	Wait    time.Duration
 	Connect time.Duration
+	Log     *slog.Logger // nil: none
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -146,7 +148,12 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 		}
 		switch {
 		case why == "":
-			_ = sc.start(h, s, Run{Due: d.at, Missed: d.missed}, now)
+			if err := sc.start(h, s, Run{Due: d.at, Missed: d.missed}, now); err != nil {
+				// Still due when the start could not be saved: the next
+				// tick tries again, and knows how long this one waited.
+				waits[s.ID] = w
+				sc.unsaved(s, err)
+			}
 		case (why == SkipBusy || why == SkipInUse || why == SkipOffline && now.Sub(w.away) < sc.Connect) && now.Sub(w.since) < sc.Wait:
 			waits[s.ID] = w
 		default:
@@ -204,7 +211,13 @@ func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) error {
 	sc.wg.Add(1)
 	sc.mu.Unlock()
 	r.Started, r.End = now, Running
-	_ = sc.Store.begin(s.ID, r)
+	if err := sc.Store.begin(s.ID, r); err != nil {
+		sc.mu.Lock()
+		sc.running = ""
+		sc.mu.Unlock()
+		sc.wg.Done()
+		return err
+	}
 	go func() {
 		defer sc.wg.Done()
 		out := h.Run(sc.ctx, s, r)
@@ -221,8 +234,10 @@ func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) error {
 		sc.mu.Lock()
 		sc.running = ""
 		sc.mu.Unlock()
-		if got, rec, err := sc.Store.finish(s.ID, out); err == nil {
+		if got, rec, err := sc.Store.finish(s, out); err == nil {
 			h.Report(got, rec)
+		} else {
+			sc.unsaved(s, err)
 		}
 		sc.mu.Lock()
 		fs := sc.ended
@@ -237,9 +252,21 @@ func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) error {
 // skip records a time that did not run, and why.
 func (sc *Scheduler) skip(h Host, s Schedule, r Run, why string, now time.Time) {
 	r.End, r.Reason, r.Ended = Skipped, why, now
-	if got, rec, err := sc.Store.finish(s.ID, r); err == nil {
+	if got, rec, err := sc.Store.finish(s, r); err == nil {
 		h.Report(got, rec)
+	} else {
+		sc.unsaved(s, err)
 	}
+}
+
+// unsaved logs a start or an end that could not be saved, which the person
+// hears nothing of. A schedule deleted, changed or started meanwhile is no
+// failure.
+func (sc *Scheduler) unsaved(s Schedule, err error) {
+	if sc.Log == nil || errors.Is(err, ErrNotFound) || errors.Is(err, errNotDue) || errors.Is(err, ErrClosed) || errors.Is(err, ErrRunning) {
+		return
+	}
+	sc.Log.Warn("schedules: could not save a run", "schedule", s.ID, "err", err)
 }
 
 // Close stops the running task and waits for it to end.

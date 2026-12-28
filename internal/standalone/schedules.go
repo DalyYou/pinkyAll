@@ -117,6 +117,7 @@ func (c *Core) openSchedules() error {
 	}
 	c.sched = st
 	c.sc = schedule.New(st)
+	c.sc.Log = c.log
 	st.OnChange(c.changed)
 	return nil
 }

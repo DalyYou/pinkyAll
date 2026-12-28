@@ -204,6 +204,27 @@ func TestFinishTypeFallbackFails(t *testing.T) {
 	}
 }
 
+func TestFinishTypeOtherAppAfterKeys(t *testing.T) {
+	f := &fakeTypeSteps{checks: []fakeCheck{notTaken, {checked: "unreadable", err: errOtherApp}}}
+	st := pasted()
+	_, err := finishType(context.Background(), "doctor", driver.TypeOptions{Submit: true}, nil, &st, f.steps(&st))
+	if !errors.Is(err, errOtherApp) || typeErrKind(err) != "another app in front" {
+		t.Fatalf("wrong error after keys: %v", err)
+	}
+	if len(f.did) != 4 || f.did[2] != "keys" || !strings.HasPrefix(f.did[3], "check keys") {
+		t.Fatalf("expected one keys attempt and no Return, got %q", f.did)
+	}
+	msg := err.Error()
+	for _, want := range []string{"check the field", "Don't Allow", "clipboard", "Return was not pressed"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("error %q lacks %q", msg, want)
+		}
+	}
+	if strings.Contains(msg, "then type again") {
+		t.Errorf("paste advice still tells the caller to retry after keys: %s", msg)
+	}
+}
+
 // Return goes only after a check that passed, and the first check's pbErr
 // is the caller's.
 func TestFinishTypeSubmit(t *testing.T) {

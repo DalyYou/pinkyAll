@@ -126,6 +126,9 @@ func (d *WDADevice) Touch(ctx context.Context, a driver.TouchAction, p screen.Po
 	}
 	d.inputMu.Lock()
 	defer d.inputMu.Unlock()
+	if err := d.unpin(ctx); err != nil {
+		return err
+	}
 	return d.c.gesturePath(ctx, path, g.steps, 0)
 }
 

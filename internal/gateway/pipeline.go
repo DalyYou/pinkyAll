@@ -2813,6 +2813,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 		key := hubKey(d.id, onBG)
 		opt.Frame = func(ctx context.Context) (image.Image, error) { return g.frameShot(ctx, key, dev) }
 	}
+	ask := g.askLock(d)
 	s, err := dev.Observe(ctx, opt)
 	if err != nil && video != nil {
 		video.readFailed(readTok)
@@ -2896,7 +2897,21 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	// A background display is always unlocked; the phone's lock shows only
 	// on its own screen.
 	if !onBG && (s.Locked || !reporter) {
-		g.setLocked(d, s.Locked)
+		if !g.recordLock(d, s.Locked, ask) && s.Locked {
+			// A read takes a while: the phone may have been unlocked since
+			// it began, or locked during it. Only the phone can tell, and
+			// soon: the screen is read already.
+			g.mu.Lock()
+			if d.video != video && (d.lease == nil || d.lease.bg == nil) {
+				// A recording that started during the read did not hear of
+				// it, and may hold the lock screen.
+				g.pauseVideoLocked(d)
+			}
+			g.mu.Unlock()
+			lctx, lcancel := context.WithTimeout(ctx, freshLockTimeout)
+			g.checkLock(lctx, d)
+			lcancel()
+		}
 	}
 	return s, nil
 }
@@ -3152,8 +3167,8 @@ const unsettledMessage = "The screen kept changing (an animation or a live page)
 // of view, have none (GitHub issue #291). unplacedNote is the same for
 // other phones.
 const (
-	unplacedAppleNote = "Elements without @x,y have no position in this read: the %s's accessibility service did not answer, " +
-		"so Pinky read the screen another way, which places an element only by its text on the screen (one scrolled out of view has none). " +
+	unplacedAppleNote = "Elements without @x,y have no position in this read: the %s's accessibility service did not answer or, on an iPad, did not say where the app's window is, " +
+		"so Pinky placed elements only by their text on the screen (one scrolled out of view has none). " +
 		"To act on one, observe again, or tap by x and y from a screenshot (phone_observe screenshot: true)."
 	unplacedNote = "Elements without @x,y have no position in this read: the phone did not say where they are. " +
 		"To act on one, observe again, or tap by x and y from a screenshot (phone_observe screenshot: true)."

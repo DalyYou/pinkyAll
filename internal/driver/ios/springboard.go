@@ -56,8 +56,9 @@ const sbRecheck = 30 * time.Second
 // sbOverlay is one thing SpringBoard shows over the app: the subtree of one
 // of its application element's children.
 type sbOverlay struct {
-	key [2]uint64 // the child's process and ID
-	els []raxElement
+	key    [2]uint64 // the child's process and ID
+	els    []raxElement
+	cached bool // status bar details reused from an earlier look
 }
 
 // sbProbe is what one look at SpringBoard found.
@@ -282,8 +283,8 @@ func newOverlayRects(p *sbProbe, read map[[2]uint64]readOverlay, scale float64, 
 // statusLines describes the status bar's items p found, each as
 // "<id> x,y wxh traits=<hex>", with " button" when it or an element in it
 // is a button and then its label (a breadcrumb names the app it goes back
-// to), as the look that first found it read them. Their frames are turned
-// q as turnOverlay says.
+// to). A cached item was present by ID, but its frame, traits and label
+// are from the first look that found it. Frames are turned q as turnOverlay says.
 func statusLines(p *sbProbe, scale float64, q quarter, w, h int) []string {
 	var out []string
 	for _, o := range p.status {
@@ -297,6 +298,9 @@ func statusLines(p *sbProbe, scale float64, q quarter, w, h int) []string {
 				line += " button " + strconv.Quote(shortLabel(e.Label))
 				break
 			}
+		}
+		if o.cached {
+			line += " (cached)"
 		}
 		out = append(out, line)
 	}
@@ -345,6 +349,7 @@ func (d *Device) probeSpringBoard(ctx context.Context, rax *raxSession) (*sbProb
 		st, status := w.status[k.ID]
 		w.mu.Unlock()
 		if status {
+			st.cached = true
 			p.status = append(p.status, st)
 			continue
 		}

@@ -54,6 +54,27 @@ var (
 	wdaStartPoll = 250 * time.Millisecond
 )
 
+// wdaSettleWait is the pause before a read that could not tell which app is
+// on top of an iPad is made once more. For a moment after an app was opened,
+// SpringBoard's cards do not tell yet (wda_front.go).
+var wdaSettleWait = 300 * time.Millisecond
+
+// unsettled reports whether a read names no app though WebDriverAgent named
+// one: the app may still be coming up. In the app switcher it names
+// SpringBoard.
+func (d *WDADevice) unsettled(s *screen.Screen, named wdaApp) bool {
+	return d.iPad() && s.App.ID == "" && !s.Locked && namesApp(named)
+}
+
+// awaitSettled waits wdaSettleWait, when ctx leaves the time for that and
+// for another read twice as long as the last, which took took.
+func awaitSettled(ctx context.Context, took time.Duration) bool {
+	if dl, ok := ctx.Deadline(); ok && time.Until(dl) < wdaSettleWait+2*took {
+		return false
+	}
+	return sleepCtx(ctx, wdaSettleWait) == nil
+}
+
 // startingUp reports whether a read shows an app that may still be coming
 // up: a whole tree that lists no element or holds a page still to come
 // (root, the tree the read listed), the screen unlocked, and an app other

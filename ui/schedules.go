@@ -70,6 +70,7 @@ func (a *app) startSchedules() {
 		return
 	}
 	a.sched.sc = schedule.New(st)
+	a.sched.sc.Log = a.opt.Log
 	st.OnChange(func() { a.post(a.readSchedules) })
 	a.readSchedules()
 	a.sched.sc.Loop(schedHost{a})

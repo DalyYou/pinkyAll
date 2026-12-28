@@ -400,13 +400,21 @@ func screenHasCurrency(s *screen.Screen) bool {
 // one of these words, or a CJK label of one of cjkSendLabels.
 var sendWords = words("send", "enviar", "envoyer", "senden", "absenden", "invia", "inviare", "отправить")
 
-var cjkSendLabels = []string{"发送", "傳送", "發送", "送信", "보내기", "전송"}
+// sendPhrases are such labels that name the message too (GitHub issue #450).
+var sendPhrases = phrases("send message", "send a message", "send reply", "enviar mensaje", "enviar mensagem",
+	"envoyer le message", "envoyer un message", "nachricht senden", "invia messaggio", "отправить сообщение")
 
-// isSendLabel reports whether a label says only "send", in any supported
-// language: "Send", "发送", "送信". "Send money", "发送红包" or "Send
-// $20" say more, and are not.
+var cjkSendLabels = []string{"发送", "傳送", "發送", "送信", "보내기", "전송",
+	"发送消息", "发送信息", "傳送訊息", "發送訊息", "メッセージを送信", "메시지 보내기", "메시지보내기", "메시지 전송", "메시지전송"}
+
+// isSendLabel reports whether a label says only to send, or to send a
+// message, in any supported language: "Send", "Send message", "发送",
+// "送信". "Send money", "发送红包", "Send message $20" say more, and are not.
 func isSendLabel(label string) bool {
 	if hasCJK(label) {
+		if strings.ContainsFunc(label, unicode.IsDigit) {
+			return false // an amount, perhaps, which cjkCore drops
+		}
 		core := cjkCore(label)
 		for _, l := range cjkSendLabels {
 			if core == l {
@@ -416,7 +424,15 @@ func isSendLabel(label string) bool {
 		return false
 	}
 	ws := tokenize(label)
-	return len(ws) == 1 && sendWords[ws[0]]
+	if len(ws) == 1 {
+		return sendWords[ws[0]]
+	}
+	for _, p := range sendPhrases {
+		if len(ws) == len(p) && equalWords(ws, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // signOutPhrases and cjkSignOutLabels are labels that only sign out.
@@ -452,14 +468,15 @@ var bareNumberRe = regexp.MustCompile(`^[\s+\-]*\d[\d.,\s]*$`)
 // the chat's history, does not make the tap a payment (GitHub issue #132).
 // It stays a commit, which the person's rules for sending messages judge.
 //
-// It takes all of: a label that says only "send" (isSendLabel); an app
+// It takes all of: a label that says only to send (isSendLabel); an app
 // outside the finance and store categories; exactly one text field on the
 // screen that is not a search box, the composer, which is no password or
-// code field and sits on the button's row (sameRow); and no text field,
-// search boxes included, that holds or is named by an amount or holds a
-// number alone. It does not hold without bounds for the button and the
-// field. A wallet's "Send" below its amount field, or on a confirmation
-// page without a field, stays a payment. When unsure, the tap is a payment.
+// code field and sits on the button's row (sameRow); no text field, search
+// boxes included, that holds or is named by an amount or holds a number
+// alone; and no amount beside the button, on its row. It does not hold
+// without bounds for the button and the field. A wallet's "Send" below its
+// amount field, or on a confirmation page without a field, stays a payment.
+// When unsure, the tap is a payment.
 func sendsChatMessage(t *screen.Element, s *screen.Screen, cats []string) bool {
 	if t == nil || s == nil || t.Bounds.Empty() || !isSendLabel(t.Label) ||
 		contains(cats, CatFinance) || contains(cats, CatStores) {
@@ -469,6 +486,9 @@ func sendsChatMessage(t *screen.Element, s *screen.Screen, cats []string) bool {
 	for i := range s.Elements {
 		e := &s.Elements[i]
 		if !isInput(e) {
+			if y := e.Bounds.Center().Y; hasCurrency(e.Label) && !e.Bounds.Empty() && y >= t.Bounds.Y && y < t.Bounds.Y+t.Bounds.H {
+				return false // a price beside the button: what sending costs
+			}
 			continue
 		}
 		if hasCurrency(e.Label) || hasCurrency(e.Content) || bareNumberRe.MatchString(e.Content) {

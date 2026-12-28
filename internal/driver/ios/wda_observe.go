@@ -195,6 +195,22 @@ const xcWebView = 58
 //
 // app begins every element's path (wdaTreeApp).
 func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]screen.Element, bool, screen.Rect) {
+	return wdaElementsIn(root, scale, w, h, screen.Rect{W: w, H: h}, app)
+}
+
+// wdaElementsIn is wdaScreenElements for an app that shows in win, its part
+// of the screen: its bars are along the edges of win, and nothing of it
+// shows outside, but for the windows that are the screen's (wda_window.go).
+func wdaElementsIn(root *wdaNode, scale float64, w, h int, win screen.Rect, app string) ([]screen.Element, bool, screen.Rect) {
+	clip := win // what the walk's node may show in
+	rect := func(f axpRect) screen.Rect { return intersect(pixelRect(f, scale, w, h), clip) }
+	// inWin is r from the corner of win, for the bars.
+	inWin := func(r screen.Rect) screen.Rect {
+		if !r.Empty() {
+			r.X, r.Y = r.X-win.X, r.Y-win.Y
+		}
+		return r
+	}
 	var out []screen.Element
 	var at []walkedEl // where each of out came from
 	var areas []scrollArea
@@ -212,6 +228,12 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		if depth > 80 {
 			return
 		}
+		if depth == 1 {
+			clip = win
+			if n.onScreen {
+				clip = screen.Rect{W: w, H: h}
+			}
+		}
 		me := pos
 		pos++
 		e := raxFromWDA(n)
@@ -221,11 +243,11 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		}
 		bar := screen.Rect{}
 		if e.Visible && e.HasFrame && depth > 0 {
-			bar = pixelRect(e.Frame, scale, w, h)
+			bar = rect(e.Frame)
 		}
 		switch e.Type {
 		case xcStatusBar:
-			if !bar.Empty() && bar.H <= h/8 {
+			if !bar.Empty() && bar.H <= win.H/8 {
 				over = append(over, occluder{r: bar})
 			}
 			return
@@ -253,17 +275,17 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 				keys = union(keys, bar)
 			}
 		}
-		if isBar(e.Type, bar, h) {
+		if isBar(e.Type, inWin(bar), win.H) {
 			barPath, r := child, bar
 			over = append(over, occluder{r: bar, member: func(el screen.Element) bool {
 				return strings.HasPrefix(el.Path, barPath) || (el.Path == path && el.Bounds == r)
 			}})
 		}
-		if isTopBar(e.Type, bar, h) {
+		if isTopBar(e.Type, inWin(bar), win.H) {
 			tops = append(tops, topBar{r: bar, area: area})
 		}
 		if depth > 0 && !inKeyboard && wdaIsElement(wdaAccessible(n, e.Type), e) {
-			if r := pixelRect(e.Frame, scale, w, h); !r.Empty() {
+			if r := rect(e.Frame); !r.Empty() {
 				role, states := raxRole(e, inTabBar)
 				label := raxLabel(e, role)
 				switch {
@@ -290,7 +312,7 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		}
 		switch {
 		case bar.Empty():
-		case bar.H <= h/4:
+		case bar.H <= win.H/4:
 			kidBars = append(bars[:len(bars):len(bars)], walkedBar{pos: me, area: area, r: bar})
 		default:
 			kidBars = nil
@@ -308,7 +330,7 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		over = append(over, occluder{r: keys})
 	}
 	least := int(math.Round(minVisiblePoints * scale))
-	out = inScrollAreas(out, at, areas, tops, h/4, least)
+	out = inScrollAreas(out, at, areas, tops, win.H/4, least)
 	return unoccluded(out, over, least), keyboard, kb
 }
 

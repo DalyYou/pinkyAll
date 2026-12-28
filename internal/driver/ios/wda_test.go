@@ -468,6 +468,24 @@ type fakeWDA struct {
 	shotAt     time.Time // the last one
 	sourceAt   time.Time // when /source last answered
 	version    string    // /status's build version: "" is 16.17.6, "none" none
+
+	// An iPad with windows (wda_window_test.go).
+	turn                  string            // /rotation's z; "" does not know the request
+	windowSize            string            // /window/size's value; "" does not know the request
+	cards                 string            // SpringBoard's tree, /source's while the session takes it for the active app
+	autoDelay             time.Duration     // before that setting is back
+	appAnswers            int               // how many times /wda/activeAppInfo answers before it fails; 0: always
+	appThen               string            // its answers after the first, when set
+	notInFront            bool              // the session answers for the app in front, whatever app it has for the active one
+	depth                 int               // the session's snapshotMaxDepth
+	cardDepths            []int             // it, at each tree of SpringBoard
+	cardDelay, wholeDelay time.Duration     // before SpringBoard's short tree, and before a whole one of an app the session has for the active one
+	trees                 map[string]string // other apps' trees, by bundle id, as cards
+	focusIn               []string          // the active app of each search for the focused field
+	activeApp             string            // the session's defaultActiveApplication
+	autoFails             int               // how many requests to set that back to "auto" fail
+	onCards               func()            // called while SpringBoard's tree is read
+	keptOnBoard           int               // trees asked for with SpringBoard still the active app, but for the cards
 }
 
 func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -485,6 +503,16 @@ func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if f.sourceDelay > 0 {
 			time.Sleep(f.sourceDelay) // a phone's tree takes long; other requests go on
 		}
+		f.mu.Lock()
+		short, pinned := strings.Contains(r.URL.RawQuery, "excluded_attributes"), f.activeApp != "" && f.activeApp != "auto"
+		wait := time.Duration(0)
+		if short {
+			wait = f.cardDelay
+		} else if pinned {
+			wait = f.wholeDelay
+		}
+		f.mu.Unlock()
+		time.Sleep(wait)
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -493,6 +521,7 @@ func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.bodies = map[string][]string{}
 	}
 	path := r.URL.Path
+	inSession := strings.HasPrefix(path, "/session/")
 	if i := strings.Index(path, "/session/"); i == 0 {
 		rest := strings.TrimPrefix(path, "/session/")
 		if j := strings.IndexByte(rest, '/'); j > 0 {
@@ -520,10 +549,61 @@ func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "POST /session":
 		f.sessions++
 		fmt.Fprintf(w, `{"value":{"sessionId":"s%d","capabilities":{}},"sessionId":"s%d"}`, f.sessions, f.sessions)
-	case "POST /appium/settings", "POST /actions", "POST /wda/keys", "POST /wda/performIoHidEvent", "POST /element/E1/clear", "POST /url":
+	case "POST /appium/settings":
+		var set struct {
+			Settings struct {
+				App   string `json:"defaultActiveApplication"`
+				Depth int    `json:"snapshotMaxDepth"`
+			} `json:"settings"`
+		}
+		json.Unmarshal(b, &set)
+		if n := set.Settings.Depth; n > 0 {
+			f.depth = n
+		}
+		if app := set.Settings.App; app != "" {
+			if app == "auto" {
+				time.Sleep(f.autoDelay)
+			}
+			if app == "auto" && f.autoFails > 0 {
+				f.autoFails--
+				w.WriteHeader(500)
+				fmt.Fprint(w, `{"value":{"error":"unknown error","message":"no settings now"}}`)
+				return
+			}
+			f.activeApp = app
+		}
+		fmt.Fprint(w, `{"value":null}`)
+	case "GET /rotation":
+		if f.turn == "" {
+			w.WriteHeader(404)
+			fmt.Fprint(w, `{"value":{"error":"unknown command","message":"/rotation"}}`)
+			return
+		}
+		fmt.Fprintf(w, `{"value":{"x":0,"y":0,"z":%s}}`, f.turn)
+	case "GET /window/size":
+		if f.windowSize == "" {
+			w.WriteHeader(404)
+			fmt.Fprint(w, `{"value":{"error":"unknown command","message":"/window/size"}}`)
+			return
+		}
+		fmt.Fprintf(w, `{"value":%s}`, f.windowSize)
+	case "POST /actions", "POST /wda/keys", "POST /wda/performIoHidEvent", "POST /element/E1/clear", "POST /url":
 		fmt.Fprint(w, `{"value":null}`)
 	case "GET /wda/activeAppInfo":
-		fmt.Fprintf(w, `{"value":%s}`, f.app)
+		if f.appAnswers > 0 && len(f.bodies["GET /wda/activeAppInfo"]) > f.appAnswers {
+			w.WriteHeader(500)
+			fmt.Fprint(w, `{"value":{"error":"unknown error","message":"no app now"}}`)
+			return
+		}
+		if inSession && f.activeApp != "" && f.activeApp != "auto" && !f.notInFront {
+			fmt.Fprintf(w, `{"value":{"bundleId":%q,"name":"","pid":7}}`, f.activeApp)
+			return
+		}
+		app := f.app
+		if f.appThen != "" && len(f.bodies["GET /wda/activeAppInfo"]) > 1 {
+			app = f.appThen
+		}
+		fmt.Fprintf(w, `{"value":%s}`, app)
 	case "GET /wda/locked":
 		fmt.Fprintf(w, `{"value":%v}`, f.locked)
 	case "POST /wda/homescreen":
@@ -535,6 +615,21 @@ func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"value":null}`)
 	case "GET /source":
 		f.sourceAt = time.Now()
+		if f.activeApp == springBoard {
+			f.cardDepths = append(f.cardDepths, f.depth)
+			if !strings.Contains(r.URL.RawQuery, "excluded_attributes") {
+				f.keptOnBoard++
+			}
+			if f.onCards != nil {
+				f.onCards()
+			}
+			fmt.Fprintf(w, `{"value":%s}`, f.cards)
+			return
+		}
+		if tree := f.trees[f.activeApp]; tree != "" {
+			fmt.Fprintf(w, `{"value":%s}`, tree)
+			return
+		}
 		if f.source != "" {
 			fmt.Fprintf(w, `{"value":%s}`, f.source)
 			return
@@ -551,6 +646,7 @@ func (f *fakeWDA) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(500) // the read goes on without OCR's text
 		fmt.Fprint(w, `{"value":{"error":"unknown error","message":"no picture in tests"}}`)
 	case "GET /element/active":
+		f.focusIn = append(f.focusIn, f.activeApp)
 		if strings.Contains(r.URL.RawQuery, "none") {
 			w.WriteHeader(404)
 			fmt.Fprint(w, `{"value":{"error":"no such element","message":"No element is focused"}}`)

@@ -23,6 +23,15 @@ type typeCall struct {
 	values  []string // how reads of the focused field's value went, each once, in order: "ok", "none", "error", "timeout"
 	hung    bool     // a value read got no answer
 	redials int      // connections made again (typeRAX)
+	lost    bool     // lookUnfocused's walk broke the session
+	// none: the app reported no field with focus as the call began
+	// (lookUnfocused). focused: a later read found one.
+	none, focused bool
+	// What the app showed then: its text, nil when that could not be read
+	// whole, and whether an on-screen keyboard showed. False says little:
+	// not every keyboard is recognized.
+	unfocused *shownText
+	keyboard  bool
 }
 
 // maxTypeRedials bounds typeRAX's connections in one Type call: one is
@@ -73,12 +82,12 @@ func (d *Device) fieldValue(ctx context.Context, rax *raxSession, el *axpObject)
 }
 
 // typeRAX is raxNow for a Type call's steps; after a value read broke the
-// session (fieldValue), it connects again, waiting up to raxDialWait, at
+// session (fieldValue), or lookUnfocused's walk did, it connects again, waiting up to raxDialWait, at
 // most maxTypeRedials times in the call. Callers hold inputMu.
 func (d *Device) typeRAX(ctx context.Context) (*raxSession, error) {
 	rax, err := d.raxNow()
 	tc := d.typing
-	if err == nil || tc == nil || !tc.hung || tc.redials >= maxTypeRedials || ctx.Err() != nil {
+	if err == nil || tc == nil || !tc.hung && !tc.lost || tc.redials >= maxTypeRedials || ctx.Err() != nil {
 		return rax, err
 	}
 	tc.redials++

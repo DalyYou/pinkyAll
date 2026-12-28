@@ -2,6 +2,67 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1228.1 (2026-12-28)
+
+- On an iPhone, the diagnostic log now marks status bar details that come from an earlier read, so a report about a tap near the top of the screen is not misread. Thanks to @HanjingLaura.
+
+## 2026.1227.5 (2026-12-27)
+
+- On an iPhone, when another app is in front after Pinky typed text by keys, Pinky now only tells the agent to check the field first, and no longer also to type the text again. Thanks to @HanjingLaura.
+
+## 2026.1227.4 (2026-12-27)
+
+- A phone that is unlocked while Pinky reads its screen no longer goes back to showing as locked for a moment.
+- If you turn on screen recording just as Pinky reads a locked phone, the lock screen no longer risks ending up in the recording.
+
+## 2026.1227.3 (2026-12-27)
+
+- A phone that was just unlocked no longer shows as locked for a moment when an older answer about its lock arrives late.
+
+## 2026.1227.2 (2026-12-27)
+
+- On an iPhone, when another app comes to the front while Pinky checks whether pasted text went in, and stays there, Pinky now stops instead of typing the text again or pressing Return in that app. Thanks to @HanjingLaura.
+
+## 2026.1227.1 (2026-12-27)
+
+- A scheduled task that you pause, edit or delete while Pinky checks the phone for it no longer runs, and the same time never runs twice. Thanks to @HanjingLaura.
+- If you change a scheduled task's condition while it runs, the result for the old condition no longer keeps you from hearing of the first match for the new one. Thanks to @HanjingLaura.
+- When Pinky can't save that a scheduled task starts, as with a full disk, it now waits and tries again instead of running a task it has no record of.
+
+## 2026.1226.6 (2026-12-26)
+
+- `pinkyctl version` and `pinkyctl needs` now refuse a word or a flag they don't take and exit with status 2, as Pinky's other commands do, and `-h` says what they do. Thanks to @6moran.
+
+## 2026.1226.5 (2026-12-26)
+
+- A chat's button that says "Send message" is no longer taken for a payment because a price stands somewhere in the chat, as was already so for "Send". It stays a payment when an amount is in the message box, on the button or right beside it.
+
+## 2026.1226.4 (2026-12-26)
+
+- On an iPhone, when an app doesn't report which text box is active, as Xianyu's don't, agents that type now read what Pinky saw: whether the text shows on the screen now, or that the on-screen keyboard was showing and typing again may fail the same way. They are told to look first, and to tap the on-screen keys where that helps, instead of typing again and again. Typing into such boxes may still not work.
+
+## 2026.1226.3 (2026-12-26)
+
+- On iPads connected through Pinky on the iPhone (WebDriverAgent), and on iPad Simulators, Pinky now also names and reads the app on top when its window lies over an app that fills the screen. Reading the screen of such an iPad takes 0.1 to 0.2 seconds longer.
+- On such an iPad before iPadOS 26, Pinky names no app while Slide Over is open, and agents can't read the screen. Close Slide Over to go on.
+- On such an iPad, Back does nothing while Pinky can't tell which app is on top, and agents read why and what to do.
+- On such an iPad, agents that read the screen right after opening an app now see the app more often at the first try.
+
+## 2026.1226.2 (2026-12-26)
+
+- On iPads connected through Pinky on the iPhone (WebDriverAgent), and on iPad Simulators, Pinky now names and reads the app on top when apps are in windows. Before, it could take such a screen for the home screen, so agents saw only the Dock.
+- On such an iPad, when Pinky can't tell which app is on top, as in the app switcher, it says so instead of guessing, and doesn't empty a text field before typing. Agents can open the app to go on.
+- On such an iPad, a tap no longer lands on a notification's banner that lies over an app's window.
+
+## 2026.1226.1 (2026-12-26)
+
+- On iPads connected through Pinky on the iPhone (WebDriverAgent), and on iPad Simulators, agents now tap the right place too when an app is in a window that doesn't fill the screen, whichever way the iPad is turned. When Pinky can't tell where the window is, it gives a place only to items whose text it finds on the screen. Reading an app in a window takes about half a second longer.
+- iPhone apps on such an iPad, which show in the middle of the screen or enlarged, are now tapped in the right place as well.
+
+## 2026.1225.5 (2026-12-25)
+
+- On an iPad, agents now tap the right place when an app is in a window that doesn't fill the screen, and see the items in the window's lower part. Taps could land on another item than the one the agent chose, and than the one Pinky checked against your rules. When Pinky can't tell where the window is, it gives a place only to items whose text it finds on the screen. This doesn't cover iPads connected through Pinky on the iPhone (WebDriverAgent) or iPad Simulators yet: keep the app full screen there.
+
 ## 2026.1225.4 (2026-12-25)
 
 - Ask Pinky now knows the prices of GPT-6.3 Astra, GPT-6.2 Sol, Gemini Neon, Gemini Helium, Qwen4 Max and GLM-5.4 (on Z.ai): you see what they cost, and a long task with them is no longer stopped well before it reaches your cost limit. Thanks to @pseudoyu.

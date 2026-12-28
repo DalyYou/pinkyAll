@@ -2,7 +2,7 @@
 <h1 align="center">Pinky</h1>
 <p align="center"><b>Để AI dùng iPhone hoặc điện thoại Android của bạn, với bạn luôn ở trong vòng kiểm soát: bất kỳ agent nào từ macOS, Windows hay Linux, hoặc chính Pinky, ngay trên điện thoại.</b></p>
 <p align="center"><a href="https://github.com/DIYgod/pinky/releases/latest">Tải xuống</a> · <a href="#bắt-đầu">Bắt đầu</a> · <a href="#câu-hỏi-thường-gặp">Câu hỏi thường gặp</a> · <a href="https://discord.gg/S27b7SHjng">Discord</a></p>
-<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.tr.md">Türkçe</a> · Tiếng Việt</p>
+<p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.tr.md">Türkçe</a> · Tiếng Việt · <a href="README.ar.md">العربية</a></p>
 <p align="center"><sub>README này là bản dịch của cộng đồng. Nội dung mới nhất xem ở bản tiếng Anh <a href="README.md">README.md</a>.</sub></p>
 <p align="center"><img src="assets/readme/demo.gif" width="760" alt="Claude Code gõ một câu trả lời trong Tin nhắn; Pinky giữ lần chạm Gửi cho đến khi được cho phép, rồi tin nhắn mới được gửi đi"><br><sub>Một lần chạy thật của Claude Code trên trình giả lập Android 16. Theo mặc định Pinky hỏi trước khi thanh toán; lần chạy này cũng hỏi trước khi gửi tin nhắn.</sub></p>
 

@@ -107,8 +107,7 @@ var errUnknownCommand = errors.New("unknown command")
 func dispatch(cmd string, args []string) error {
 	switch cmd {
 	case "version", "--version", "-v":
-		fmt.Println("pinky", version)
-		return nil
+		return runVersion(args)
 	case "help", "--help", "-h", "-help":
 		usage()
 		return nil
@@ -311,5 +310,26 @@ func runToken(args []string) error {
 		return err
 	}
 	fmt.Println(tok)
+	return nil
+}
+
+// versionUsage is what `pinky version -h` prints, and what a word the
+// command does not take ends with.
+const versionUsage = `Usage: pinkyctl version
+
+Prints Pinky's version, as "pinky 2026.1203.5".
+`
+
+// runVersion prints the version. It takes no words and no flags.
+func runVersion(args []string) error {
+	fs := flag.NewFlagSet("pinky version", flag.ContinueOnError)
+	fs.Usage = func() { fmt.Fprint(fs.Output(), versionUsage) }
+	if err := fs.Parse(args); err != nil {
+		return flagError(err)
+	}
+	if err := noArgsUsageError(fs); err != nil {
+		return err
+	}
+	fmt.Println("pinky", version)
 	return nil
 }

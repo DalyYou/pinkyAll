@@ -48,6 +48,8 @@ func TestChatSendIsNoPayment(t *testing.T) {
 		{"WeChat, prices in the history", tapOn(wechat, sendButton("发送"), text("这副耳机 ¥299 值吗", 900),
 			text("Black Friday: $49.99", 1000), composer("挺好的"))},
 		{"WeChat in English", tapOn(wechat, sendButton("Send"), text("It was $12 at the market", 900), composer("Nice"))},
+		{"a button that names the message", tapOn(wechat, sendButton("Send message"), text("It was $12 at the market", 900), composer("Nice"))},
+		{"the same in Chinese", tapOn(wechat, sendButton("发送消息"), text("这副耳机 ¥299 值吗", 900), composer("挺好的"))},
 		{"a search box at the top", tapOn(wechat, sendButton("Send"), text("$12", 900), composer("ok"),
 			screen.Element{Role: screen.RoleInput, Label: "Search", States: []string{screen.StateEditable},
 				Bounds: screen.Rect{X: 40, Y: 100, W: 1000, H: 100}})},
@@ -84,6 +86,10 @@ func TestSendStaysPayment(t *testing.T) {
 		in   Input
 	}{
 		{"wallet: the amount typed into a field", tapOn(dex, wide, address, amountField("0.5 ETH", 700), text("≈ $1,500", 850))},
+		{"wallet: Send message on a confirmation page", tapOn(dex, sendButton("Send message"), text("0.5 ETH ≈ $1,500", 600))},
+		{"chat: Send message, the composer holds an amount", tapOn(wechat, sendButton("Send message"), composer("$200 for you"))},
+		{"chat: a price beside the button", tapOn(wechat, sendButton("Send message"), text("$5.00", 2230), composer("Hi"))},
+		{"chat: a number in the label", tapOn(wechat, sendButton("发送消息 20"), history, composer("恭喜"))},
 		{"wallet: a number alone in a field on the button's row", tapOn(dex, sendButton("Send"),
 			text("Balance 2.1 ETH", 1800), screen.Element{Role: screen.RoleInput, Label: "0.5", Content: "0.5",
 				States: []string{screen.StateEditable}, Bounds: screen.Rect{X: 40, Y: 2200, W: 800, H: 120}})},
@@ -115,12 +121,14 @@ func TestSendStaysPayment(t *testing.T) {
 }
 
 func TestSendLabels(t *testing.T) {
-	for _, l := range []string{"Send", "send", "发送", "發送", "傳送", "送信", "보내기", "전송", "Enviar", "Senden", "Отправить"} {
+	for _, l := range []string{"Send", "send", "发送", "發送", "傳送", "送信", "보내기", "전송", "Enviar", "Senden", "Отправить",
+		"Send message", "Send a message", "Send reply", "Enviar mensaje", "Envoyer le message", "Nachricht senden", "Отправить сообщение",
+		"发送消息", "发送信息", "傳送訊息", "メッセージを送信", "메시지 보내기"} {
 		if !isSendLabel(l) {
 			t.Errorf("%q is no send label", l)
 		}
 	}
-	for _, l := range []string{"Send money", "Send $20", "发送红包", "转账", "Send gift", "Pay", "确认发送", "Senden 5 €", ""} {
+	for _, l := range []string{"Send money", "Send $20", "发送红包", "转账", "Send gift", "Pay", "确认发送", "Senden 5 €", "Send message $20", "Send now", "Send gift message", "发送消息红包", "Pay and send message", ""} {
 		if isSendLabel(l) {
 			t.Errorf("%q is a send label", l)
 		}

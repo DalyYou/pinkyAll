@@ -44,6 +44,8 @@ func TestCompareShown(t *testing.T) {
 		text          string
 		want          shownVerdict
 	}{
+		{"other app shows text", shownFrom(chatWalk(false), true), shownFrom(otherApp(chatWalk(false, "lamp")), true), "lamp", shownUnknown},
+		{"other app looks identical", shownFrom(chatWalk(false), true), shownFrom(otherApp(chatWalk(false)), true), "lamp", shownUnknown},
 		{"pasted", empty, typed, "奥特曼", shownSeen},
 		{"nothing pasted", empty, offered, "奥特曼", shownUnchanged},
 		{"only the keyboard changed", empty, inKeyboard, "奥特曼", shownUnchanged},

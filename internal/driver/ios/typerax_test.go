@@ -31,6 +31,10 @@ type hungFieldPhone struct {
 	sessions  int    // sessions made, the first one included
 	valueAsks []int  // value reads, by session
 	strokes   []keyStroke
+
+	pasted     bool
+	afterPaste func(walk int) (pid int, value string)
+	walks      int
 }
 
 var (
@@ -71,24 +75,38 @@ func (p *hungFieldPhone) answer(session int, r axpRequest) (*axpResponse, error)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	ok := func(v any) (*axpResponse, error) { return &axpResponse{RequestType: r.Type, Result: v}, nil }
+	app, field, value := hungApp, hungField, p.value
+	pasted := p.afterPaste != nil && p.pasted
+	if pasted {
+		pid, v := p.afterPaste(p.walks)
+		if pid == 0 {
+			return ok(nil) // no frontmost app
+		}
+		a, f := *hungApp, *hungField
+		a.PID, f.PID = pid, pid
+		app, field, value = &a, &f, v
+	}
 	switch {
 	case r.Type == axpReqFrontmostApp:
-		return ok(hungApp)
+		return ok(app)
 	case r.Type == axpReqAttribute && r.Attribute == axpAttrFocusedElement:
 		if p.nothing {
 			return ok(nil)
 		}
-		return ok(hungField)
+		return ok(field)
 	case r.Type == axpReqAttribute && r.Attribute == axpAttrValue:
 		p.valueAsks[session]++
 		if p.hang {
 			return nil, errRAXTimeout
 		}
-		return ok(p.value)
-	case r.Type == axpReqAttributes && r.Object.ID == hungApp.ID:
-		return ok(axpDict{axpAttrChildren: []any{hungField}})
-	case r.Type == axpReqAttributes && r.Object.ID == hungField.ID:
-		return ok(axpDict{axpAttrLabel: "Search doctors", axpAttrValue: p.value, axpAttrIsElement: true})
+		return ok(value)
+	case r.Type == axpReqAttributes && r.Object.ID == app.ID:
+		return ok(axpDict{axpAttrChildren: []any{field}})
+	case r.Type == axpReqAttributes && r.Object.ID == field.ID:
+		if pasted {
+			p.walks++
+		}
+		return ok(axpDict{axpAttrLabel: "Search doctors", axpAttrValue: value, axpAttrIsElement: true})
 	}
 	return nil, fmt.Errorf("test: no answer to request %d, attribute %d", r.Type, r.Attribute)
 }
@@ -102,8 +120,10 @@ func (p *hungFieldPhone) press(strokes []keyStroke) error {
 		switch {
 		case s.mod == keyLeftGUI && s.usage == keyA:
 			p.selected = true
+		case s.mod == keyLeftGUI && s.usage == keyV:
+			p.pasted = true
 		case s.mod == keyLeftGUI:
-			// Command-V and the like: ignored.
+			// Ignore other shortcuts.
 		case s.usage == keyBackspace:
 			if r := []rune(p.value); p.selected {
 				p.value = ""
@@ -381,5 +401,53 @@ func TestTypeCallValueStat(t *testing.T) {
 	}
 	if got := c.valueStat(); got != "none+ok+timeout" {
 		t.Errorf("valueStat %q", got)
+	}
+}
+
+func TestTypeAcrossApps(t *testing.T) {
+	const other = 301
+	for _, tc := range []struct {
+		name      string
+		first     string // text in the other app on the first walk
+		nextPID   int
+		nextValue string
+		want      string
+	}{
+		{"other app shows text", "lamp", other, "lamp", "unreadable"},
+		{"other app looks identical", "", other, "", "unreadable"},
+		{"lost after switch", "lamp", 0, "", "unreadable"},
+		{"back with text", "lamp", hungApp.PID, "lamp", "shown"},
+		{"back unchanged", "lamp", hungApp.PID, "", "unchanged"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newHungFieldPhone(true)
+			p.afterPaste = func(walk int) (int, string) {
+				if walk == 0 {
+					return other, tc.first
+				}
+				return tc.nextPID, tc.nextValue
+			}
+			// Allow the normal keys fallback on a permanent switch. For
+			// a return to the original app, inspect the paste verdict alone.
+			back := tc.nextPID == hungApp.PID
+			st, _, err := p.typeHere(t, "lamp", driver.TypeOptions{Append: back, Submit: true})
+			if st.Checked != tc.want || (err == nil) != (tc.want == "shown") {
+				t.Errorf("walks %d, checked %q, error %v", p.walks, st.Checked, err)
+			}
+			if (tc.want == "unreadable") != errors.Is(err, errOtherApp) {
+				t.Errorf("another app: %v", err)
+			}
+			if (tc.want == "unchanged") != errors.Is(err, errNotTaken) {
+				t.Errorf("not taken: %v", err)
+			}
+			if back {
+				submitted := len(p.strokes) > 0 && p.strokes[len(p.strokes)-1].usage == keyEnter
+				if p.walks < 2 || submitted != (tc.want == "shown") {
+					t.Errorf("walks %d, keys %s", p.walks, strokesText(p.strokes))
+				}
+			} else if len(p.strokes) != 3 || p.strokes[2].usage != keyV || st.Fallback == "keys" {
+				t.Errorf("expected only initial clear and paste, got %s", strokesText(p.strokes))
+			}
+		})
 	}
 }

@@ -271,7 +271,12 @@ func (d *Device) observeRAX(ctx context.Context, opt driver.ObserveOptions, st *
 	var shotAt time.Time // when the picture was begun
 	var pictured sync.WaitGroup
 	var gate *captureGate
-	if opt.OCR {
+	d.mu.Lock()
+	windowed := d.windowPID != 0
+	d.mu.Unlock()
+	if opt.OCR || windowed && opt.MayCapture != nil {
+		// Without OCR, the text only tells where the app's window is
+		// (axwindow.go): the read that checks an approval's target again.
 		// The picture waits until the read may take it (capturegate.go).
 		gate = newCaptureGate(opt.MayCapture, func() {
 			pictured.Add(1)
@@ -413,6 +418,26 @@ func (d *Device) observeRAX(ctx context.Context, opt driver.ObserveOptions, st *
 	// SpringBoard's frames may come in the device's own frame, a quarter
 	// turn from the interface's (axframes.go).
 	sbQ := sbTurn(si, doubt != nil)
+	windowPID, window := 0, noWindow
+	if !frontSB && !locked && deviceWord(d.info.Model) == "iPad" {
+		var win axpRect
+		if els, win, window = placeWindow(els, si, lines); window != noWindow {
+			app, windowPID = els[0], els[0].Object.PID
+		}
+		switch window {
+		case noWindow:
+			if app.HasFrame && iPhoneSized(app.Frame) {
+				st.Trace = append(st.Trace, fmt.Sprintf("the app's frame, %gx%g points, is an iPhone's: read as one enlarged to fill the screen", app.Frame.W, app.Frame.H))
+			}
+		case windowPlaced:
+			st.Trace = append(st.Trace, fmt.Sprintf("the app is in a window: %.0fx%.0f points at %.0f,%.0f, by the text in the picture", win.W, win.H, win.X, win.Y))
+		case windowUnsure:
+			st.Trace = append(st.Trace, fmt.Sprintf("the app may be in a window, %.0fx%.0f points, and the picture does not tell where: elements are placed by their text", win.W, win.H))
+		}
+	}
+	d.mu.Lock()
+	d.windowPID, d.window = windowPID, window
+	d.mu.Unlock()
 	var scale float64
 	if frontSB {
 		scale = sbScale(app, si)
@@ -461,6 +486,16 @@ func (d *Device) observeRAX(ctx context.Context, opt driver.ObserveOptions, st *
 		st.Trace = append(st.Trace, fmt.Sprintf("%d elements the phone calls not visible are in the picture", n))
 	}
 	s.Elements, s.Keyboard, s.KeyboardFrame = raxScreenElements(els, scale, si.Width, si.Height, s.App.ID, covered...)
+	if window == windowUnsure {
+		for i := range s.Elements {
+			s.Elements[i].Bounds = screen.Rect{}
+		}
+		s.KeyboardFrame = screen.Rect{}
+		placeByOCR(s.Elements, nil, lines, si.Width, si.Height)
+	}
+	if !opt.OCR {
+		lines, shot = nil, nil // taken for the window alone
+	}
 	// Notifications over the app come first, as they are on top.
 	s.Elements = append(append(notes, s.Elements...), dialog...)
 	if asleepRead(ctx, s, d.ScreenOn) {

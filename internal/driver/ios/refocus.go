@@ -359,6 +359,10 @@ func (f deviceFocusIO) focused(ctx context.Context) (*raxElement, error) {
 // fields keep their focus anyway.
 var errRefocusSpringBoard = errors.New("the home screen is in front")
 
+// errRefocusWindow: only a picture tells where a window is (axwindow.go),
+// and this read takes none.
+var errRefocusWindow = errors.New("the app is in a window, and Pinky could not tell where on the screen it is")
+
 func (f deviceFocusIO) read(ctx context.Context) ([]raxElement, bool, error) {
 	lim := f.d.walkLimits()
 	wctx, cancel := context.WithTimeout(ctx, lim.Budget+raxRequestTimeout)
@@ -370,6 +374,12 @@ func (f deviceFocusIO) read(ctx context.Context) ([]raxElement, bool, error) {
 	if len(els) > 0 && els[0].Object != nil {
 		if app, ok := f.d.appForPID(ctx, uint64(els[0].Object.PID)); ok && app.ID == springBoard {
 			return nil, false, errRefocusSpringBoard
+		}
+		f.d.mu.Lock()
+		windowed := f.d.windowPID == els[0].Object.PID && f.d.window != windowNone
+		f.d.mu.Unlock()
+		if windowed {
+			return nil, false, errRefocusWindow
 		}
 	}
 	return els, complete, nil
@@ -413,6 +423,9 @@ func (d *Device) attachKeyboard(ctx context.Context, st *TypeStats) (refocusResu
 			st.Before = "unreadable"
 		case e == nil:
 			st.Before = "none"
+			if d.typing != nil && d.typing.keyboard {
+				st.Before = "none, keyboard showing"
+			}
 		default:
 			st.Before = "field"
 			snap = e

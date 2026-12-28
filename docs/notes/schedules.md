@@ -17,8 +17,9 @@ The person gives Pinky's own agent (Ask Pinky) a task to run at set times: once,
 
 - **Repeat**: `once` (a date and a time), `daily`, `weekdays`, `weekly` (days), each at up to 12 times a day, or `interval` (every 1, 2, 3, 4, 6, 8 or 12 hours from a first time to the end of each day).
 - **Zone**: the IANA time zone the times are in. Desktop Pinky saves the computer's; the phone names its own in every command, because Go on Android knows no local zone. A schedule keeps its zone when the person travels; a new one takes the current zone.
-- **Condition** and **cooldown**: the agent says in finish whether the condition holds (`Run.Met`). The person is told only when it holds, and at most once per cooldown (none, an hour, a day).
+- **Condition** and **cooldown**: the agent says in finish whether the condition holds (`Run.Met`). The person is told only when it holds, and at most once per cooldown (none, an hour, a day). If the condition changes during a run, its result stays in the history and is reported under the old condition. It does not count as a match or start a cooldown for the new one.
 - **Paused**: kept, but never due. Run now still works.
+- **Starting a run**: after the host checks the phone, the store checks that the schedule still exists, is active and has not passed that time. A pause, edit, deletion or another tick during the check can therefore prevent a run or skip. If recording the start fails, the task does not run and the time stays due, keeping how long it has waited; the failure is logged.
 - **Runs**: the last 10, newest first, each with how it ended, its summary, steps and cost. `LastMet` keeps the last run whose condition held even after it drops out of the 10.
 
 Saving a schedule moves its cursor to now, so that an edit never runs a time that was due before it.

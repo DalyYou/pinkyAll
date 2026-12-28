@@ -138,6 +138,11 @@ type device struct {
 	// clears locked only when nothing else recorded a state meanwhile
 	// (unlockedNow).
 	lockSeq uint64
+	// lockAsk numbers the questions for the lock state in the order they
+	// were asked, and lockFrom is the number of the one whose answer is
+	// recorded (checkLock). A state recorded otherwise counts as asked when
+	// it is recorded.
+	lockAsk, lockFrom uint64
 	// quietWhy says why the person holds the phone now (quietPerson,
 	// quietHandoff), and quiet lists when they held it lately: phone_traffic
 	// never returns requests made then (traffic.go).

@@ -158,7 +158,7 @@ func (st *Store) Delete(id string) error {
 // SetPaused pauses a schedule or resumes it. Resumed, it is next due at
 // its first time after now: what was due while it was paused does not run.
 func (st *Store) SetPaused(id string, paused bool, now time.Time) error {
-	return st.update(id, func(s *Schedule) {
+	return st.update(id, nil, func(s *Schedule) {
 		if s.Paused && !paused {
 			s.Cursor = now
 		}
@@ -227,10 +227,7 @@ func (st *Store) dueAt(now time.Time) []due {
 
 // begin records a run that starts, and moves the schedule past its time.
 func (st *Store) begin(id string, r Run) error {
-	return st.update(id, func(s *Schedule) {
-		if !r.Manual && r.Due.After(s.Cursor) {
-			s.Cursor = r.Due
-		}
+	return st.update(id, &r, func(s *Schedule) {
 		s.Runs = append([]Run{r}, s.Runs...)
 		if len(s.Runs) > MaxRuns {
 			s.Runs = s.Runs[:MaxRuns]
@@ -241,21 +238,30 @@ func (st *Store) begin(id string, r Run) error {
 // finish records how a run ended, in place of the running one begin
 // recorded (or as a new one for a skipped time), and decides whether the
 // person is told of it (Run.Notify). It returns the run as recorded.
-func (st *Store) finish(id string, r Run) (Schedule, Run, error) {
+func (st *Store) finish(original Schedule, r Run) (Schedule, Run, error) {
+	id := original.ID
 	var out Schedule
-	err := st.update(id, func(s *Schedule) {
+	var claim *Run
+	// A skip returned by Host.Run already claimed its time in begin.
+	if r.End == Skipped && r.Started.IsZero() {
+		claim = &r
+	}
+	err := st.update(id, claim, func(s *Schedule) {
 		// The cooldown counts from the times the runs were due, not when
 		// they ended: "once a day" at 8:00 every day tells every day.
-		r.Notify = notify(s, r, st.local)
-		if r.Notify && s.Condition != "" && r.Met != nil && *r.Met && !r.Manual {
-			s.Notified = r.Due
+		// A run that outlived its condition still belongs in history.
+		// Report it under the old condition, leaving the new one untouched.
+		report := s
+		if s.Condition != original.Condition {
+			report = &original
 		}
-		if r.Met != nil && *r.Met {
+		r.Notify = notify(report, r, st.local)
+		if report == s && r.Met != nil && *r.Met {
+			if r.Notify && s.Condition != "" && !r.Manual {
+				s.Notified = r.Due
+			}
 			m := r
 			s.LastMet = &m
-		}
-		if r.End == Skipped && !r.Manual && r.Due.After(s.Cursor) {
-			s.Cursor = r.Due
 		}
 		replaced := false
 		for i := range s.Runs {
@@ -270,7 +276,7 @@ func (st *Store) finish(id string, r Run) (Schedule, Run, error) {
 				s.Runs = s.Runs[:MaxRuns]
 			}
 		}
-		out = s.clone()
+		out = report.clone()
 	})
 	return out, r, err
 }
@@ -307,30 +313,62 @@ func (s *Schedule) cooledDown(local *time.Location) time.Time {
 	return t.AddDate(0, 0, s.Cooldown/day).Add(time.Duration(s.Cooldown%day) * time.Minute)
 }
 
-func (st *Store) update(id string, f func(*Schedule)) error {
+// errNotDue is update's error for a time that was paused, passed or taken
+// by another tick meanwhile.
+var errNotDue = errors.New("schedule: time is no longer due")
+
+// A start or skip claims a time under the same lock that records it.
+// A pause, edit or another tick may have made it obsolete during Check.
+func (st *Store) update(id string, claim *Run, f func(*Schedule)) error {
 	st.mu.Lock()
 	i := st.index(id)
 	if i < 0 {
 		st.mu.Unlock()
 		return ErrNotFound
 	}
+	old := st.list[i].clone()
+	if claim != nil && !claim.Manual {
+		if old.Paused || !claim.Due.After(old.Cursor) {
+			st.mu.Unlock()
+			return errNotDue
+		}
+		st.list[i].Cursor = claim.Due
+	}
 	f(&st.list[i])
-	return st.commit()
+	if claim == nil {
+		return st.commit()
+	}
+	if err := st.write(); err != nil {
+		// No task will start. Leave the time due for the next tick.
+		st.list[i] = old
+		st.mu.Unlock()
+		return err
+	}
+	st.changedAndUnlock()
+	return nil
 }
 
 // commit writes the file and tells who listens; st.mu is held, and
 // released.
 func (st *Store) commit() error {
-	var err error
-	if st.path != "" {
-		err = writeFile(st.path, file{Version: 1, Schedules: st.list})
+	err := st.write()
+	st.changedAndUnlock()
+	return err
+}
+
+func (st *Store) write() error {
+	if st.path == "" {
+		return nil
 	}
+	return writeFile(st.path, file{Version: 1, Schedules: st.list})
+}
+
+func (st *Store) changedAndUnlock() {
 	calls := slices.Clone(st.changed)
 	st.mu.Unlock()
 	for _, f := range calls {
 		f()
 	}
-	return err
 }
 
 func writeFile(path string, f file) error {

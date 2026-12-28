@@ -65,6 +65,9 @@ func (d *WDADevice) Pinch(ctx context.Context, g driver.Pinch) error {
 	}
 	d.inputMu.Lock()
 	defer d.inputMu.Unlock()
+	if err := d.unpin(ctx); err != nil {
+		return err
+	}
 	return d.c.gesture2(ctx, a, b, steps)
 }
 
@@ -88,6 +91,9 @@ func (d *WDADevice) Touch2(ctx context.Context, act driver.TouchAction, p, q scr
 	}
 	d.inputMu.Lock()
 	defer d.inputMu.Unlock()
+	if err := d.unpin(ctx); err != nil {
+		return err
+	}
 	return d.c.gesture2(ctx, pa, pb, steps)
 }
 

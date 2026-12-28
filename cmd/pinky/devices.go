@@ -166,8 +166,24 @@ func statusColumn(d gateway.DeviceView) string {
 	return line
 }
 
+// needsUsage is what `pinky needs -h` prints, and what a word the command
+// does not take ends with.
+const needsUsage = `Usage: pinkyctl needs
+
+Lists what Pinky is waiting for you to answer, one a line, as the app's
+window shows it. A development aid, for a gateway running fake phones.
+`
+
 // runNeeds lists what waits for the person. A development aid.
 func runNeeds(args []string) error {
+	fs := flag.NewFlagSet("pinky needs", flag.ContinueOnError)
+	fs.Usage = func() { fmt.Fprint(fs.Output(), needsUsage) }
+	if err := fs.Parse(args); err != nil {
+		return flagError(err)
+	}
+	if err := noArgsUsageError(fs); err != nil {
+		return err
+	}
 	ctl, err := control()
 	if err != nil {
 		return err

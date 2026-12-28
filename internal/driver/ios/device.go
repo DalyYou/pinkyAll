@@ -61,6 +61,11 @@ type Device struct {
 	// that failed in a row.
 	doubt    *turnDoubt
 	readFail readFails
+	// windowPID is the app of the last read when its frame is smaller than
+	// the screen, else 0, and window what placeWindow made of it
+	// (axwindow.go).
+	windowPID int
+	window    windowState
 
 	// A phone with several displays (a foldable) shows one at a time; see
 	// display_info.go. two says the model has two screens, whatever its
