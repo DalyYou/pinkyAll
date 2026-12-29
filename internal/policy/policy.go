@@ -77,6 +77,7 @@ const (
 	OpSwipe  Op = "swipe"
 	OpKey    Op = "key"
 	OpLaunch Op = "launch"
+	OpWinApp Op = "winapp"
 )
 
 // Built-in rule names, reported when no rule from the file decided.
@@ -109,6 +110,10 @@ type Input struct {
 	Submit    bool            // OpType: press Enter afterwards
 	LongPress bool            // OpTap
 	Key       string          // OpKey
+	// WinApp is the phone_winapp args after "winapp ui"; WinAppRead is set
+	// when its first token is a subcommand that only reads the PC.
+	WinApp     []string // OpWinApp
+	WinAppRead bool     // OpWinApp
 	// Move is where a phone_swipe moves the finger, its end minus its
 	// start; zero when unknown (a pinch, a drag, a check without one).
 	Move screen.Point // OpSwipe
@@ -194,7 +199,7 @@ type Match struct {
 	// Category lists app categories from the app table, such as finance.
 	Category StringList `yaml:"category,omitempty"`
 	// Action lists kinds (commit, payment, ...) or operations (tap, type,
-	// swipe, key, launch).
+	// swipe, key, launch, winapp).
 	Action StringList `yaml:"action,omitempty"`
 	// Label lists case-insensitive substrings of the target element's label.
 	Label StringList `yaml:"label,omitempty"`

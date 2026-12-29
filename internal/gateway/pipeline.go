@@ -21,7 +21,8 @@ import (
 )
 
 // Action is one input: phone_tap, phone_type, phone_swipe, phone_pinch,
-// phone_drag, phone_key or phone_launch, or a step of phone_batch.
+// phone_drag, phone_key, phone_launch or phone_winapp, or a step of
+// phone_batch.
 type Action struct {
 	Tool       string // tap, type, swipe, pinch, drag, key or launch
 	Ref        int
@@ -50,6 +51,9 @@ type Action struct {
 	PauseMS *int
 	Key     string
 	App     string
+	// WinApp is a phone_winapp action's args after "winapp ui", a remote
+	// Windows PC's command line tool (driver.WinAppRunner).
+	WinApp []string
 	// Language and Region open the app in another language or region
 	// (phone_launch, switches.go): a BCP 47 language such as "ja" or
 	// "zh-Hans", and a two-letter region such as "JP".
@@ -201,8 +205,22 @@ func (a Action) check() *Result {
 		if _, err := parseLocale(a.Language, a.Region); err != nil {
 			return bad("%v", err)
 		}
+	case "winapp":
+		if a.Ref > 0 || a.Point != nil || a.LongPress || a.Count != 0 || a.Button != "" || a.Text != "" || a.Append || a.Submit ||
+			a.Direction != "" || a.From != nil || a.To != nil || a.DurationMS != 0 || a.Scale != 0 || a.Rotation != 0 ||
+			a.HoldMS != 0 || a.PauseMS != nil || len(a.Via) > 0 || a.Key != "" || a.App != "" || a.Language != "" ||
+			a.Region != "" || a.Find != "" || a.Role != "" || a.If.count() > 0 || a.Until != "" || len(a.Any) > 0 ||
+			a.Gone || a.Area != nil || a.TimeoutMS != 0 {
+			return bad("phone_winapp takes args only, with device, intent and approval_id.")
+		}
+		if err := driver.ValidateWinApp(a.WinApp); err != nil {
+			return bad("%v", err)
+		}
 	default:
 		return bad("unknown action %q.", a.Tool)
+	}
+	if a.Tool != "winapp" && len(a.WinApp) > 0 {
+		return bad("args go with phone_winapp only.")
 	}
 	if a.Tool != "launch" && (a.Language != "" || a.Region != "") {
 		return bad("language and region go with phone_launch only.")
@@ -277,6 +295,12 @@ func (a Action) digest() string {
 	if a.localized() {
 		loc := a.locale()
 		s += "|lang=" + loc.Language + "|region=" + loc.Region
+	}
+	if a.Tool == "winapp" {
+		// The whole command is bound: an approval for one winapp ui
+		// command lets no other through.
+		b, _ := json.Marshal(a.WinApp)
+		s += "|args=" + string(b)
 	}
 	return digest(s)
 }
@@ -358,6 +382,9 @@ func (a Action) args(c Call) string {
 	}
 	if a.Region != "" {
 		m["region"] = a.Region
+	}
+	if len(a.WinApp) > 0 {
+		m["args"] = a.WinApp
 	}
 	if a.Settle != nil {
 		m["settle_ms"] = a.Settle.Milliseconds()
@@ -593,6 +620,9 @@ type prep struct {
 	// passcode keypad. What Pinky keeps and shows of it hides the text and
 	// the key (secret.go).
 	secret bool
+	// winapp is what a completed phone_winapp command printed, set by
+	// perform and written to the result by executeOn.
+	winapp *driver.WinAppResult
 }
 
 // personAllowed reports whether an action that runs with verdict v runs
@@ -1281,6 +1311,10 @@ func (g *Gateway) prepare(ctx context.Context, l *lease, a Action, cur *screen.S
 		orig := p.launch.Original()
 		p.input.Launch = screen.App{ID: orig.ID, Name: orig.Name}
 		p.input.AllowBlocked = g.allows(l, p.input.Launch)
+	case "winapp":
+		p.input.Op = policy.OpWinApp
+		p.input.WinApp = append([]string(nil), a.WinApp...)
+		p.input.WinAppRead = driver.WinAppReadOnly(a.WinApp)
 	}
 	p.input.Target = p.target
 	p.desc = describe(a, p)
@@ -1636,6 +1670,20 @@ func hitTest(s *screen.Screen, p screen.Point) *screen.Element {
 	return &cp
 }
 
+// isWindowsPath reports whether s is an absolute Windows path with a drive
+// letter or UNC share. A bare display name cannot be launched on Windows
+// without showing a system error dialog on the PC.
+func isWindowsPath(s string) bool {
+	if strings.HasPrefix(s, `\\`) {
+		return true
+	}
+	if len(s) < 3 || s[1] != ':' || (s[2] != '\\' && s[2] != '/') {
+		return false
+	}
+	c := s[0]
+	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
+}
+
 // resolveLaunch finds the app phone_launch and phone_app name, in the list
 // the driver has at once (findAppNow): an iPhone's old list is not read
 // again first, which took seconds over Wi-Fi (GitHub issue #276). Rules
@@ -1646,6 +1694,13 @@ func (g *Gateway) resolveLaunch(ctx context.Context, d *device, name string) (dr
 	dev := g.driverOf(d)
 	if dev == nil {
 		return driver.App{}, errResult(ErrDeviceOffline, "%s is offline.", d.name())
+	}
+	g.mu.Lock()
+	platform := d.info.Platform
+	g.mu.Unlock()
+	if platform == driver.Windows && !isWindowsPath(name) {
+		return driver.App{}, errResult(ErrInvalidArgument,
+			"On a Windows PC, phone_launch needs the program's full path (for example C:\\Program Files\\Lenovo\\Ready For Assistant\\SmartConnect.exe), not a display name like %q; Windows would show an error dialog. Call phone_winapp {args: [\"list-windows\", \"--json\"]} to find the window or ask the person for the .exe path.", name)
 	}
 	m, err := findAppNow(ctx, dev, name)
 	if errors.Is(err, driver.ErrUnsupported) {
@@ -1810,6 +1865,8 @@ func approvalTitle(a Action, p *prep, v policy.Verdict) string {
 		label = secretKey // a key of the passcode keypad
 	}
 	switch {
+	case a.Tool == "winapp":
+		return "Run " + clip(driver.WinAppCommandLine(a.WinApp), 200) + "?"
 	case v.Has(policy.Payment) && label != "":
 		return fmt.Sprintf("Pay: “%s”?", label)
 	case a.Tool == "launch" && p.url:
@@ -1854,6 +1911,8 @@ func verbFor(a Action) string {
 		return "swipe"
 	case "key":
 		return "press " + a.Key + " in"
+	case "winapp":
+		return "run"
 	}
 	return a.Tool
 }
@@ -2362,6 +2421,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		if errors.Is(err, errOutOfTime) {
 			res = outOfTimeAfterAction(g.opt.CallBudget)
 		}
+		setWinAppOutput(res, p.winapp)
 		g.recordStep(l, step, a, c, p, res, start, before, "", "")
 		return res
 	}
@@ -2389,6 +2449,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	g.mu.Unlock()
 	res := g.screenResult(l, next, g.screenOnly(d))
 	res.Status = StatusSettled
+	setWinAppOutput(res, p.winapp)
 	if note := g.tapSwitched(l, a, p, from, next, onBG); note != "" {
 		// A notification may have come over the target as the touch went
 		// out, and opened its app (overlay.go).
@@ -2668,6 +2729,17 @@ func (g *Gateway) perform(ctx context.Context, dev driver.Device, a Action, p *p
 			return err
 		}
 		return dev.Launch(ctx, id)
+	case "winapp":
+		wr, ok := dev.(driver.WinAppRunner)
+		if !ok {
+			return fmt.Errorf("running winapp ui: %w", driver.ErrUnsupported)
+		}
+		out, err := wr.RunWinApp(ctx, a.WinApp)
+		if err != nil {
+			return err
+		}
+		p.winapp = &out
+		return nil
 	}
 	return fmt.Errorf("unknown action %q", a.Tool)
 }
@@ -3619,6 +3691,8 @@ func sayAction(a Action, p *prep, ask bool) string {
 			return fmt.Sprintf("%s “%s” in %s", verb, clip(p.link, maxLinkText), appLabel(screen.App{ID: p.launch.ID, Name: p.launch.Name}))
 		}
 		return verb + " " + name + localeWords(a)
+	case "winapp":
+		return tense("Ran ", "Run ") + clip(driver.WinAppCommandLine(a.WinApp), 200)
 	}
 	return a.Tool
 }

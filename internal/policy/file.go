@@ -97,7 +97,7 @@ func knownAction(a string) bool {
 		return true
 	}
 	switch Op(a) {
-	case OpTap, OpType, OpSwipe, OpKey, OpLaunch:
+	case OpTap, OpType, OpSwipe, OpKey, OpLaunch, OpWinApp:
 		return true
 	}
 	return false

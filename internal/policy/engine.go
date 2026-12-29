@@ -282,6 +282,11 @@ func (e *Engine) Evaluate(in Input) Verdict {
 	if global := e.readOnlyLocked(in.Device); in.ReadOnly || global {
 		why, fix := readOnlyWhy(in, global)
 		switch {
+		case v.Decision < Deny && in.Op == OpWinApp && !in.WinAppRead:
+			// A winapp ui command that changes the PC is never read-only,
+			// even where the rules would ask the person about it.
+			v.Decision, v.Rule = Deny, RuleReadOnly
+			v.Reason = why + ": the agent may run only winapp ui commands that read the PC, not one that changes it. " + fix
 		case v.Decision == Ask && onlyEvery(v.Asks):
 			// Read-only still lets the agent look around; with "every
 			// action asks" those steps keep asking.

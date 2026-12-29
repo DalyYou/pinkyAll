@@ -31,6 +31,11 @@ const (
 	maxGOPBytes   = 64 << 20 // packets kept since the last key frame
 	maxQueueBytes = 64 << 20 // packets a slow viewer may fall behind by
 	maxQueueLen   = 2048
+	// vp8MaxQueueLen is the queue limit for a live VP8 viewer. VP8 inter
+	// frames depend on the ones before, so a slow viewer waits for a key
+	// frame once its short queue fills instead of keeping stale pictures
+	// around; RTCP PLI makes screen_agent.py send one promptly.
+	vp8MaxQueueLen = 16
 )
 
 // errStreamEnded is a viewer's error when the phone's stream ended
@@ -230,6 +235,9 @@ func (h *hub) add(m member) {
 }
 
 func (h *hub) fanOut(tp timedPacket) {
+	if tp.p.Arrived.IsZero() {
+		tp.p.Arrived = tp.at
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	switch p := tp.p; {
@@ -483,10 +491,17 @@ func (v *viewer) takeBurst() []driver.Packet {
 // push queues a packet. The hub calls it with h.mu held.
 func (v *viewer) push(tp timedPacket) {
 	p := tp.p
+	if p.Arrived.IsZero() {
+		p.Arrived = tp.at
+	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.finished || v.closed {
 		return
+	}
+	queueLen := maxQueueLen
+	if !v.shot && v.h.codec == driver.VP8 {
+		queueLen = vp8MaxQueueLen
 	}
 	if v.skip {
 		if !p.KeyFrame {
@@ -501,7 +516,7 @@ func (v *viewer) push(tp timedPacket) {
 		v.skip = false
 		v.queueConfigLocked()
 	}
-	if len(v.queue) >= maxQueueLen || v.size+len(p.Data) > maxQueueBytes {
+	if len(v.queue) >= queueLen || v.size+len(p.Data) > maxQueueBytes {
 		v.queue, v.size = nil, 0
 		if !p.KeyFrame {
 			v.skip = true

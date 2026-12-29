@@ -97,6 +97,9 @@ func writeResult(b *strings.Builder, res *gateway.Result, indent string) {
 	if res.Message != "" {
 		line(res.Message)
 	}
+	if res.Output != "" {
+		line(res.Output)
+	}
 	if res.Log != "" {
 		line(res.Log)
 	}

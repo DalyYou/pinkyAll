@@ -115,5 +115,6 @@ func vp8Packets(frame []byte, ts, base uint32) []driver.Packet {
 		Data:     frame,
 		PTS:      time.Duration(ts-base) * time.Second / clockRate,
 		KeyFrame: key,
+		Arrived:  time.Now(),
 	}}
 }

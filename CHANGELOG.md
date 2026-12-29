@@ -2,6 +2,11 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## Unreleased
+
+- The mirror of a remote Windows PC now lags less behind the PC: it starts at 1280x720 for new PCs, skips pictures that waited too long in a queue instead of showing them late, and the updated screen agent on the PC captures and encodes faster (update `screen_agent.py` on that PC and restart it).
+- Agents can now run `winapp ui` commands on a remote Windows PC through a new `phone_winapp` tool, such as listing windows, inspecting controls, clicking and typing, with read-only mode, rules and approvals applying as for other actions. `phone_launch` opens an app on a Windows PC from its full `.exe` path.
+
 ## 2026.1228.1 (2026-12-28)
 
 - On an iPhone, the diagnostic log now marks status bar details that come from an earlier read, so a report about a tap near the top of the screen is not misread. Thanks to @HanjingLaura.

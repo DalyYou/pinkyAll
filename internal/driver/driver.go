@@ -480,6 +480,11 @@ type Packet struct {
 	PTS      time.Duration
 	Config   bool // codec configuration (SPS/PPS/VPS); VP8 has none
 	KeyFrame bool
+	// Arrived is when the packet reached the receiving pipeline (the WebRTC
+	// viewer's RTP completion, or the gateway hub's fan-out), used by the
+	// player to skip pictures that waited too long in a queue. Zero means
+	// unknown, in which case no age-based skipping happens.
+	Arrived time.Time
 	// Turn is how many quarter turns clockwise put the picture the right
 	// way up, 0 to 3. Most streams are upright and leave it 0; an iPhone or
 	// iPad on iOS 27 sends its display as the panel is mounted, whatever
@@ -547,6 +552,20 @@ type MouseClicker interface {
 // down and dx > 0 scrolling right.
 type MouseScroller interface {
 	MouseScroll(ctx context.Context, p screen.Point, dx, dy int) error
+}
+
+// WinAppResult is what one `winapp ui` command returned on a Windows PC.
+type WinAppResult struct {
+	Stdout   string
+	Stderr   string
+	ExitCode int
+	TimedOut bool
+}
+
+// WinAppRunner is a Device that runs `winapp ui` commands on a remote
+// Windows PC (winremote). Other platforms do not implement it.
+type WinAppRunner interface {
+	RunWinApp(ctx context.Context, args []string) (WinAppResult, error)
 }
 
 // StreamResolutionPresets are the output-size choices a remote Windows PC's

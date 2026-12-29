@@ -10,6 +10,7 @@ import re
 import socket
 import threading
 import time
+import urllib.request
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
@@ -18,11 +19,168 @@ import av
 import numpy as np
 from aiortc import RTCConfiguration, RTCIceCandidate, RTCIceServer, RTCPeerConnection, RTCSessionDescription
 from aiortc import VideoStreamTrack
+from aiortc.mediastreams import MediaStreamError, VIDEO_CLOCK_RATE, VIDEO_TIME_BASE
 from aiortc.sdp import candidate_from_sdp
 from mss import mss
 from websockets import connect
 
 from input_bridge import InputBridge
+
+# Real-time VP8 settings for the remote screen track. aiortc 1.9.0 hardcodes
+# VP8E_SET_CPUUSED = -6 (quality, slow) and too few encoder threads at 720p.
+# screen_agent replaces its encoder with the same libvpx pipeline tuned for
+# low latency. Two threads are enough for 1080p at cpu_used=6; more threads
+# (8 on a 16-core Windows VM) made encode times jump to seconds when a second
+# viewer connected or other processes were busy. Both settings can be
+# overridden from the environment for A/B tests.
+VP8_CPU_USED_DEFAULT = 6
+VP8_THREADS_DEFAULT = 2
+logger = logging.getLogger("pinky.screen_agent")
+# Signaling is on the LAN. urllib on Windows reads the system/IE proxy from
+# the registry, and a proxy that is not configured to bypass LAN addresses
+# resets plain HTTP requests to the signaling server. Never proxy signaling.
+_SIGNAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _env_int(name: str, default: int, lo: int, hi: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    try:
+        return max(lo, min(hi, int(raw)))
+    except ValueError:
+        logger.warning("[ScreenTrack] ignoring invalid %s=%r", name, raw)
+        return default
+
+
+def install_tuned_vp8_encoder() -> bool:
+    """Tune aiortc's VP8 encoder for low-latency screen sharing.
+
+    Returns True when the replacement is installed. Any import or API mismatch
+    leaves aiortc's original encoder in place so screen sharing still works.
+    """
+    try:
+        import av as av_mod
+        from aiortc import codecs as aiortc_codecs
+        from aiortc.codecs import vpx as vpx
+        from aiortc.mediastreams import convert_timebase
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[ScreenTrack] tuned VP8 encoder unavailable: %s", exc)
+        return False
+
+    cpu_used = _env_int("PINKY_VP8_CPU_USED", VP8_CPU_USED_DEFAULT, -16, 16)
+    threads = _env_int("PINKY_VP8_THREADS", VP8_THREADS_DEFAULT, 1, 16)
+    lib, ffi = vpx.lib, vpx.ffi
+    realtime_usage = getattr(lib, "VPX_USAGE_REALTIME", None)
+
+    def check(result: int) -> None:
+        if result != lib.VPX_CODEC_OK:
+            reason = ffi.string(lib.vpx_codec_err_to_string(result)).decode("utf8")
+            raise Exception("libvpx error: " + reason)
+
+    class TunedVp8Encoder(vpx.Vp8Encoder):
+        def __init__(self) -> None:
+            super().__init__()
+            self._enc_frames = 0
+            self._enc_ms = 0.0
+            self._enc_since = time.monotonic()
+            self._applied_kbps: int | None = None
+
+        def encode(self, frame, force_keyframe: bool = False):
+            started = time.perf_counter()
+            assert isinstance(frame, av_mod.VideoFrame)
+            if frame.format.name != "yuv420p":
+                frame = frame.reformat(format="yuv420p")
+            if self.codec and (frame.width != self.cfg.g_w or frame.height != self.cfg.g_h):
+                lib.vpx_codec_destroy(self.codec)
+                self.codec = None
+            want_kbps = max(1, self.target_bitrate // 1000)
+            if not self.codec:
+                self.codec = ffi.new("vpx_codec_ctx_t *")
+                self.cfg.g_timebase.num = 1
+                self.cfg.g_timebase.den = VIDEO_CLOCK_RATE
+                self.cfg.g_lag_in_frames = 0
+                self.cfg.g_threads = threads
+                self.cfg.g_w = frame.width
+                self.cfg.g_h = frame.height
+                if realtime_usage is not None:
+                    self.cfg.g_usage = realtime_usage
+                self.cfg.rc_resize_allowed = 0
+                self.cfg.rc_end_usage = lib.VPX_CBR
+                self.cfg.rc_min_quantizer = 2
+                self.cfg.rc_max_quantizer = 56
+                self.cfg.rc_undershoot_pct = 100
+                self.cfg.rc_overshoot_pct = 15
+                self.cfg.rc_buf_initial_sz = 500
+                self.cfg.rc_buf_optimal_sz = 600
+                self.cfg.rc_buf_sz = 1000
+                self.cfg.rc_target_bitrate = want_kbps
+                self.cfg.kf_mode = lib.VPX_KF_AUTO
+                self.cfg.kf_max_dist = 3000
+                check(lib.vpx_codec_enc_init(self.codec, self.cx, self.cfg, 0))
+                lib.vpx_codec_control_(self.codec, lib.VP8E_SET_NOISE_SENSITIVITY, ffi.cast("int", 4))
+                lib.vpx_codec_control_(self.codec, lib.VP8E_SET_STATIC_THRESHOLD, ffi.cast("int", 1))
+                lib.vpx_codec_control_(self.codec, lib.VP8E_SET_CPUUSED, ffi.cast("int", cpu_used))
+                lib.vpx_codec_control_(
+                    self.codec, lib.VP8E_SET_TOKEN_PARTITIONS, ffi.cast("int", lib.VP8_ONE_TOKENPARTITION)
+                )
+                self.image = ffi.new("vpx_image_t *")
+                lib.vpx_img_wrap(self.image, lib.VPX_IMG_FMT_I420, frame.width, frame.height, 1, ffi.cast("void*", 1))
+                self._applied_kbps = want_kbps
+            elif self._applied_kbps != want_kbps:
+                self.cfg.rc_target_bitrate = want_kbps
+                check(lib.vpx_codec_enc_config_set(self.codec, self.cfg))
+                self._applied_kbps = want_kbps
+            for p in range(3):
+                self.image.planes[p] = ffi.cast("void*", frame.planes[p].buffer_ptr)
+                self.image.stride[p] = frame.planes[p].line_size
+            flags = lib.VPX_EFLAG_FORCE_KF if force_keyframe else 0
+            check(
+                lib.vpx_codec_encode(
+                    self.codec, self.image, frame.pts, self.timestamp_increment, flags, lib.VPX_DL_REALTIME
+                )
+            )
+            it = ffi.new("vpx_codec_iter_t *")
+            length = 0
+            while True:
+                pkt = lib.vpx_codec_get_cx_data(self.codec, it)
+                if not pkt:
+                    break
+                if pkt.kind == lib.VPX_CODEC_CX_FRAME_PKT:
+                    if length + pkt.data.frame.sz > len(self.buffer):
+                        new_buffer = bytearray(length + pkt.data.frame.sz)
+                        new_buffer[0:length] = self.buffer[0:length]
+                        self.buffer = new_buffer
+                    self.buffer[length : length + pkt.data.frame.sz] = ffi.buffer(
+                        pkt.data.frame.buf, pkt.data.frame.sz
+                    )
+                    length += pkt.data.frame.sz
+            payloads = self._packetize(self.buffer[:length], self.picture_id)
+            timestamp = convert_timebase(frame.pts, frame.time_base, VIDEO_TIME_BASE)
+            self.picture_id = (self.picture_id + 1) % (1 << 15)
+            elapsed_ms = (time.perf_counter() - started) * 1000.0
+            self._enc_frames += 1
+            self._enc_ms += elapsed_ms
+            now = time.monotonic()
+            if now - self._enc_since >= 2.0:
+                logger.info(
+                    "[Vp8Encoder] avg=%.1fms fps=%.1f size=%dx%d cpu_used=%d threads=%d",
+                    self._enc_ms / self._enc_frames,
+                    self._enc_frames / (now - self._enc_since),
+                    frame.width,
+                    frame.height,
+                    cpu_used,
+                    threads,
+                )
+                self._enc_frames = 0
+                self._enc_ms = 0.0
+                self._enc_since = now
+            return payloads, timestamp
+
+    aiortc_codecs.Vp8Encoder = TunedVp8Encoder
+    vpx.Vp8Encoder = TunedVp8Encoder
+    logger.info("[ScreenTrack] tuned VP8 encoder installed: cpu_used=%d threads=%d", cpu_used, threads)
+    return True
 
 
 @dataclass
@@ -43,7 +201,7 @@ class ScreenAgent:
         signaling_base: str,
         token: str,
         session_id: str | None = None,
-        fps: int = 10,
+        fps: int = 30,
         max_width: int = 1280,
         monitor_index: int = 1,
         trickle_ice: bool = False,
@@ -150,8 +308,6 @@ class ScreenAgent:
                 ctx.ice_gathering_complete.set()
 
     async def _register_agent(self) -> None:
-        import urllib.request
-
         payload = json.dumps(
             {
                 "token": self.token,
@@ -165,7 +321,7 @@ class ScreenAgent:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=20) as response:
+        with _SIGNAL_OPENER.open(req, timeout=20) as response:
             data = json.loads(response.read().decode("utf-8"))
         self.session_id = data["session_id"]
         self.agent_id = data.get("agent_id", "")
@@ -287,8 +443,6 @@ class ScreenAgent:
             print("[ScreenAgent] ICE gathering wait timed out, continue with current SDP")
 
     async def _post_answer(self, viewer_id: str, sdp: dict[str, Any]) -> None:
-        import urllib.request
-
         payload = json.dumps(
             {
                 "session_id": self.session_id,
@@ -304,7 +458,7 @@ class ScreenAgent:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10):
+        with _SIGNAL_OPENER.open(req, timeout=10):
             pass
 
     async def _post_ice(self, viewer_id: str, candidate) -> None:
@@ -329,7 +483,7 @@ class ScreenAgent:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=10):
+        with _SIGNAL_OPENER.open(req, timeout=10):
             pass
 
     def _handle_file_message(self, channel, viewer_id: str, ctx: PeerContext, payload: dict[str, Any]) -> None:
@@ -525,7 +679,7 @@ def parse_args() -> argparse.Namespace:
         help="Existing session ID to reuse. Leave empty to auto-register a new device session.",
     )
     parser.add_argument("--device-name", default=socket.gethostname(), help="Displayed device name")
-    parser.add_argument("--fps", type=int, default=10, help="Capture frame rate, default: 10")
+    parser.add_argument("--fps", type=int, default=30, help="Capture frame rate, default: 30")
     parser.add_argument(
         "--max-width",
         type=int,
@@ -574,9 +728,9 @@ def parse_args() -> argparse.Namespace:
 
 class ScreenTrack(VideoStreamTrack):
 
-    def __init__(self, fps: int = 10, max_width: int = 1280, monitor_index: int = 1):
+    def __init__(self, fps: int = 30, max_width: int = 1280, monitor_index: int = 1):
         super().__init__()
-        self._fps = fps
+        self._fps = max(1, int(fps or 30))
         self._max_width = max_width
         self._sct = mss()
         monitors = self._sct.monitors
@@ -598,6 +752,10 @@ class ScreenTrack(VideoStreamTrack):
         self._logged_first_error = False
         self._sent_frames = 0
         self._capture_error_count = 0
+        self._cap_frames = 0
+        self._cap_ms = 0.0
+        self._cap_since = time.monotonic()
+        self._bgra_unavailable = False
         self._target_resolution: tuple[int, int] | None = None
         print(
             "[ScreenTrack] capture monitor "
@@ -633,26 +791,44 @@ class ScreenTrack(VideoStreamTrack):
             "height": int(self._monitor.get("height", 0)),
         }
 
+    def _frame_from_raw(self, raw) -> av.VideoFrame:
+        # mss exposes a BGRA buffer; wrapping it avoids copying the frame
+        # twice (array -> BGR slice -> contiguous) before swscale.
+        try:
+            image = np.asarray(raw)
+        except Exception:
+            image = np.array(raw, dtype=np.uint8)
+        if image.ndim == 3 and image.shape[2] == 4:
+            if not self._bgra_unavailable:
+                try:
+                    return av.VideoFrame.from_ndarray(image, format="bgra")
+                except Exception as exc:  # noqa: BLE001
+                    self._bgra_unavailable = True
+                    logger.warning("[ScreenTrack] BGRA frame path unavailable, falling back: %s", exc)
+        frame_array = np.ascontiguousarray(image[:, :, :3])
+        return av.VideoFrame.from_ndarray(frame_array, format="bgr24")
+
+    def _reformat_output(self, frame: av.VideoFrame) -> av.VideoFrame:
+        if self._target_resolution is not None:
+            limit_w, limit_h = self._target_resolution
+            scale = min(limit_w / frame.width, limit_h / frame.height)
+            target_w = max(2, int(frame.width * scale))
+            target_h = max(2, int(frame.height * scale))
+            target_w -= target_w % 2
+            target_h -= target_h % 2
+            return frame.reformat(width=max(2, target_w), height=max(2, target_h), format="yuv420p")
+        if self._max_width > 0 and frame.width > self._max_width:
+            target_height = int(frame.height * self._max_width / frame.width)
+            target_height -= target_height % 2
+            return frame.reformat(width=self._max_width, height=target_height, format="yuv420p")
+        return frame.reformat(format="yuv420p")
+
     def capture_frame(self):
         """Grab one screen frame as yuv420p, shared by WebRTC and MJPEG."""
+        started = time.perf_counter()
         try:
             raw = self._sct.grab(self._monitor)
-            frame_array = np.ascontiguousarray(np.array(raw, dtype=np.uint8)[:, :, :3])
-            frame = av.VideoFrame.from_ndarray(frame_array, format="bgr24")
-            if self._target_resolution is not None:
-                limit_w, limit_h = self._target_resolution
-                scale = min(limit_w / frame.width, limit_h / frame.height)
-                target_w = max(2, int(frame.width * scale))
-                target_h = max(2, int(frame.height * scale))
-                target_w -= target_w % 2
-                target_h -= target_h % 2
-                frame = frame.reformat(width=max(2, target_w), height=max(2, target_h), format="yuv420p")
-            elif self._max_width > 0 and frame.width > self._max_width:
-                target_height = int(frame.height * self._max_width / frame.width)
-                target_height -= target_height % 2
-                frame = frame.reformat(width=self._max_width, height=target_height, format="yuv420p")
-            else:
-                frame = frame.reformat(format="yuv420p")
+            frame = self._reformat_output(self._frame_from_raw(raw))
             if self._capture_error_count > 0:
                 print("[ScreenTrack] capture recovered")
                 self._capture_error_count = 0
@@ -669,14 +845,42 @@ class ScreenTrack(VideoStreamTrack):
             width = max(1, int(self._monitor.get("width", 1280)))
             fallback = np.zeros((height, width, 3), dtype=np.uint8)
             frame = av.VideoFrame.from_ndarray(fallback, format="bgr24")
-            frame = frame.reformat(format="yuv420p")
+            frame = self._reformat_output(frame)
+        now = time.monotonic()
+        self._cap_frames += 1
+        self._cap_ms += (time.perf_counter() - started) * 1000.0
+        if now - self._cap_since >= 2.0:
+            logger.info(
+                "[ScreenTrack] capture avg=%.1fms fps=%.1f out=%dx%d",
+                self._cap_ms / self._cap_frames,
+                self._cap_frames / (now - self._cap_since),
+                frame.width,
+                frame.height,
+            )
+            self._cap_frames = 0
+            self._cap_ms = 0.0
+            self._cap_since = now
         if not self._logged_first_frame:
             print(f"[ScreenTrack] first frame captured: {frame.width}x{frame.height} @ {self._fps}fps")
             self._logged_first_frame = True
         self._sent_frames += 1
-        if self._sent_frames % self._fps == 0:
+        if self._sent_frames % max(1, self._fps) == 0:
             print(f"[ScreenTrack] sent frames: {self._sent_frames}")
         return frame
+
+    async def next_timestamp(self):
+        # aiortc's base pacing hardcodes 30 fps; honor --fps instead.
+        if self.readyState != "live":
+            raise MediaStreamError
+        if hasattr(self, "_timestamp"):
+            self._timestamp += max(1, int(VIDEO_CLOCK_RATE / self._fps))
+            wait = self._start + (self._timestamp / VIDEO_CLOCK_RATE) - time.time()
+            if wait > 0:
+                await asyncio.sleep(wait)
+        else:
+            self._start = time.time()
+            self._timestamp = 0
+        return self._timestamp, VIDEO_TIME_BASE
 
     async def recv(self):
         pts, time_base = await self.next_timestamp()
@@ -790,9 +994,12 @@ def main() -> None:
         logging.getLogger("aiortc").setLevel(logging.WARNING)
     mjpeg_server = None
     if args.mjpeg_port > 0:
+        # MJPEG fallback stays at most 10 fps; its JPEG encoding is heavy
+        # next to the WebRTC VP8 path, which runs at args.fps.
         mjpeg_server = start_mjpeg_server(
-            args.mjpeg_host, args.mjpeg_port, args.fps, args.max_width, args.monitor
+            args.mjpeg_host, args.mjpeg_port, min(args.fps, 10), args.max_width, args.monitor
         )
+    install_tuned_vp8_encoder()
     try:
         if args.signal:
             asyncio.run(async_main(args))

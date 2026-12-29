@@ -149,6 +149,7 @@ type Result struct {
 	Files      []FileView
 	Saved      []SavedFile  // files written for the agent on Pinky's computer (save.go)
 	Log        string       // phone_logs: the log lines or crash reports, as text
+	Output     string       // phone_winapp: the winapp ui command's stdout, clipped to 64 KB; Message notes timeouts, exit codes and stderr
 	Switches   []SwitchView // phone_device
 	About      *PhoneAbout  // phone_device's read: the phone's model, system, battery and storage
 

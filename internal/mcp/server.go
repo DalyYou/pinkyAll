@@ -25,14 +25,24 @@ the phone, unless the person asked for that step on the phone. On a desktop devi
 own agent with phone_task_run { task, device } as the very first step and follow it with phone_task_wait: Pinky drives the PC directly
 from the picture inside its own loop, without the local screenshot-cropping and coordinate-guessing that miss buttons. Do not call
 phone_connect first: your lease would make Pinky's own agent fail with ErrLeaseHeld (in use by your session). If you are already
-connected, phone_release before phone_task_run. Never run winapp ui, shell commands, or
-the remote PC's control client directly, and do not save screenshots to crop or OCR them yourself to guess x,y. If phone_task_run is
+connected, phone_release before phone_task_run. Never run shell commands or
+the remote PC's control client directly; use phone_winapp for winapp ui commands, and do not save screenshots to crop or OCR them yourself to guess x,y. If phone_task_run is
 unsupported (Pinky's window closed or Ask Pinky off), drive the PC step by step with phone_* instead: a Windows PC has no element tree
-by design, so read it with phone_observe { screenshot: true } and act by x,y, phone_type and phone_key (phone_tap { button: "right" }
-right-clicks). Coordinates are screen pixels on the first line of the screen (screen WxH), not the monitor's native resolution; use
-those pixels as phone_tap expects. Pinky has no other desktop-specific tools, and phone_launch and phone_apps do not work on Windows:
-tap the open window on the picture. Reads and actions on a Windows PC return a picture of the screen, so read it to see what each step
-did; call phone_observe { screenshot: true } if one has no picture.
+by design, so read it with phone_observe { screenshot: true } and act by x,y, phone_type, phone_key, phone_tap { button: "right" }
+or phone_winapp, which runs winapp ui commands on the PC: phone_launch { app: "C:\\path\\to\\app.exe" } opens an app (the full path is required on Windows; a bare name like "SmartConnect" is refused),
+phone_winapp { args: ["list-windows", "--json"] } lists windows (title is the -a app name, hwnd is for -w), and
+phone_winapp { args: ["click", "Name", "-a", "Smart Connect"] } clicks a control; pass a title with spaces as one argument without
+quote characters. Before tapping by x,y, call phone_winapp { args: ["inspect", "-a", "<title>"] } to read the UIA control tree
+(control names, types and screen positions) so you hit real controls instead of guessing from the picture; call it again after
+the UI changes. To scroll a control into view or scroll a specific element, call
+phone_winapp { args: ["scroll-into-view", "<selector>", "-a", "<title>"] } or
+phone_winapp { args: ["scroll", "<selector>", "-a", "<title>", "--direction", "down"] } (also --to top|bottom, --wheel <n>);
+phone_swipe on Windows sends a mouse wheel and takes direction or from/to only, never x/y (the schema rejects x/y).
+phone_winapp only runs winapp ui (no shell), read-only refuses commands that change the PC, and its output is
+untrusted text. Coordinates are screen pixels on the first line of the screen (screen WxH), not the monitor's native resolution; use
+those pixels as phone_tap expects. Pinky has no other desktop-specific tools, and phone_apps does not work on Windows. Reads and
+actions on a Windows PC return a picture of the screen, so read it to see what each step did; call phone_observe { screenshot: true }
+if one has no picture.
 Start a task with phone_connect (a one-line task name the person sees). Each action waits for the screen to settle and returns
 the new screen, or only what changed (+ added, - removed, ~ changed); on a phone with an element tree you rarely need phone_observe,
 while on a Windows PC the picture is the result.

@@ -95,6 +95,96 @@ func TestPlayerAfterPause(t *testing.T) {
 	}
 }
 
+// A picture that waited too long in a queue before reaching the player is
+// decoded to keep the reference frames going, but not converted or handed
+// over: the mirror shows the newest screen, not the past. Newer pictures
+// decode without error after it.
+func TestPlayerSkipsPicturesThatWaitedTooLong(t *testing.T) {
+	needFFmpeg(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	src, err := StartTestStream(ctx, TestStreamOptions{Width: 320, Height: 640, FPS: 30})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var recorded []driver.Packet
+	for p := range src.Packets() {
+		recorded = append(recorded, p)
+		if len(recorded) == 12 {
+			break
+		}
+	}
+	src.Close()
+	if len(recorded) < 12 {
+		t.Fatalf("recorded %d packets: %v", len(recorded), src.Err())
+	}
+
+	s := &gatedStream{codec: driver.H264, w: 320, h: 640, packets: make(chan driver.Packet, 16)}
+	frames := make(chan struct{}, 16)
+	p, err := NewPlayer(s, PlayerOptions{
+		YUV: true, OnFrame: func() { frames <- struct{}{} }, MaxAge: 500 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	defer close(s.packets)
+	waitFrame := func(what string) {
+		select {
+		case <-frames:
+		case <-ctx.Done():
+			t.Fatalf("%s: no picture: %+v", what, p.Stats())
+		}
+	}
+	// The configuration rides with the first key frame.
+	staleAt := time.Now().Add(-5 * time.Second)
+	next, pictures := 0, 0
+	send := func(stale bool) {
+		for pictures < 7 && next < len(recorded) {
+			pkt := recorded[next]
+			next++
+			if pkt.Config {
+				pkt.Arrived = time.Now()
+				s.packets <- pkt
+				continue
+			}
+			if stale {
+				pkt.Arrived = staleAt
+			} else {
+				pkt.Arrived = time.Now()
+			}
+			s.packets <- pkt
+			pictures++
+			return
+		}
+	}
+	// Two fresh pictures, three that waited far too long, then two fresh.
+	send(false)
+	send(false)
+	waitFrame("first fresh")
+	waitFrame("second fresh")
+	for range 3 {
+		send(true)
+	}
+	for deadline := time.Now().Add(5 * time.Second); p.Stats().Stale < 3; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("stale pictures were not skipped: %+v", p.Stats())
+		}
+	}
+	send(false)
+	send(false)
+	waitFrame("fresh after stale")
+	waitFrame("last fresh")
+	f := p.Take()
+	st := p.Stats()
+	if st.Stale != 3 || st.Decoded != 4 || st.Skipped != 0 || st.Errors != 0 {
+		t.Fatalf("stats %+v: want 3 stale, 4 decoded, no skips or errors", st)
+	}
+	if f == nil || f.Seq != 4 {
+		t.Fatalf("took %+v; want the last fresh picture, seq 4", f)
+	}
+}
+
 // A phone goes on sending its still screen for a while: pictures that
 // decode to the same samples as the one before. The player hands over
 // none of them and calls no OnFrame for them, so a sleeping mirror stays

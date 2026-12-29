@@ -40,9 +40,10 @@ const (
 	dialTimeout = 5 * time.Second
 	maxLine     = 64 << 20 // file downloads carry base64
 	// defaultStreamResolution is the initial output size Pinky asks
-	// screen_agent.py for, matching the reference web viewer's 1920x1080
-	// choice so a 1080p desktop is sharp from the first frame.
-	defaultStreamResolution = "1920x1080"
+	// screen_agent.py for. 1280x720 keeps the remote capture, VP8 encode and
+	// decode quick and fits the 1.5 Mbps WebRTC bitrate better than 1080p;
+	// the mirror's ⋯ menu still offers 1920x1080 and other presets.
+	defaultStreamResolution = "1280x720"
 	// portalControlPort is the control server port the portal probes for
 	// reachability, used as the default control address for discovered agents.
 	portalControlPort = "5005"
@@ -717,6 +718,29 @@ func (d *Device) winapp(ctx context.Context, args ...string) (string, error) {
 		return "", err
 	}
 	return r.Stdout, nil
+}
+
+// RunWinApp implements driver.WinAppRunner: it runs `winapp ui args...`
+// on the remote PC through server.py and returns what the command printed.
+// A non-zero exit code is a result, not an error; a command the server
+// stopped at its timeout comes back with TimedOut set and what it printed
+// so far. Bad args are refused here too, as a fallback to the gateway.
+func (d *Device) RunWinApp(ctx context.Context, args []string) (driver.WinAppResult, error) {
+	if err := driver.ValidateWinApp(args); err != nil {
+		return driver.WinAppResult{}, err
+	}
+	r, err := d.cli().exec(ctx, quoteCmd(append([]string{"winapp", "ui"}, args...)))
+	res := driver.WinAppResult{Stdout: r.Stdout, Stderr: r.Stderr, TimedOut: r.TimedOut}
+	if r.ExitCode != nil {
+		res.ExitCode = *r.ExitCode
+	}
+	if err != nil {
+		if r.TimedOut {
+			return res, nil
+		}
+		return driver.WinAppResult{}, err
+	}
+	return res, nil
 }
 
 // quoteCmd quotes arguments for a Windows cmd.exe command line.

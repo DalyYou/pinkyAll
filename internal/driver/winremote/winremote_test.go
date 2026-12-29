@@ -25,17 +25,22 @@ import (
 
 // tcpServer is the smallest windows_remote/server.py that speaks JSON lines.
 type tcpServer struct {
-	ln           net.Listener
-	token        string
-	host         string
-	shot         []byte
-	cmds         []string
-	deleted      []string
-	failShot     bool
-	windowsJSON   string
-	windowsPlain  string
-	shotPath      string // path written by the screenshot command
-	hwndFailures  int    // fail the next N screenshot commands and rotate the HWND
+	ln             net.Listener
+	token          string
+	host           string
+	shot           []byte
+	cmds           []string
+	deleted        []string
+	failShot       bool
+	windowsJSON    string
+	windowsPlain   string
+	shotPath       string // path written by the screenshot command
+	hwndFailures   int    // fail the next N screenshot commands and rotate the HWND
+	winappOut      string // stdout of a winapp ui command the fake does not know
+	winappErr      string // stderr of such a command
+	winappExit     int    // exit code of such a command
+	winappTimedOut bool   // such a command was stopped at the server's timeout
+	winappFail     bool   // such a command failed at the server (ok=false)
 }
 
 func newTCPServer(t *testing.T, token, host string) *tcpServer {
@@ -122,6 +127,16 @@ func (s *tcpServer) handle(conn net.Conn) {
 			}
 		}
 		resp = map[string]any{"ok": true, "exit_code": 0, "stdout": out}
+	case strings.Contains(req.Command, "winapp ui"):
+		switch {
+		case s.winappTimedOut:
+			resp = map[string]any{"ok": false, "timed_out": true, "exit_code": nil,
+				"stdout": s.winappOut, "stderr": s.winappErr, "error": "Command timed out after 30s"}
+		case s.winappFail:
+			resp = map[string]any{"ok": false, "error": "Execution failed: boom"}
+		default:
+			resp = map[string]any{"ok": true, "exit_code": s.winappExit, "stdout": s.winappOut, "stderr": s.winappErr}
+		}
 	default:
 		resp = map[string]any{"ok": true, "exit_code": 0, "stdout": ""}
 	}
@@ -565,5 +580,96 @@ func TestDesktopHWNDCachedAndInvalidated(t *testing.T) {
 	}
 	if n := countCmd(srv.cmds, "screenshot -w 66106"); n != 1 {
 		t.Errorf("fresh HWND 66106 not used: %v", srv.cmds)
+	}
+}
+
+// TestRunWinApp: a winapp ui command runs over the control connection with
+// each arg as a token, quoting an arg with spaces; stdout, stderr, a
+// non-zero exit code and a server timeout all come back as a result, while
+// bad args, a wrong token and a server error return an error.
+func TestRunWinApp(t *testing.T) {
+	srv := newTCPServer(t, "secret", "WIN-BOX-1")
+	d := &Device{control: srv.ln.Addr().String(), token: "secret"}
+	ctx := context.Background()
+
+	srv.winappOut, srv.winappErr = "clicked\n", "a warning\n"
+	res, err := d.RunWinApp(ctx, []string{"click", "Name", "-a", "Smart Connect"})
+	if err != nil {
+		t.Fatalf("RunWinApp: %v", err)
+	}
+	if res.Stdout != "clicked\n" || res.Stderr != "a warning\n" || res.ExitCode != 0 || res.TimedOut {
+		t.Fatalf("result = %+v", res)
+	}
+	want := `winapp ui click Name -a "Smart Connect"`
+	if got := srv.cmds[len(srv.cmds)-1]; got != want {
+		t.Errorf("command = %q, want %q", got, want)
+	}
+
+	srv.winappOut, srv.winappErr, srv.winappExit = "", "no such window", 2
+	res, err = d.RunWinApp(ctx, []string{"click", "Name", "-w", "123456"})
+	if err != nil {
+		t.Fatalf("non-zero exit should be a result: %v", err)
+	}
+	if res.ExitCode != 2 || res.Stdout != "" || res.Stderr != "no such window" || res.TimedOut {
+		t.Fatalf("non-zero result = %+v", res)
+	}
+
+	srv.winappOut, srv.winappErr, srv.winappExit, srv.winappTimedOut = "partial", "", 0, true
+	res, err = d.RunWinApp(ctx, []string{"wait-for", "Saved", "-a", "Smart Connect", "--timeout", "30000"})
+	if err != nil {
+		t.Fatalf("timeout should return the partial result: %v", err)
+	}
+	if !res.TimedOut || res.Stdout != "partial" {
+		t.Fatalf("timeout result = %+v", res)
+	}
+	srv.winappTimedOut = false
+
+	srv.winappFail = true
+	if _, err := d.RunWinApp(ctx, []string{"status", "-a", "App"}); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("server error = %v", err)
+	}
+	srv.winappFail = false
+
+	sent := len(srv.cmds)
+	for _, args := range [][]string{
+		nil,
+		{},
+		{"--help"},
+		{"ui", "list-windows"},
+		{"bash", "-c", "whoami"},
+		{"click", `"Name"`, "-a", "Smart Connect"},
+		{"click", "100%", "-a", "Smart Connect"},
+		{"click", "Name\nother", "-a", "Smart Connect"},
+		{"send-keys", "enter", "-a", "App", "--allow-system-keys"},
+		{"send-keys", "enter", "-a", "App", "--allow-system-keys=true"},
+		{"click", strings.Repeat("a", 2000), "-a", "App"},
+		{"click", strings.Repeat("a", 1000), strings.Repeat("b", 1000)},
+	} {
+		if _, err := d.RunWinApp(ctx, args); err == nil {
+			t.Errorf("RunWinApp accepted %q", args)
+		}
+	}
+	if len(srv.cmds) != sent {
+		t.Errorf("invalid args reached the server: %q", srv.cmds[sent:])
+	}
+
+	wrong := &Device{control: srv.ln.Addr().String(), token: "wrong"}
+	if _, err := wrong.RunWinApp(ctx, []string{"list-windows"}); err == nil || !strings.Contains(err.Error(), "Authentication failed") {
+		t.Fatalf("wrong token: %v", err)
+	}
+}
+
+// TestLaunchWithSpacedPath: phone_launch opens an app by its full path on
+// a Windows PC; the path's spaces stay inside one quoted argument.
+func TestLaunchWithSpacedPath(t *testing.T) {
+	srv := newTCPServer(t, "secret", "WIN-BOX-1")
+	d := &Device{control: srv.ln.Addr().String(), token: "secret"}
+	app := `C:\Program Files\Lenovo\Ready For Assistant\SmartConnect.exe`
+	if err := d.Launch(context.Background(), app); err != nil {
+		t.Fatal(err)
+	}
+	want := `cmd /c start "" "` + app + `"`
+	if got := srv.cmds[len(srv.cmds)-1]; got != want {
+		t.Errorf("launch command = %q, want %q", got, want)
 	}
 }

@@ -2,6 +2,11 @@
 
 Pinky 每个版本给用户带来了哪些变化，最新的在最前面。版本号是发布当天的日期（Asia/Shanghai 时区）加上当天的序号：2026.1107.2 是 2026 年 11 月 7 日的第二个版本。还没发布的说明先放在“Unreleased”下面，由下一个版本带走。英文版见 [CHANGELOG.md](CHANGELOG.md)；发布流程见 [docs/RELEASING.md](docs/RELEASING.md)。
 
+## Unreleased
+
+- 远端 Windows 电脑的同屏画面现在更跟手：新添加的电脑默认使用 1280x720，Pinky 会跳过在队列里等太久的画面而不是晚些再显示，更新后的 `screen_agent.py` 抓屏和编码也更快（需要在远端电脑上更新 `screen_agent.py` 并重启）。
+- 智能体现在可以通过新的 `phone_winapp` 工具在远端 Windows 电脑上运行 `winapp ui` 命令，例如列出窗口、查看控件、点击和输入；只读模式、规则和审批与其他操作一样生效。`phone_launch` 可以用完整的 `.exe` 路径打开 Windows 电脑上的应用。
+
 ## 2026.1228.1 (2026-12-28)
 
 - 在 iPhone 上，诊断日志现在会标出哪些状态栏信息来自之前的读取，排查屏幕顶部的点按问题时不容易看错。感谢 @HanjingLaura。

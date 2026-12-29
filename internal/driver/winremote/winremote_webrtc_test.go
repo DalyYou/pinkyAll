@@ -329,6 +329,15 @@ func TestWebRTCSignalPath(t *testing.T) {
 		}
 	}
 
+	// Opening the stream sends the default resolution first.
+	select {
+	case msg := <-controls:
+		if msg["type"] != "control" || msg["action"] != "set_resolution" || msg["resolution"] != defaultStreamResolution {
+			t.Errorf("initial control = %v, want resolution %s", msg, defaultStreamResolution)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("missing initial set_resolution control")
+	}
 	// SetStreamResolution sends a top-level control message and persists the
 	// choice so the next open re-applies it.
 	sr := dev.(driver.StreamResolutionSetter)

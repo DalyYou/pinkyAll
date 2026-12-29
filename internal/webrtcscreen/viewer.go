@@ -30,6 +30,10 @@ const (
 	// transient "state=closed" window while screen_agent.py re-registers.
 	sessionPollEvery = 200 * time.Millisecond
 	sessionGrace     = 5 * time.Second
+	// packetsBuffer is the number of complete frames the viewer may hold
+	// ahead of the gateway hub. The hub fans them out at once, so a deep
+	// channel would only hide stale pictures behind a slow consumer.
+	packetsBuffer = 8
 )
 
 // Viewer is a WebRTC receiver for one screen_agent video track, also exposing
@@ -97,7 +101,7 @@ func Open(ctx context.Context, sigBase, token, deviceName, sessionID, resolution
 	sig := newSignalClient(sigBase, token, fmt.Sprintf("pinky-%d", time.Now().UnixNano()))
 	v := &Viewer{
 		sig: sig, pc: pc, log: logger(log), resolution: resolution,
-		pk: make(chan driver.Packet, 64), done: make(chan struct{}), first: make(chan struct{}),
+		pk: make(chan driver.Packet, packetsBuffer), done: make(chan struct{}), first: make(chan struct{}),
 		keyCh: make(chan struct{}),
 	}
 	v.cancel = func() { _ = pc.Close() }

@@ -123,7 +123,7 @@ func TestToolList(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"phone_connect", "phone_release", "phone_observe", "phone_tap", "phone_type", "phone_swipe", "phone_pinch", "phone_drag", "phone_key",
-		"phone_launch", "phone_apps", "phone_batch", "phone_read_list", "phone_wait_for", "phone_files", "phone_app",
+		"phone_launch", "phone_winapp", "phone_apps", "phone_batch", "phone_read_list", "phone_wait_for", "phone_files", "phone_app",
 		"phone_logs", "phone_traffic", "phone_device", "phone_request_approval", "phone_handoff",
 		"phone_task_run", "phone_task_status", "phone_task_wait", "phone_task_steer", "phone_task_cancel", "phone_task_export", "phone_task_list"}
 	got := map[string]*sdk.Tool{}
@@ -517,7 +517,7 @@ func TestSettleMS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	acting := map[string]bool{"phone_tap": true, "phone_type": true, "phone_swipe": true, "phone_pinch": true, "phone_drag": true, "phone_key": true, "phone_launch": true, "phone_batch": true}
+	acting := map[string]bool{"phone_tap": true, "phone_type": true, "phone_swipe": true, "phone_pinch": true, "phone_drag": true, "phone_key": true, "phone_launch": true, "phone_winapp": true, "phone_batch": true}
 	for _, tool := range res.Tools {
 		schema, _ := json.Marshal(tool.InputSchema)
 		has := strings.Contains(string(schema), `"settle_ms":{`)

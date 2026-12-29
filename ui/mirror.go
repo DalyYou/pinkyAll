@@ -280,7 +280,8 @@ func (m *mirror) open() {
 				screenW, screenH = sized.ScreenSize()
 			}
 			p, err = video.NewPlayer(s, video.PlayerOptions{YUV: true, SkipRepeats: true, OnFrame: m.wake,
-				OnWaiting: m.nudge, StallAfter: mirrorStallAfter, Decoder: video.DecoderOptions{Software: software}})
+				OnWaiting: m.nudge, StallAfter: mirrorStallAfter, MaxAge: mirrorMaxAge,
+				Decoder: video.DecoderOptions{Software: software}})
 			if err != nil {
 				s.Close()
 			}
@@ -337,6 +338,11 @@ func (m *mirror) open() {
 // packets without giving a picture before the mirror opens the stream again
 // (video.PlayerOptions.StallAfter).
 const mirrorStallAfter = 3 * time.Second
+
+// mirrorMaxAge is how long a mirror keeps decoding a picture that waited in
+// a queue before its turn but no longer paints it (video.PlayerOptions.MaxAge):
+// showing it would only put the past on screen.
+const mirrorMaxAge = 200 * time.Millisecond
 
 // mirrorLate is how long a picture may wait to be painted before the mirror
 // logs it: the windows stopped painting the mirror while pictures came.

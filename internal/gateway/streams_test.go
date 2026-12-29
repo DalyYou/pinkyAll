@@ -24,6 +24,7 @@ func testPackets(t *testing.T) []driver.Packet {
 // feedStream is a driver.Stream the test feeds.
 type feedStream struct {
 	ch       chan driver.Packet
+	codec    driver.Codec
 	once     sync.Once
 	mu       sync.Mutex
 	closed   bool
@@ -44,7 +45,12 @@ func (s *feedStream) keyRequests() int {
 	return s.keyAsked
 }
 
-func (s *feedStream) Codec() driver.Codec           { return driver.H264 }
+func (s *feedStream) Codec() driver.Codec {
+	if s.codec != "" {
+		return s.codec
+	}
+	return driver.H264
+}
 func (s *feedStream) Size() (int, int)              { return 96, 64 }
 func (s *feedStream) Packets() <-chan driver.Packet { return s.ch }
 func (s *feedStream) Err() error {
@@ -91,6 +97,7 @@ func (s *feedStream) send(p driver.Packet) bool {
 type videoDev struct {
 	*demo.Device
 	mu      sync.Mutex
+	codec   driver.Codec // zero means H.264
 	streams []*feedStream
 	opened  chan *feedStream
 	noApp   bool // reads name no app, as during a hand-over between apps
@@ -124,7 +131,7 @@ func (v *videoDev) Stream(context.Context, driver.StreamOptions) (driver.Stream,
 			return nil, errors.New("a stream is already open")
 		}
 	}
-	s := &feedStream{ch: make(chan driver.Packet, 1024)}
+	s := &feedStream{ch: make(chan driver.Packet, 1024), codec: v.codec}
 	v.streams = append(v.streams, s)
 	v.opened <- s
 	return s, nil
@@ -356,6 +363,67 @@ func TestSlowViewerSkipsToAKeyFrame(t *testing.T) {
 	}
 	for i := 0; i < 9; i++ {
 		recv(t, slow)
+	}
+}
+
+// A live VP8 viewer keeps a shorter queue than an H.264 one: VP8 inter
+// frames depend on the ones before, so once it falls behind the hub drops
+// what it queued, waits for a key frame and asks the source for one.
+func TestVP8ViewerSkipsAtShorterQueue(t *testing.T) {
+	ctx := context.Background()
+	v := newVideoDev("pixel")
+	v.codec = driver.VP8
+	g := newVideoGateway(t, v)
+	slow, err := g.Stream(ctx, "pixel", driver.StreamOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer slow.Close()
+	src := v.open(t)
+	if c := slow.Codec(); c != driver.VP8 {
+		t.Fatalf("codec %s", c)
+	}
+	src.send(driver.Packet{KeyFrame: true, Data: []byte("k0")})
+	// Far fewer packets than an H.264 viewer's queue: only VP8's short
+	// queue makes the viewer fall behind here.
+	for i := 0; i < vp8MaxQueueLen+8; i++ {
+		src.send(driver.Packet{Data: []byte{byte(i)}})
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for src.keyRequests() == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the VP8 viewer did not fall behind and ask for a key frame at its short queue")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	src.send(driver.Packet{KeyFrame: true, Data: []byte("k1")})
+	for _, b := range []byte{1, 2, 3} {
+		src.send(driver.Packet{Data: []byte{b}})
+	}
+	n := 0
+	for {
+		p := recv(t, slow)
+		if string(p.Data) == "k1" {
+			if !p.KeyFrame {
+				t.Fatal("the viewer resumed at a picture that is not a key frame")
+			}
+			if p.Arrived.IsZero() {
+				t.Fatal("the viewer's packet has no arrival time")
+			}
+			break
+		}
+		if n++; n > 8 {
+			t.Fatalf("the VP8 viewer did not skip ahead: %d packets before the key frame", n)
+		}
+	}
+	for _, want := range []byte{1, 2, 3} {
+		p := recv(t, slow)
+		if p.KeyFrame || len(p.Data) != 1 || p.Data[0] != want {
+			t.Fatalf("after the key frame got key=%v data=%v, want %d", p.KeyFrame, p.Data, want)
+		}
+		if p.Arrived.IsZero() {
+			t.Fatal("the viewer's packet has no arrival time")
+		}
 	}
 }
 

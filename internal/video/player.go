@@ -74,6 +74,13 @@ type PlayerOptions struct {
 	// ends without waiting for that call; its goroutine and decoder are let
 	// go of whenever the call returns.
 	StallAfter time.Duration
+	// MaxAge is how long a packet may have waited since its arrival
+	// (driver.Packet.Arrived) before the player decodes but no longer
+	// converts or hands over its picture: a mirror shows the newest screen
+	// it can, not frames that sat in a queue. Packets whose Arrived is zero
+	// are never too old. Zero turns the check off. Decoding them still
+	// goes on, as later pictures depend on earlier ones.
+	MaxAge time.Duration
 	// OnWaiting is called on the player's goroutine, at most once a
 	// second, while new pictures come and none has been taken for over a
 	// second since one was handed over. A UI whose window should be
@@ -107,6 +114,7 @@ type Stats struct {
 	Shown      uint64        // pictures handed to Take
 	Dropped    uint64        // pictures replaced before Take saw them
 	Skipped    uint64        // packets skipped to catch up
+	Stale      uint64        // pictures decoded but not converted, as they waited longer than MaxAge
 	Idle       uint64        // pictures decoded but not converted, as nobody took any
 	Errors     uint64        // packets the decoder rejected
 	Decode     time.Duration // mean time from a packet's arrival to its picture out of the decoder
@@ -336,6 +344,7 @@ func (p *Player) run(dec *Decoder) {
 		default:
 		}
 		received := time.Now()
+		stale := p.opt.MaxAge > 0 && !pkt.Arrived.IsZero() && received.Sub(pkt.Arrived) > p.opt.MaxAge
 		p.at(stageNone)
 		p.busy.Store(received.UnixNano())
 		turn := pkt.Turn
@@ -375,6 +384,13 @@ func (p *Player) run(dec *Decoder) {
 					break
 				}
 				decoded := time.Now()
+				if stale {
+					p.mu.Lock()
+					p.stats.Stale++
+					p.mu.Unlock()
+					stall.picture()
+					continue
+				}
 				p.at(stageConvert)
 				shown, err := p.convert(dec, pic, turn, received, decoded)
 				if err != nil {
