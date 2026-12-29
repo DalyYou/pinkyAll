@@ -116,8 +116,21 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 		} else {
 			w = wait{due: d.at, since: now}
 		}
+		skip := func(why string) {
+			r := Run{Due: d.at, Missed: d.missed, End: Skipped, Reason: why, Ended: now}
+			if got, rec, err := sc.Store.finish(s, r); err == nil {
+				h.Report(got, rec)
+			} else {
+				// Keep an existing wait on retry. Starting a new one here
+				// would give a missed time a fresh grace period.
+				if ok && !errors.Is(err, errNotDue) && !errors.Is(err, ErrNotFound) {
+					waits[s.ID] = w
+				}
+				sc.unsaved(s, err)
+			}
+		}
 		if late > sc.Grace {
-			sc.skip(h, s, Run{Due: d.at, Missed: d.missed}, SkipNotRunning, now)
+			skip(SkipNotRunning)
 			continue
 		}
 		sc.mu.Lock()
@@ -137,7 +150,7 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 				waits[s.ID] = w
 				continue
 			}
-			sc.skip(h, s, Run{Due: d.at, Missed: d.missed}, SkipBusy, now)
+			skip(SkipBusy)
 			continue
 		}
 		why := h.Check(s)
@@ -157,7 +170,7 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 		case (why == SkipBusy || why == SkipInUse || why == SkipOffline && now.Sub(w.away) < sc.Connect) && now.Sub(w.since) < sc.Wait:
 			waits[s.ID] = w
 		default:
-			sc.skip(h, s, Run{Due: d.at, Missed: d.missed}, why, now)
+			skip(why)
 		}
 	}
 	sc.mu.Lock()
@@ -247,16 +260,6 @@ func (sc *Scheduler) start(h Host, s Schedule, r Run, now time.Time) error {
 		}
 	}()
 	return nil
-}
-
-// skip records a time that did not run, and why.
-func (sc *Scheduler) skip(h Host, s Schedule, r Run, why string, now time.Time) {
-	r.End, r.Reason, r.Ended = Skipped, why, now
-	if got, rec, err := sc.Store.finish(s, r); err == nil {
-		h.Report(got, rec)
-	} else {
-		sc.unsaved(s, err)
-	}
 }
 
 // unsaved logs a start or an end that could not be saved, which the person

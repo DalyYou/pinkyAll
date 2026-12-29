@@ -126,11 +126,12 @@ func (st *Store) Save(s Schedule, now time.Time) (Schedule, error) {
 		st.mu.Unlock()
 		return Schedule{}, ErrNotFound
 	}
+	var old Schedule
 	if i < 0 {
 		s.ID, s.Created, s.Runs, s.LastMet, s.Notified = newID(), now, nil, nil, time.Time{}
 		st.list = append(st.list, s)
 	} else {
-		old := st.list[i]
+		old = st.list[i]
 		s.Created, s.Runs, s.LastMet, s.Notified = old.Created, old.Runs, old.LastMet, old.Notified
 		if s.Condition != old.Condition {
 			// Another condition: the last time the old one held says
@@ -139,11 +140,22 @@ func (st *Store) Save(s Schedule, now time.Time) (Schedule, error) {
 		}
 		st.list[i] = s
 	}
+	// A failed save must not leave a draft due or save it twice on retry.
+	if err := st.write(); err != nil {
+		if i < 0 {
+			st.list = slices.Delete(st.list, len(st.list)-1, len(st.list))
+		} else {
+			st.list[i] = old
+		}
+		st.mu.Unlock()
+		return Schedule{}, err
+	}
 	out := s.clone()
-	return out, st.commit()
+	st.changedAndUnlock()
+	return out, nil
 }
 
-// Delete removes a schedule.
+// Delete removes a schedule. It stays when the file cannot be written.
 func (st *Store) Delete(id string) error {
 	st.mu.Lock()
 	i := st.index(id)
@@ -151,19 +163,40 @@ func (st *Store) Delete(id string) error {
 		st.mu.Unlock()
 		return ErrNotFound
 	}
+	old := st.list[i]
 	st.list = slices.Delete(st.list, i, i+1)
-	return st.commit()
+	if err := st.write(); err != nil {
+		st.list = slices.Insert(st.list, i, old)
+		st.mu.Unlock()
+		return err
+	}
+	st.changedAndUnlock()
+	return nil
 }
 
 // SetPaused pauses a schedule or resumes it. Resumed, it is next due at
 // its first time after now: what was due while it was paused does not run.
+// It stays as it was when the file cannot be written.
 func (st *Store) SetPaused(id string, paused bool, now time.Time) error {
-	return st.update(id, nil, func(s *Schedule) {
-		if s.Paused && !paused {
-			s.Cursor = now
-		}
-		s.Paused = paused
-	})
+	st.mu.Lock()
+	i := st.index(id)
+	if i < 0 {
+		st.mu.Unlock()
+		return ErrNotFound
+	}
+	s := &st.list[i]
+	wasPaused, cursor := s.Paused, s.Cursor
+	if s.Paused && !paused {
+		s.Cursor = now
+	}
+	s.Paused = paused
+	if err := st.write(); err != nil {
+		s.Paused, s.Cursor = wasPaused, cursor
+		st.mu.Unlock()
+		return err
+	}
+	st.changedAndUnlock()
+	return nil
 }
 
 // NextDue is when the first schedule is due next after now, among those

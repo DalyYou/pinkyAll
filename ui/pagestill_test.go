@@ -60,6 +60,26 @@ func TestPageStill(t *testing.T) {
 	}
 }
 
+// TestStartedHiddenOpensNoStream: the first build of a window made hidden
+// opens no stream, though the window does not read as hidden yet (GitHub
+// issue #469); once it has shown, the stream opens.
+func TestStartedHiddenOpensNoStream(t *testing.T) {
+	ta := newTestApp(t, fakeapi.OnePhone)
+	ta.app.opt.Hidden = true
+	ta.sync()
+	tt := mg.NewTester(ta.view, 1280, 820)
+	tt.Frame()
+	for id, m := range ta.mirrors {
+		t.Errorf("%s: a mirror, %q, before the window showed", id, m.state)
+	}
+	ta.shownOnce = true
+	tt.Frame()
+	// Without video in tests, a mirror that tried to open has failed.
+	if m := ta.mirrors["pixel-9"]; m == nil || m.state != "failed" {
+		t.Errorf("mirror once the window showed = %+v, want one that tried to open", m)
+	}
+}
+
 // TestUnseenOpensNoStream verifies that hidden window builds don't open or
 // keep streams running, and reopen them once shown again.
 func TestUnseenOpensNoStream(t *testing.T) {

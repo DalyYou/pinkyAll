@@ -84,16 +84,25 @@ func newModel(cfg Config, key string, hc *http.Client, system string, tools []to
 	return newClaude(cfg, key, hc, system, tools), nil
 }
 
-// Old screens leave the conversation when it grows past keepChars: the
-// results of all but the last keepResults calls become cleared, all at
-// once, so that a prompt cache keeps working until the next time. It is
-// for APIs that do not clear them themselves (Anthropic's own API does,
-// with context editing). About 4 characters make a token, so this keeps
-// a conversation near 40k tokens.
+// Old screens leave the conversation when it grows past keepChars, or
+// past keepBytes of encoded history so base64 screenshots do not push a
+// request over an API gateway's body limit (such as Azure Application
+// Gateway's 5 MiB limit) before keepChars is reached. The results of all
+// but the last keepResults calls become cleared, all at once, so that a
+// prompt cache keeps working until the next time; if the remaining
+// history is still larger than keepBytes, older results before the latest
+// turn are cleared too, and last the pictures the person shared. It is for
+// APIs that do not clear them themselves (Anthropic's own API does, with
+// context editing). About 4 characters make a token, so keepChars keeps a
+// conversation near 40k tokens.
 const (
 	keepChars   = 160_000
+	keepBytes   = 3 << 20
 	keepResults = 5
 	cleared     = "[Removed to save space. Call phone_observe to see the screen again.]"
+	// sharedGone stands for pictures the person shared, which no call brings
+	// back: they go last, only when the history is still over keepBytes.
+	sharedGone = "[The pictures the person shared were removed to save space. They cannot be shown again.]"
 )
 
 // imageChars is what a screenshot counts as against keepChars: about the

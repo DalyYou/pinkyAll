@@ -69,6 +69,7 @@ type rPart struct {
 	Type     string `json:"type"`
 	Text     string `json:"text,omitempty"`
 	ImageURL string `json:"image_url,omitempty"`
+	shared   bool   // a picture the person shared, not a screenshot (clearOld)
 }
 
 // rOutput is what Pinky reads of an item of the model's output.
@@ -153,6 +154,9 @@ func (r *responses) send(ctx context.Context, results []result, text string) (*t
 	var shared []rPart
 	if text != "" {
 		shared = rImageParts(r.pending)
+		for i := range shared {
+			shared[i].shared = true
+		}
 		r.pending = nil
 	}
 	if r.noImages {
@@ -328,11 +332,12 @@ func (r *responses) dropImages() {
 }
 
 // clearOld clears old tool results and screenshots once the history grows
-// past keepChars, as openAI's does.
+// past keepChars or keepBytes, as openAI's does.
 func (r *responses) clearOld() {
 	var outs []int
-	size := 0
+	size, rawBytes := 0, 0
 	for i, it := range r.history {
+		rawBytes += rItemBytes(it)
 		switch {
 		case it.Type == "function_call_output":
 			outs = append(outs, i)
@@ -347,27 +352,101 @@ func (r *responses) clearOld() {
 			}
 		}
 	}
-	if size <= keepChars || len(outs) <= keepResults {
+	if size <= keepChars && rawBytes <= keepBytes {
 		return
 	}
-	keep := outs[len(outs)-keepResults]
-	for i := range r.history[:keep] {
-		it := &r.history[i]
-		if it.Type == "function_call_output" {
-			it.Output = cleared
-			continue
-		}
-		parts, ok := it.Content.([]rPart)
-		if !ok {
-			continue
-		}
-		var texts []string
-		for _, p := range parts {
-			if p.Type == "input_text" && p.Text != shotLabel {
-				texts = append(texts, p.Text)
-			}
-		}
-		texts = append(texts, cleared)
-		it.Content = strings.Join(texts, "\n")
+	if len(outs) == 0 {
+		return
 	}
+	clearedTo := 0
+	clearTo := func(keep int) {
+		for i := clearedTo; i < keep; i++ {
+			rawBytes -= clearRItem(&r.history[i])
+		}
+		if keep > clearedTo {
+			clearedTo = keep
+		}
+	}
+	lastTurn := outs[len(outs)-1]
+	for lastTurn > 0 && r.history[lastTurn-1].Type == "function_call_output" {
+		lastTurn--
+	}
+	if len(outs) > keepResults {
+		clearTo(min(outs[len(outs)-keepResults], lastTurn))
+	}
+	if rawBytes <= keepBytes {
+		return
+	}
+	for _, idx := range outs {
+		if idx > lastTurn || rawBytes <= keepBytes {
+			break
+		}
+		if idx > clearedTo {
+			clearTo(idx)
+		}
+	}
+	for i := 0; i < lastTurn && rawBytes > keepBytes; i++ {
+		rawBytes -= dropRPictures(&r.history[i], true, sharedGone)
+	}
+}
+
+func rItemBytes(it rItem) int {
+	if it.raw != nil {
+		return len(it.raw)
+	}
+	n := len(it.Output)
+	switch c := it.Content.(type) {
+	case string:
+		n += len(c)
+	case []rPart:
+		for _, p := range c {
+			n += len(p.Text) + len(p.ImageURL)
+		}
+	}
+	return n
+}
+
+// clearRItem is clearOAMessage for an item of the Responses API.
+func clearRItem(it *rItem) int {
+	if it.Type == "function_call_output" {
+		before := len(it.Output)
+		it.Output = cleared
+		return before - len(cleared)
+	}
+	return dropRPictures(it, false, cleared)
+}
+
+// dropRPictures is dropOAPictures for an item of the Responses API.
+func dropRPictures(it *rItem, shared bool, note string) int {
+	parts, ok := it.Content.([]rPart)
+	if !ok {
+		return 0
+	}
+	before := rItemBytes(*it)
+	var kept []rPart
+	var texts []string
+	dropped, pictures := false, false
+	for _, p := range parts {
+		switch {
+		case p.Type == "input_image" && p.shared == shared:
+			dropped = true
+			continue
+		case p.Type == "input_image":
+			pictures = true
+		case !shared && p.Text == shotLabel:
+			continue
+		default:
+			texts = append(texts, p.Text)
+		}
+		kept = append(kept, p)
+	}
+	if !dropped {
+		return 0
+	}
+	if pictures {
+		it.Content = append(kept, rPart{Type: "input_text", Text: note})
+	} else {
+		it.Content = strings.Join(append(texts, note), "\n")
+	}
+	return before - rItemBytes(*it)
 }

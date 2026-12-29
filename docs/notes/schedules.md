@@ -2,6 +2,8 @@
 
 The person gives Pinky's own agent (Ask Pinky) a task to run at set times: once, every day, on weekdays, on some days of the week, or every few hours. A task may carry a condition ("tell me only if it will rain"): it runs every time, but the person hears of it only when the condition holds. This note records how it works on the computer and on Android, what happens when nobody watches, and why the iPhone has no schedules of its own.
 
+If saving a new or edited schedule fails, the scheduler keeps the previous list and sends no change notification. Retrying a new schedule saves it only once. Deleting, pausing and resuming work the same way. How a run ended is kept in memory even when it cannot be written, as the run did happen. Run `go test ./internal/schedule -run 'TestSaveWriteFailure|TestDeletePauseWriteFailure'` to check this with a temporary file.
+
 ## Pieces
 
 | Piece | Where | What it does |
@@ -20,6 +22,7 @@ The person gives Pinky's own agent (Ask Pinky) a task to run at set times: once,
 - **Condition** and **cooldown**: the agent says in finish whether the condition holds (`Run.Met`). The person is told only when it holds, and at most once per cooldown (none, an hour, a day). If the condition changes during a run, its result stays in the history and is reported under the old condition. It does not count as a match or start a cooldown for the new one.
 - **Paused**: kept, but never due. Run now still works.
 - **Starting a run**: after the host checks the phone, the store checks that the schedule still exists, is active and has not passed that time. A pause, edit, deletion or another tick during the check can therefore prevent a run or skip. If recording the start fails, the task does not run and the time stays due, keeping how long it has waited; the failure is logged.
+- **Retrying a skip**: if saving a skip fails, the next tick checks again without restarting the wait for a busy or disconnected phone. A time already missed gets no new grace period. Run `go test ./internal/schedule -run TestSkipWriteFailureKeepsTheWait` with a fake phone and a temporary file.
 - **Runs**: the last 10, newest first, each with how it ended, its summary, steps and cost. `LastMet` keeps the last run whose condition held even after it drops out of the 10.
 
 Saving a schedule moves its cursor to now, so that an edit never runs a time that was due before it.

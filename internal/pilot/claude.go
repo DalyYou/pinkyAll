@@ -370,11 +370,14 @@ func imageBlocks(images []image) []any {
 	return out
 }
 
-// clearOld clears old tool results once the history grows past keepChars.
+// clearOld clears old tool results once the history grows past keepChars
+// or keepBytes.
 func (c *claude) clearOld() {
 	var trs []*anToolResult
-	size := 0
-	for _, m := range c.history {
+	var trMsg []int
+	size, rawBytes := 0, 0
+	for i, m := range c.history {
+		rawBytes += anMessageBytes(m)
 		if m.Role != "user" {
 			continue
 		}
@@ -384,6 +387,7 @@ func (c *claude) clearOld() {
 				continue
 			}
 			trs = append(trs, tr)
+			trMsg = append(trMsg, i)
 			for _, p := range tr.Content {
 				switch p := p.(type) {
 				case anText:
@@ -394,10 +398,95 @@ func (c *claude) clearOld() {
 			}
 		}
 	}
-	if size <= keepChars {
+	if size <= keepChars && rawBytes <= keepBytes {
 		return
 	}
-	for _, tr := range trs[:max(0, len(trs)-keepResults)] {
+	clearTR := func(tr *anToolResult) {
+		before := anToolResultBytes(tr)
 		tr.Content = []any{anText{Type: "text", Text: cleared}}
+		rawBytes -= before - anToolResultBytes(tr)
 	}
+	// The latest message's results stay, however many: the model has not
+	// seen them yet.
+	lastMsg := len(c.history) - 1
+	clearedTo := max(0, len(trs)-keepResults)
+	for clearedTo > 0 && trMsg[clearedTo-1] == lastMsg {
+		clearedTo--
+	}
+	for _, tr := range trs[:clearedTo] {
+		clearTR(tr)
+	}
+	if rawBytes <= keepBytes {
+		return
+	}
+	// Still over keepBytes: drop older tool results before the latest
+	// message, and last the pictures the person shared, which no call
+	// brings back.
+	for i := clearedTo; i < len(trs) && rawBytes > keepBytes; i++ {
+		if trMsg[i] >= lastMsg {
+			break
+		}
+		clearTR(trs[i])
+	}
+	for i := 0; i < lastMsg && rawBytes > keepBytes; i++ {
+		if c.history[i].Role == "user" {
+			rawBytes -= clearAnImages(&c.history[i])
+		}
+	}
+}
+
+func anMessageBytes(m anMessage) int {
+	n := 0
+	for _, b := range m.Content {
+		switch b := b.(type) {
+		case json.RawMessage:
+			n += len(b)
+		case anText:
+			n += len(b.Text)
+		case anImage:
+			n += len(b.Source.Data)
+		case *anToolResult:
+			n += anToolResultBytes(b)
+		}
+	}
+	return n
+}
+
+func anToolResultBytes(tr *anToolResult) int {
+	n := 0
+	for _, p := range tr.Content {
+		switch p := p.(type) {
+		case anText:
+			n += len(p.Text)
+		case anImage:
+			n += len(p.Source.Data)
+		}
+	}
+	return n
+}
+
+// clearAnImages takes the pictures the person shared out of a message, and
+// returns how many bytes went.
+func clearAnImages(m *anMessage) int {
+	hasImage := false
+	for _, b := range m.Content {
+		if _, ok := b.(anImage); ok {
+			hasImage = true
+			break
+		}
+	}
+	if !hasImage {
+		return 0
+	}
+	before := anMessageBytes(*m)
+	out := make([]any, 0, len(m.Content))
+	for _, b := range m.Content {
+		if _, ok := b.(anImage); ok {
+			continue
+		}
+		out = append(out, b)
+	}
+	out = append(out, anText{Type: "text", Text: sharedGone})
+	m.Content = out
+	return before - anMessageBytes(*m)
 }

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -493,5 +494,70 @@ func TestChatFirstFallback(t *testing.T) {
 	}
 	if got := f.paths(); len(got) != 1 {
 		t.Fatalf("requests: %v", got)
+	}
+}
+
+func TestResponsesClearOldByBytes(t *testing.T) {
+	shot := make([]byte, 300_000) // ~400 KB base64 each
+	r := newResponses(Config{Provider: OpenAI, Model: "m"}, "k", http.DefaultClient, "s", nil)
+	r.history = append(r.history, rItem{Role: "user", Content: "collect beans"})
+	for i := range 12 {
+		r.history = append(r.history,
+			rItem{Type: "function_call_output", CallID: strconv.Itoa(i), Output: "settled"},
+			rItem{Role: "user", Content: append([]rPart{{Type: "input_text", Text: shotLabel}}, rImageParts([]image{{data: shot}})...)},
+		)
+	}
+	r.clearOld()
+	total, keptShots := 0, 0
+	for _, it := range r.history {
+		total += rItemBytes(it)
+		if parts, ok := it.Content.([]rPart); ok {
+			for _, p := range parts {
+				if p.Type == "input_image" {
+					keptShots++
+				}
+			}
+		}
+	}
+	if keptShots != keepResults {
+		t.Fatalf("responses batch trim kept %d screenshots, want %d", keptShots, keepResults)
+	}
+	if total > keepBytes {
+		t.Fatalf("responses batch trim left %d bytes, want <= %d", total, keepBytes)
+	}
+
+	// Fallback when the last keepResults alone exceed keepBytes, with
+	// parallel function_call_output items in the latest turn.
+	huge := make([]byte, 750_000) // ~1 MiB base64 each
+	r2 := newResponses(Config{Provider: OpenAI, Model: "m"}, "k", http.DefaultClient, "s", nil)
+	r2.history = append(r2.history, rItem{Role: "user", Content: append(rImageParts([]image{{data: huge}}), rPart{Type: "input_text", Text: "start task"})})
+	for i := range 4 {
+		r2.history = append(r2.history,
+			rItem{Type: "function_call_output", CallID: strconv.Itoa(i), Output: "old-" + strconv.Itoa(i)},
+			rItem{Role: "user", Content: append([]rPart{{Type: "input_text", Text: shotLabel}}, rImageParts([]image{{data: huge}})...)},
+		)
+	}
+	r2.history = append(r2.history,
+		rItem{Type: "function_call_output", CallID: "last-a", Output: "latest-a"},
+		rItem{Type: "function_call_output", CallID: "last-b", Output: "latest-b"},
+		rItem{Role: "user", Content: append([]rPart{{Type: "input_text", Text: shotLabel}}, rImageParts([]image{{data: huge}})...)},
+	)
+	r2.clearOld()
+	total2 := 0
+	for _, it := range r2.history {
+		total2 += rItemBytes(it)
+	}
+	if total2 > keepBytes {
+		t.Fatalf("responses fallback left %d bytes, want <= %d", total2, keepBytes)
+	}
+	n := len(r2.history)
+	if r2.history[n-3].Output != "latest-a" || r2.history[n-2].Output != "latest-b" {
+		t.Fatalf("latest parallel outputs cleared: %q, %q", r2.history[n-3].Output, r2.history[n-2].Output)
+	}
+	if _, ok := r2.history[n-1].Content.([]rPart); !ok {
+		t.Fatalf("latest screenshot cleared: %T", r2.history[n-1].Content)
+	}
+	if got, ok := r2.history[0].Content.(string); !ok || !strings.Contains(got, "start task") {
+		t.Fatalf("first turn task text lost: %#v", r2.history[0].Content)
 	}
 }

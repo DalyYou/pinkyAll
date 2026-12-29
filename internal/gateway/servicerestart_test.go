@@ -346,11 +346,9 @@ func TestManualRestartCountsForLimit(t *testing.T) {
 	}
 	// Wait for the listing after the restart first: otherwise the line from
 	// before it passes the wait below, and that listing brings the iPhone
-	// back after it, so the connection finds it online.
-	waitFor(t, "the iPhone back", func() bool {
-		v, _ := viewOf(g, "iphone")
-		return v.Status != DeviceNeedsSetup && v.StatusLine != "Lost on Wi-Fi"
-	})
+	// back after it, so the connection finds it online. Wait for it to be
+	// open, not only listed: an open that ends after the loss does the same.
+	waitFor(t, "the iPhone back", func() bool { v, _ := viewOf(g, "iphone"); return v.Status == DeviceIdle })
 	p.lost.Store(true)
 	waitFor(t, "the iPhone lost again", func() bool { v, _ := viewOf(g, "iphone"); return v.StatusLine == "Lost on Wi-Fi" })
 	s := g.OpenSession(agent)

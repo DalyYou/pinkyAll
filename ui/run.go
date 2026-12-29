@@ -690,7 +690,7 @@ func (a *app) ready() {
 	// view builds anew and opens them.
 	a.main.OnHide(a.mainHid)
 	a.main.OnMinimize(a.mainHid)
-	a.main.OnShow(a.main.Invalidate)
+	a.main.OnShow(func() { a.shownOnce = true; a.main.Invalidate() })
 	a.main.OnRestore(a.main.Invalidate)
 	a.main.OnFocus(func() { a.focused = true; a.regularApp(); a.syncPanel() })
 	a.main.OnBlur(func() { a.focused = false; a.syncPanel() })

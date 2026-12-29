@@ -35,11 +35,12 @@ type mirror struct {
 	gen     int
 	cancel  context.CancelFunc
 	player  *video.Player
-	bitmap  *mg.Bitmap   // the picture at its own size
-	frame   *video.Frame // the picture the bitmap shows
-	visible video.YUV    // the unpadded view of the frame, sharing its planes and strides
-	state   string       // "connecting", "playing", "failed", "still" (held: no stream, the last picture kept)
-	opening bool         // a try to open the stream is under way
+	bitmap  *mg.Bitmap      // the picture at its own size
+	frame   *video.Frame    // the picture the bitmap shows
+	visible video.YUV       // the unpadded view of the frame, sharing its planes and strides
+	panel   image.Rectangle // sideways panel inside the encoded frame, empty on normal displays
+	state   string          // "connecting", "playing", "failed", "still" (held: no stream, the last picture kept)
+	opening bool            // a try to open the stream is under way
 	err     error
 	retry   time.Time
 	used    int
@@ -782,6 +783,7 @@ func (a *app) mirrorView(c *mg.Context, m *mirror, d gateway.DeviceView, t *gate
 				if m.screenW > 0 && m.screenH > 0 && m.screenW <= f.YUV.Width && m.screenH <= f.YUV.Height {
 					m.visible.Width, m.visible.Height = m.screenW, m.screenH
 				}
+				m.panel = yddPanel(d.Info, m.agent, f.Turn, &m.visible)
 				m.bitmap = showPlanes(m.bitmap, &m.visible)
 				m.halves.next(&m.visible)
 				w, h := m.visible.Width, m.visible.Height
@@ -806,8 +808,7 @@ func (a *app) mirrorView(c *mg.Context, m *mirror, d gateway.DeviceView, t *gate
 		// A still, or a still opening its stream again, shows the picture
 		// it holds: halved as often as this surface's pixels need.
 		if m.bitmap != nil && (m.state == "playing" || m.state == "still" || m.state == "connecting") {
-			bm, src := m.halves.pictureFor(m.bitmap, m.turn, r, pt.Scale())
-			pt.Clip(r, radius, func() { drawTurned(pt, bm, src, r, m.turn) })
+			pt.Clip(r, radius, func() { m.drawPicture(pt, r) })
 		}
 		if outline && !locked && m.picW > 0 {
 			// Keep target outlines inside the screen.

@@ -566,6 +566,7 @@ func (a *app) moreControls(c *mg.Context, d gateway.DeviceView, m *mirror) {
 // home folder) as a PNG marked as sRGB, as the phones mark their own.
 func (a *app) saveScreenshot(m *mirror, name string) {
 	pic, turn := m.lastPicture()
+	panel := m.panel
 	if pic == nil {
 		a.toasts = append(a.toasts, locales.PhoneNoPicture())
 		return
@@ -577,7 +578,7 @@ func (a *app) saveScreenshot(m *mirror, name string) {
 	now := time.Now()
 	path := filepath.Join(dir, locales.PhoneScreenshotName(name, now.Format("2006-01-02"), now.Format("15.04.05"))+".png")
 	go func() {
-		img := turnRGBA(pic.RGBA(), turn)
+		img := mirrorImage(pic.RGBA(), panel, turn)
 		f, err := os.Create(path)
 		if err == nil {
 			err = pngsrgb.Encode(f, img)

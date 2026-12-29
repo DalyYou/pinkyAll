@@ -6,6 +6,38 @@ What changed for people in each release of Pinky, newest first. A version is the
 
 - The mirror of a remote Windows PC now lags less behind the PC: it starts at 1280x720 for new PCs, skips pictures that waited too long in a queue instead of showing them late, and the updated screen agent on the PC captures and encodes faster (update `screen_agent.py` on that PC and restart it).
 - Agents can now run `winapp ui` commands on a remote Windows PC through a new `phone_winapp` tool, such as listing windows, inspecting controls, clicking and typing, with read-only mode, rules and approvals applying as for other actions. `phone_launch` opens an app on a Windows PC from its full `.exe` path.
+## 2026.1229.4 (2026-12-29)
+
+- When Pinky starts in the background, as after an automatic update, it no longer keeps showing a phone's screen in a window you can't see. On an iPhone that kept the camera black and the microphone from working in every app.
+
+## 2026.1229.3 (2026-12-29)
+
+- When Pinky can't save that it skipped a scheduled task because the phone was busy or offline, it no longer waits all over again before telling you. Thanks to @HanjingLaura.
+
+## 2026.1229.2 (2026-12-29)
+
+- On an iPhone, Pinky can now also type into a chat's input bar that changes its width as it moves down when the on-screen keyboard hides, and it waits for the bar to stop moving first.
+
+## 2026.1229.1 (2026-12-29)
+
+- Long Ask Pinky tasks no longer stop with a 403 or 413 error on model services that limit the size of a request: Pinky now clears old screenshots before a request grows too large. Thanks to @surqing.
+- When Pinky clears old screens during a long task, the pictures you shared with the task now go last.
+
+## 2026.1228.5 (2026-12-28)
+
+- On a Youdao YDD011, the live picture in Pinky on the computer is now the right way up, and clicks land where you see them. Thanks to @libukai.
+
+## 2026.1228.4 (2026-12-28)
+
+- On an iPhone, Pinky can now type into a chat's input bar that moves down and loses its focus when the on-screen keyboard hides.
+
+## 2026.1228.3 (2026-12-28)
+
+- When Pinky can't save that you deleted, paused or resumed a scheduled task, as with a full disk, the task now stays as it was, so you can try again.
+
+## 2026.1228.2 (2026-12-28)
+
+- When Pinky can't save a scheduled task, as with a full disk, the task keeps its previous settings, and saving again no longer creates a duplicate. Thanks to @HanjingLaura.
 
 ## 2026.1228.1 (2026-12-28)
 

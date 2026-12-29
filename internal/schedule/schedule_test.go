@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -931,6 +932,99 @@ func TestTickRechecksDueTime(t *testing.T) {
 	}
 }
 
+func TestSaveWriteFailure(t *testing.T) {
+	st := newStore(t)
+	now := at(shanghai, "2026-11-13 07:00")
+	first, err := st.Save(Schedule{Task: "Weather", Repeat: Daily, Times: []string{"09:00"}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes := 0
+	st.OnChange(func() { changes++ })
+	path := st.path
+	st.path = filepath.Join(path, "not-a-directory")
+	edit := first
+	edit.Task = "Unsaved edit"
+	draft := Schedule{Task: "Traffic", Repeat: Daily, Times: []string{"08:00"}}
+	for _, s := range []Schedule{edit, draft} {
+		if _, err := st.Save(s, now.Add(time.Minute)); err == nil {
+			t.Fatal("expected a write error")
+		}
+	}
+	if got, ok := st.Get(first.ID); !ok || got.Task != first.Task || !got.Cursor.Equal(first.Cursor) {
+		t.Errorf("failed edit changed the schedule: %+v", got)
+	}
+	if due := st.dueAt(now.Add(time.Hour)); len(due) != 0 || changes != 0 {
+		t.Errorf("failed saves left %d due and sent %d changes", len(due), changes)
+	}
+	st.path = path
+	saved, err := st.Save(draft, now.Add(2*time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reopened.List(); len(got) != 2 || got[0].Task != first.Task || got[1].ID != saved.ID || changes != 1 {
+		t.Errorf("after retry: %d schedules, %d changes, want the original and one new schedule, one change", len(got), changes)
+	}
+}
+
+// Deleting, pausing or resuming a schedule changes nothing when the file
+// cannot be written, as the error says; trying again then works.
+func TestDeletePauseWriteFailure(t *testing.T) {
+	st := newStore(t)
+	now := at(shanghai, "2026-11-13 07:00")
+	var ids []string
+	for _, task := range []string{"Weather", "Traffic", "News"} {
+		s, err := st.Save(Schedule{Task: task, Repeat: Daily, Times: []string{"09:00"}}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, s.ID)
+	}
+	if err := st.SetPaused(ids[2], true, now); err != nil {
+		t.Fatal(err)
+	}
+	before := st.List()
+	changes := 0
+	st.OnChange(func() { changes++ })
+	later := now.Add(time.Hour)
+	steps := []struct {
+		name string
+		do   func() error
+	}{
+		{"pause", func() error { return st.SetPaused(ids[0], true, later) }},
+		{"resume", func() error { return st.SetPaused(ids[2], false, later) }},
+		{"delete", func() error { return st.Delete(ids[1]) }},
+	}
+	path := st.path
+	st.path = filepath.Join(path, "not-a-directory")
+	for _, s := range steps {
+		if err := s.do(); err == nil {
+			t.Fatalf("%s: expected a write error", s.name)
+		}
+		if got := st.List(); !reflect.DeepEqual(got, before) || changes != 0 {
+			t.Fatalf("%s failed, yet the list is %+v, want %+v (%d changes)", s.name, got, before, changes)
+		}
+	}
+	st.path = path
+	for _, s := range steps {
+		if err := s.do(); err != nil {
+			t.Fatalf("%s again: %v", s.name, err)
+		}
+	}
+	reopened, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := reopened.List()
+	if len(got) != 2 || got[0].ID != ids[0] || !got[0].Paused || got[1].ID != ids[2] || got[1].Paused || !got[1].Cursor.Equal(later) || changes != 3 {
+		t.Errorf("after trying again: %+v, %d changes", got, changes)
+	}
+}
+
 func TestStartWriteFailure(t *testing.T) {
 	st := newStore(t)
 	sc := New(st)
@@ -963,6 +1057,48 @@ func TestStartWriteFailure(t *testing.T) {
 	h.wait(t)
 	if len(h.ran) != 2 || h.ran[0].Manual || !h.ran[1].Manual {
 		t.Fatalf("runs: %+v", h.ran)
+	}
+}
+
+func TestSkipWriteFailureKeepsTheWait(t *testing.T) {
+	for _, why := range []string{SkipOffline, SkipBusy, SkipNotRunning} {
+		t.Run(why, func(t *testing.T) {
+			st := newStore(t)
+			sc := New(st)
+			defer sc.Close()
+			h := newHost()
+			h.check = why
+			now := at(shanghai, "2026-11-13 08:00")
+			s, err := st.Save(Schedule{Task: "Weather", Repeat: Daily, Times: []string{"08:00"}}, now.Add(-time.Hour))
+			if err != nil {
+				t.Fatal(err)
+			}
+			wait := sc.Grace + retry
+			if why == SkipNotRunning {
+				h.check = "" // The phone is ready, but the time was already missed.
+			} else {
+				sc.Tick(now, h)
+				wait = sc.Wait
+				if why == SkipOffline {
+					wait = sc.Connect
+				}
+			}
+			path := st.path
+			st.path = filepath.Join(path, "not-a-directory")
+			sc.Tick(now.Add(wait), h)
+			if got, _ := st.Get(s.ID); len(got.Runs) != 0 || len(h.reports) != 0 {
+				t.Fatalf("unsaved skip: runs %v, reports %v", got.Runs, h.reports)
+			}
+			st.path = path
+			sc.Tick(now.Add(wait+retry), h)
+			if len(h.reports) != 1 || h.last().Reason != why || !h.last().Notify {
+				t.Fatalf("reports: %v, want one notification for %s", h.reports, why)
+			}
+			sc.Tick(now.Add(wait+2*retry), h)
+			if got, _ := st.Get(s.ID); len(got.Runs) != 1 || len(h.reports) != 1 {
+				t.Errorf("runs %v, reports %v", got.Runs, h.reports)
+			}
+		})
 	}
 }
 
