@@ -2,10 +2,10 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Unreleased
+## 2026.1230.3 (2026-12-30)
 
-- The mirror of a remote Windows PC now lags less behind the PC: it starts at 1280x720 for new PCs, skips pictures that waited too long in a queue instead of showing them late, and the updated screen agent on the PC captures and encodes faster (update `screen_agent.py` on that PC and restart it).
-- Agents can now run `winapp ui` commands on a remote Windows PC through a new `phone_winapp` tool, such as listing windows, inspecting controls, clicking and typing, with read-only mode, rules and approvals applying as for other actions. `phone_launch` opens an app on a Windows PC from its full `.exe` path.
+- When an agent hands Pinky a task and asks how it is going, the answer now says "1 step", "1 minute" and "continued once" instead of "1 steps", "1 minutes" and "continued 1 times". Thanks to @6moran.
+
 ## 2026.1230.2 (2026-12-30)
 
 - When an iPhone or iPad answers neither of the two ways Pinky reads its screen, Pinky now tries to connect again after about 15 seconds instead of 30. Thanks to @codychen123.
