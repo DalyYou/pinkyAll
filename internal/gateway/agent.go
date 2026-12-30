@@ -1872,12 +1872,27 @@ func (s *Session) Observe(ctx context.Context, req ObserveRequest) *Result {
 }
 
 // waitChange waits until the screen differs from what the agent last saw
-// and settles, or until wait passes.
+// and settles, or until wait passes. It compares what the element tree says,
+// as text read by OCR differs a little from read to read. OCR changes the
+// rest of a read too (an iPhone's keyboard, elements only the picture shows),
+// so only reads of one kind are compared: the first here has OCR, as the
+// agent's had, and once it matches, one without, which is quicker, is what
+// the later ones are compared with. A screen whose tree says next to nothing
+// is read and compared with OCR throughout.
 func (g *Gateway) waitChange(ctx context.Context, l *lease, wait time.Duration, progress Progress) {
 	g.mu.Lock()
 	base := l.baseline
 	wake := l.dev.wake
 	g.mu.Unlock()
+	byText := base != nil && hasOCR(base) && (sparseTree(base) || len(withoutOCR(base).Elements) == 0 ||
+		base.AppHidden || base.TreeTooSlow || base.Unsettled)
+	same := func(view *screen.Screen) bool {
+		if byText {
+			return body(view) == body(base)
+		}
+		return body(withoutOCR(view)) == body(withoutOCR(base))
+	}
+	ocr, rebase := true, false
 	start := time.Now()
 	deadline := start.Add(wait)
 	lastProgress := start
@@ -1885,20 +1900,37 @@ func (g *Gateway) waitChange(ctx context.Context, l *lease, wait time.Duration, 
 		if !sleepCtx(ctx, g.opt.PollInterval, wake) {
 			return
 		}
-		cur, err := g.observe(ctx, l.dev, false)
+		cur, err := g.observe(ctx, l.dev, ocr)
 		if err != nil {
 			return
 		}
 		view, _ := g.agentView(l, cur)
-		if base == nil || body(view) != body(base) {
+		switch {
+		case rebase:
+			base, rebase = view, false
+		case base == nil || !same(view):
 			g.settle(ctx, l.dev, g.opt.SettleMax)
 			return
+		case ocr && !byText:
+			ocr, rebase = false, true
 		}
 		if progress != nil && time.Since(lastProgress) >= 5*time.Second {
 			lastProgress = time.Now()
 			progress(time.Since(start).Seconds(), wait.Seconds(), "Waiting for the screen to change")
 		}
 	}
+}
+
+// withoutOCR is s without the lines read by OCR.
+func withoutOCR(s *screen.Screen) *screen.Screen {
+	cp := *s
+	cp.Elements = make([]screen.Element, 0, len(s.Elements))
+	for _, e := range s.Elements {
+		if e.Source != screen.SourceOCR {
+			cp.Elements = append(cp.Elements, e)
+		}
+	}
+	return &cp
 }
 
 // WaitFor implements phone_wait_for.

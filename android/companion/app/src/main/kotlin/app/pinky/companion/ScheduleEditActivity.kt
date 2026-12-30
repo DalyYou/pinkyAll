@@ -233,7 +233,7 @@ class ScheduleEditActivity : Activity() {
     }
 
     private fun editTask() {
-        look.edit(getString(R.string.phone_sched_task), "", task, getString(R.string.phone_sched_task_hint), Look.Field.TEXT) { v ->
+        look.edit(getString(R.string.phone_sched_task), "", task, getString(R.string.phone_sched_task_hint), Look.Field.TASK) { v ->
             changed { task = v.trim() }
         }
     }

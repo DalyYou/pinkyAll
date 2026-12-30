@@ -350,7 +350,11 @@ func (d *Device) observeOnce(ctx context.Context, opt driver.ObserveOptions) (*s
 	s, st, err = d.observeInspector(ctx, opt, st)
 	// The daemon may be stuck: Pinky then ends it once, and what else
 	// mends it is restarting the iPhone (axstuck.go).
-	return s, st, d.followStuck(ctx, st, err, lerr == nil)
+	err = d.followStuck(ctx, st, err, lerr == nil)
+	if st.Source == "picture" && st.heard && errors.Is(err, errAppUnknown) && lerr == nil && ctx.Err() == nil {
+		err = d.retryDial(st.RAXError, err)
+	}
+	return s, st, err
 }
 
 // The inspector walk and web pages. The walk moves the phone's

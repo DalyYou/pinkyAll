@@ -429,3 +429,96 @@ func TestSameInstantKeepsTheWebPage(t *testing.T) {
 		})
 	}
 }
+
+// A web page was on screen before an app switch. The inspector answers
+// its ping but cannot name the new app. A timed-out handshake used to
+// keep that read failing for 30 s, with the recorder trying every 2 s.
+func TestWebReadRetriesSilentHandshake(t *testing.T) {
+	p := newWindowPhone()
+	d := p.d
+	d.rax = nil
+	d.noteReadWeb(true, bankApp.ID, time.Now())
+	dials := 0
+	d.raxDialFn = func(context.Context, time.Duration) (*raxSession, error) {
+		dials++
+		if dials == 1 {
+			return nil, errRAXTimeout
+		}
+		return p.session(), nil
+	}
+	for _, age := range []time.Duration{0, 6 * time.Second} {
+		if age > 0 {
+			d.raxFailedAt = time.Now().Add(-age)
+		}
+		s, st, err := p.read(t)
+		if s != nil || st.Source != "picture" || !errors.Is(err, errRAXTimeout) || !errors.Is(err, errAppUnknown) {
+			t.Fatalf("read after %v: %+v, %q, %v", age, s, st.Source, err)
+		}
+		r, ok := errors.AsType[driver.RetryAfterError](err)
+		want := 10*time.Second - age
+		if !ok || r.RetryAfter() > want || r.RetryAfter() < want-time.Second {
+			t.Fatalf("read after %v: %v, want a wait of about %v", age, err, want)
+		}
+	}
+	if dials != 1 || p.shots.Load() != 0 || p.ocrs.Load() != 0 || d.stuck.count() != 0 {
+		t.Fatalf("while unknown: %d dials, %d shots, %d OCRs, %d silent reads", dials, p.shots.Load(), p.ocrs.Load(), d.stuck.count())
+	}
+	d.raxFailedAt = time.Now().Add(-11 * time.Second)
+	p.observe(t, true, mayCapture)
+	if dials != 2 || p.shots.Load() != 1 {
+		t.Fatalf("after recovery: %d dials, %d pictures", dials, p.shots.Load())
+	}
+}
+
+func TestWebReadRetriesEarlyOnlyOnce(t *testing.T) {
+	p := webPhone("")
+	p.d.forgetFront(time.Now())
+	p.d.raxErr = nil
+	dials := 0
+	p.d.raxDialFn = func(context.Context, time.Duration) (*raxSession, error) {
+		dials++
+		return nil, errRAXTimeout
+	}
+	for i, age := range []time.Duration{0, 11 * time.Second, 11 * time.Second, 31 * time.Second} {
+		p.d.raxFailedAt = time.Now().Add(-age)
+		_, _, err := p.read(t)
+		want := []int{1, 2, 2, 3}[i]
+		if r, ok := errors.AsType[driver.RetryAfterError](err); !ok || dials != want || i > 0 && r.RetryAfter() < 18*time.Second {
+			t.Fatalf("read %d: %v, %d dials, want %d", i, err, dials, want)
+		}
+	}
+}
+
+// The shortcut needs both an answered ping and an unknown app. In
+// particular a silent inspector still goes through followStuck.
+func TestWebRetryLeavesOtherReadsAlone(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		setup func(*fallbackPhone)
+	}{
+		{"known app", func(p *fallbackPhone) { p.d.knewFront(notesFront, time.Now()) }},
+		{"silent inspector", func(p *fallbackPhone) { p.insp.pingErr = errAXDaemon }},
+		{"walk", func(p *fallbackPhone) { p.d.noteReadWeb(false, "", time.Now()) }},
+		{"lock state unknown", func(p *fallbackPhone) {
+			p.d.lockedFn = func(context.Context) (bool, error) { return false, io.EOF }
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p := webPhone(notesApp.ID)
+			p.d.forgetFront(time.Now())
+			p.d.raxErr = nil
+			p.d.raxDialFn = func(context.Context, time.Duration) (*raxSession, error) {
+				return nil, errRAXTimeout
+			}
+			c.setup(p)
+			_, _, err := p.read(t)
+			if _, ok := errors.AsType[driver.RetryAfterError](err); ok {
+				t.Fatalf("unexpected retry: %v", err)
+			}
+			p.d.raxFailedAt = time.Now().Add(-15 * time.Second)
+			if _, _, held := p.d.raxHeld(false); !held {
+				t.Fatal("the read shortened the hold")
+			}
+		})
+	}
+}

@@ -626,12 +626,14 @@ func (e pacedReadError) RetryAfter() time.Duration { return e.wait }
 // for as long as the driver says it will not ask the phone.
 func TestRecordingBacksOffFailedReads(t *testing.T) {
 	for _, c := range []struct {
-		name string
-		err  error
-		wait time.Duration // until the recorder reads again
+		name       string
+		err        error
+		wait       time.Duration // until the recorder reads again
+		foreground bool
 	}{
-		{"failed read", errors.New("accessibility walk: focus: context deadline exceeded"), videoConfirmRetry},
-		{"paced read", fmt.Errorf("reading: %w", pacedReadError{15 * time.Second}), 15 * time.Second},
+		{"failed read", errors.New("accessibility walk: focus: context deadline exceeded"), videoConfirmRetry, false},
+		{"paced read", fmt.Errorf("reading: %w", pacedReadError{15 * time.Second}), 15 * time.Second, false},
+		{"after an action", fmt.Errorf("reading: %w", pacedReadError{15 * time.Second}), 15 * time.Second, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			// The test moves the clock seconds ahead: stamps after it go on
@@ -694,6 +696,15 @@ func TestRecordingBacksOffFailedReads(t *testing.T) {
 			send(pkts[0]) // configuration
 			send(pkts[1]) // key frame
 			advance(videoConfirm)
+			if c.foreground {
+				// The action finishes reading while packets already need a
+				// confirmation. A queued confirm must honor the wait too.
+				if _, err := g.observe(t.Context(), d, true); !errors.Is(err, c.err) {
+					t.Fatalf("post-action read: %v", err)
+				}
+				v.confirm()
+				v.lastRead(fd)
+			}
 			// Frames come every 20 ms for a second: one read, not one for each.
 			for i := range 50 {
 				send(pkts[2+i%8])
@@ -713,5 +724,31 @@ func TestRecordingBacksOffFailedReads(t *testing.T) {
 				t.Fatalf("a frame after the wait was up: %d reads, want 2", got)
 			}
 		})
+	}
+}
+
+// A late answer cannot clear a wait that a newer read requested. Nor
+// can a late failure reinstate a wait after a newer read succeeded.
+func TestRecordingRetryOrder(t *testing.T) {
+	v := &taskVideo{}
+	v.cond = sync.NewCond(&v.mu)
+	a := stamp()
+	first := v.readStarting(a)
+	late := v.readStarting(stamp())
+	newer := v.readStarting(stamp())
+	v.readFailed(newer, pacedReadError{15 * time.Second})
+	until := v.retryUntil
+	v.read(first, a, true)
+	if until.IsZero() || !v.retryUntil.Equal(until) {
+		t.Fatal("an older answer cleared the wait")
+	}
+	b := stamp()
+	v.read(v.readStarting(b), b, true)
+	if !v.retryUntil.IsZero() {
+		t.Fatal("a newer answer did not clear the wait")
+	}
+	v.readFailed(late, pacedReadError{15 * time.Second})
+	if !v.retryUntil.IsZero() {
+		t.Fatal("an older failure reinstated the wait")
 	}
 }

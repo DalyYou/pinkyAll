@@ -471,6 +471,9 @@ func TestCooldownAcrossAClockChange(t *testing.T) {
 		{"a day, clocks forward", "2026-03-07 08:00", "2026-03-08 08:00", 24 * 60, true},
 		{"a day, clocks back", "2026-10-31 08:00", "2026-11-01 08:00", 24 * 60, true},
 		{"earlier the next day, clocks forward", "2026-03-07 08:00", "2026-03-08 07:00", 24 * 60, false},
+		{"before the skipped hour", "2026-03-07 02:30", "2026-03-08 01:45", 24 * 60, false},
+		{"at the shifted time", "2026-03-07 02:30", "2026-03-08 03:30", 24 * 60, true},
+		{"after a shifted run", "2026-03-08 03:30", "2026-03-09 02:30", 24 * 60, false},
 		{"half an hour, clocks forward", "2026-03-08 01:45", "2026-03-08 03:15", 60, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {

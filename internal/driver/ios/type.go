@@ -1201,7 +1201,7 @@ func (d *Device) logType(st TypeStats, err error) {
 		"refocus", st.Refocus, "checked", st.Checked,
 		"total", st.Total.Round(time.Millisecond)}
 	if st.Method == "paste" {
-		args = append(args, "confirmed", st.Confirmed, "restore", st.Restore, "fallback", st.Fallback)
+		args = append(args, "confirmed", st.Confirmed, "saved", st.Saved, "restore", st.Restore, "fallback", st.Fallback)
 	}
 	args = append(args, "value", st.Value, "redials", st.Redials)
 	if err != nil {

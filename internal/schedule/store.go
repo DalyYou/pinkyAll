@@ -343,7 +343,11 @@ func (s *Schedule) cooledDown(local *time.Location) time.Time {
 	if loc, err := s.Location(local); err == nil {
 		t = t.In(loc)
 	}
-	return t.AddDate(0, 0, s.Cooldown/day).Add(time.Duration(s.Cooldown%day) * time.Minute)
+	if days := s.Cooldown / day; days > 0 {
+		// A cooldown ending in a skipped hour moves forward just like a run.
+		t = scheduledTime(t.Year(), t.Month(), t.Day()+days, t.Hour(), t.Minute(), t.Location())
+	}
+	return t.Add(time.Duration(s.Cooldown%day) * time.Minute)
 }
 
 // errNotDue is update's error for a time that was paused, passed or taken

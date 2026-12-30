@@ -62,9 +62,21 @@ jobs:
           # a font for the Chinese and Japanese that the layout tests measure,
           # which the runner's own fonts lay out as blanks for missing glyphs;
           # the rest: the window under Xvfb (GTK 3, EGL with Mesa's software GL).
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends dbus dbus-x11 xvfb xauth libegl1 libegl-mesa0 libgl1-mesa-dri libepoxy0 fonts-noto-cjk >/dev/null
-          sudo apt-get install -y -qq --no-install-recommends libgtk-3-0t64 >/dev/null || sudo apt-get install -y -qq --no-install-recommends libgtk-3-0 >/dev/null
+          # The mirrors sometimes hang until the job's own time is up (twice on
+          # 29 December 2026): give each try a few minutes, and try three times.
+          apt() {
+            for try in 1 2 3; do
+              sudo timeout -k 10 240 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 "$@" >/dev/null && return
+              echo "apt-get $1: try $try failed or took too long"
+              sudo dpkg --configure -a || true
+              sleep 5
+            done
+            return 1
+          }
+          apt update -qq
+          gtk=libgtk-3-0t64
+          apt-cache show $gtk >/dev/null 2>&1 || gtk=libgtk-3-0
+          apt install -y -qq --no-install-recommends dbus dbus-x11 xvfb xauth libegl1 libegl-mesa0 libgl1-mesa-dri libepoxy0 fonts-noto-cjk $gtk
 
       - name: Restore FFmpeg 9 from the cache
         id: ffmpeg

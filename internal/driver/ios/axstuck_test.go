@@ -577,3 +577,82 @@ func TestSilentReadRetryAfter(t *testing.T) {
 		}
 	}
 }
+
+// On a USB iPad the first handshake timed out, then the inspector spent
+// another 3 s waiting for focus. The agent's retry 16 s later still used
+// the old connection error, even on a phone ready to answer a fresh dial.
+func TestSilentWalkRetriesHandshake(t *testing.T) {
+	p := newWindowPhone()
+	d := p.d
+	d.rax = nil
+	p.insp.walkErr = errSilentWalk
+	dials := 0
+	d.raxDialFn = func(context.Context, time.Duration) (*raxSession, error) {
+		dials++
+		if dials == 1 {
+			return nil, fmt.Errorf("%w within 5s", errRAXTimeout)
+		}
+		return p.session(), nil
+	}
+	s, st, err := p.read(t)
+	if s != nil || st.Source != "inspector" || !errors.Is(err, errAXWalk) || d.stuck.count() != 1 {
+		t.Fatalf("first read = %+v, %s, %v", s, st.Source, err)
+	}
+	if r, ok := errors.AsType[driver.RetryAfterError](err); !ok || r.RetryAfter() > stuckRetry || r.RetryAfter() < stuckRetry-time.Second {
+		t.Errorf("first error %v, want the remaining retry delay", err)
+	}
+	if _, _, held := d.raxHeld(false); !held || dials != 1 || p.shots.Load() != 0 || p.ocrs.Load() != 0 {
+		t.Fatalf("while unknown: held %t, %d dials, %d pictures, %d OCRs", held, dials, p.shots.Load(), p.ocrs.Load())
+	}
+	d.raxFailedAt = d.raxFailedAt.Add(-stuckRetry - time.Second)
+	p.retryDue()
+	p.observe(t, true, mayCapture)
+	if walks, _ := p.insp.counts(); dials != 2 || walks != 1 || d.stuck.count() != 0 || p.shots.Load() != 1 {
+		t.Fatalf("after recovery: %d dials, %d walks, %d silent, %d pictures", dials, walks, d.stuck.count(), p.shots.Load())
+	}
+}
+
+func TestSilentWalkKeepsRepeatedTimeout(t *testing.T) {
+	p := newFallbackPhone()
+	p.d.raxErr = nil
+	p.insp.walkErr = errSilentWalk
+	dials := 0
+	p.d.raxDialFn = func(context.Context, time.Duration) (*raxSession, error) {
+		dials++
+		return nil, errRAXTimeout
+	}
+	p.read(t)
+	p.d.raxFailedAt = time.Now().Add(-stuckRetry - time.Second)
+	p.retryDue()
+	_, _, err := p.read(t)
+	if se, ok := errors.AsType[*axSilentError](err); !ok || se.Reads != 2 || dials != 2 {
+		t.Fatalf("second read: %v after %d dials", err, dials)
+	}
+	p.d.raxFailedAt = time.Now().Add(-stuckRetry - time.Second)
+	if _, _, held := p.d.raxHeld(false); !held {
+		t.Fatal("shortened a second handshake timeout")
+	}
+}
+
+// Time spent waiting for the inspector does not come out of the
+// recorder's wait. A late walk must leave a replacement dial alone.
+func TestSilentWalkWaitsFromTheWalk(t *testing.T) {
+	d := newFallbackPhone().d
+	timeout := &raxDialTimeout{error: errRAXTimeout, first: true, hold: raxRecheckFailures}
+	d.raxErr, d.raxFailedAt = timeout, time.Now().Add(-3*time.Second)
+	st := ObserveStats{RAXError: timeout, WalkError: errSilentWalk}
+	err := d.followStuck(t.Context(), st, errSilentWalk, true)
+	r, ok := errors.AsType[driver.RetryAfterError](err)
+	if !ok || r.RetryAfter() < stuckRetry-time.Second || r.RetryAfter() > stuckRetry {
+		t.Fatalf("after a 3 s walk: %v, want a full wait", err)
+	}
+	if timeout.hold < 3*time.Second+stuckRetry || timeout.hold > 4*time.Second+stuckRetry {
+		t.Fatalf("hold from the handshake = %v", timeout.hold)
+	}
+	d.daemonAnswered()
+	next := &raxDialTimeout{error: errRAXTimeout, first: true, hold: raxRecheckFailures}
+	d.raxErr, d.raxFailedAt = next, time.Now()
+	if err := d.followStuck(t.Context(), st, errSilentWalk, true); err != errSilentWalk || next.hold != raxRecheckFailures {
+		t.Fatalf("late walk: %v, new hold %v", err, next.hold)
+	}
+}

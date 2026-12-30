@@ -190,7 +190,7 @@ extension L {
     static func amount(tokens: Int64, cost: Double, unpriced: Int64) -> String {
         var s = L.tokens(Int(tokens))
         if unpriced < tokens {
-            let n = String(format: cost < 1 ? "%.3f" : "%.2f", locale: Locale(identifier: "en_US_POSIX"), cost)
+            let n = String(format: cost < 0.9995 ? "%.3f" : "%.2f", locale: Locale(identifier: "en_US_POSIX"), cost)
             s += " · " + String(localized: "US$\(n)", comment: "An amount in US dollars; the number has two decimals")
         }
         return s

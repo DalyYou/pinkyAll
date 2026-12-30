@@ -6,6 +6,29 @@ What changed for people in each release of Pinky, newest first. A version is the
 
 - The mirror of a remote Windows PC now lags less behind the PC: it starts at 1280x720 for new PCs, skips pictures that waited too long in a queue instead of showing them late, and the updated screen agent on the PC captures and encodes faster (update `screen_agent.py` on that PC and restart it).
 - Agents can now run `winapp ui` commands on a remote Windows PC through a new `phone_winapp` tool, such as listing windows, inspecting controls, clicking and typing, with read-only mode, rules and approvals applying as for other actions. `phone_launch` opens an app on a Windows PC from its full `.exe` path.
+## 2026.1230.2 (2026-12-30)
+
+- When an iPhone or iPad answers neither of the two ways Pinky reads its screen, Pinky now tries to connect again after about 15 seconds instead of 30. Thanks to @codychen123.
+- A task's recording no longer reads the screen while Pinky waits to try again. If the task ends during that wait, the recording leaves out its last pictures that no screen read has checked. Thanks to @codychen123.
+
+## 2026.1230.1 (2026-12-30)
+
+- In Pinky on Android, the box for a scheduled task's text now shows several lines, takes line breaks and scrolls when the text is long. Thanks to @davuses.
+- On an iPhone or iPad, when Pinky's connection for reading the screen times out after a web page and it can't tell which app is in front, it now tries again after 10 seconds instead of 30. Thanks to @codychen123.
+
+## 2026.1229.7 (2026-12-29)
+
+- In Ask Pinky's usage, on the computer and in the phone apps, a cost just under a dollar now shows as US$1.00 instead of US$1.000. Thanks to @6moran.
+
+## 2026.1229.6 (2026-12-29)
+
+- Scheduled tasks that tell you at most once a day no longer do so too early on the day the clocks go forward, when the wait ends in the hour they skip. Thanks to @HanjingLaura.
+
+## 2026.1229.5 (2026-12-29)
+
+- When an agent waits for the screen to change, Pinky no longer returns at once because the screen has text it read from the picture, as on iPhones.
+- On an iPhone, an agent's swipe back from the left now also works when it starts a little way in from the edge.
+
 ## 2026.1229.4 (2026-12-29)
 
 - When Pinky starts in the background, as after an automatic update, it no longer keeps showing a phone's screen in a window you can't see. On an iPhone that kept the camera black and the microphone from working in every app.

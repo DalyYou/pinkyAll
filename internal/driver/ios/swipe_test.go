@@ -70,6 +70,9 @@ func TestEdgeSwipeFlings(t *testing.T) {
 		{"back from the left", screen.Point{X: 0, Y: 1400}, screen.Point{X: 900, Y: 1400}, true},
 		{"notifications from the top", screen.Point{X: 300, Y: 10}, screen.Point{X: 300, Y: 1400}, true},
 		{"from the right", screen.Point{X: w - 5, Y: 1400}, screen.Point{X: 400, Y: 1400}, true},
+		{"back from x 30", screen.Point{X: 30, Y: 1400}, screen.Point{X: 800, Y: 1400}, true},
+		{"up beside the left edge", screen.Point{X: 30, Y: 2000}, screen.Point{X: 40, Y: 900}, false},
+		{"a carousel", screen.Point{X: 60, Y: 1400}, screen.Point{X: 900, Y: 1400}, false},
 		{"a list", screen.Point{X: 660, Y: 2000}, screen.Point{X: 660, Y: 900}, false},
 		{"toward the bottom edge", screen.Point{X: 660, Y: 900}, screen.Point{X: 660, Y: h - 1}, false},
 		{"along the bottom edge", screen.Point{X: 200, Y: h - 1}, screen.Point{X: 1100, Y: h - 1}, false},
@@ -82,6 +85,9 @@ func TestEdgeSwipeFlings(t *testing.T) {
 		if rests == c.edge {
 			t.Errorf("%s: rests before lifting = %v", c.name, rests)
 		}
+	}
+	if edgeSwipe(screen.Point{X: 40, Y: 1000}, screen.Point{X: 900, Y: 1000}, 1668, 2420) {
+		t.Error("an iPad's left edge is wider than before")
 	}
 	if edgeSwipe(screen.Point{X: 0, Y: 10}, screen.Point{X: 500, Y: 500}, 0, 0) {
 		t.Error("an edge swipe on a screen of unknown size")
@@ -104,6 +110,7 @@ func TestEdgeSwipeStartsOnTheEdge(t *testing.T) {
 		{"home from the last row", screen.Point{X: 414, Y: h - 1}, screen.Point{X: 414, Y: 400}, screen.Point{X: 414, Y: h - 1}},
 		{"back from x 1", screen.Point{X: 1, Y: 900}, screen.Point{X: 420, Y: 900}, screen.Point{X: 0, Y: 900}},
 		{"back from x 5", screen.Point{X: 5, Y: 900}, screen.Point{X: 420, Y: 900}, screen.Point{X: 0, Y: 900}},
+		{"back from x 20", screen.Point{X: 20, Y: 900}, screen.Point{X: 420, Y: 900}, screen.Point{X: 0, Y: 900}},
 		{"from the right", screen.Point{X: w - 4, Y: 900}, screen.Point{X: 300, Y: 900}, screen.Point{X: w - 1, Y: 900}},
 		{"notifications from the top", screen.Point{X: 100, Y: 5}, screen.Point{X: 100, Y: 800}, screen.Point{X: 100, Y: 5}},
 		{"up from the bottom-left corner", screen.Point{X: 3, Y: 1789}, screen.Point{X: 60, Y: 400}, screen.Point{X: 3, Y: h - 1}},

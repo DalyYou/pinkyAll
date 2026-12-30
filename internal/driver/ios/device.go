@@ -205,7 +205,7 @@ type Device struct {
 	axMu        sync.Mutex
 	ax          *axSession
 	rax         *raxSession
-	raxErr      error // why rax could not connect, until raxFailedAt+raxRecheckFailures
+	raxErr      error // why rax could not connect, held for raxRecheckFailures or less (retryDial)
 	raxFailedAt time.Time
 
 	raxDialMu sync.Mutex // one remoteAXService dial at a time (raxReady)
@@ -1151,14 +1151,28 @@ func swipeSteps(from, to screen.Point, dur time.Duration, w, h int) []driver.Dra
 }
 
 // edgeSwipe reports whether a swipe starts within a fiftieth of the
-// screen of one of its edges and moves away from it: a system gesture.
+// screen of one of its edges and moves away from it: a system gesture. From
+// the left, one that moves mostly sideways may start within a thirty-sixth
+// of an iPhone screen's shorter side, about 12 points (leftBand):
+// agents start a swipe back at x 30 or so (GitHub issue #470).
 func edgeSwipe(from, to screen.Point, w, h int) bool {
 	if w <= 0 || h <= 0 {
 		return false
 	}
 	mx, my := max(w/50, 1), max(h/50, 1)
 	return (from.Y >= h-my && to.Y < from.Y) || (from.Y < my && to.Y > from.Y) ||
-		(from.X < mx && to.X > from.X) || (from.X >= w-mx && to.X < from.X)
+		(from.X < leftBand(from, to, w, h) && to.X > from.X) || (from.X >= w-mx && to.X < from.X)
+}
+
+// leftBand is how wide the left edge is for a swipe from from to to. An
+// iPad's screen, less than 1.6 times as long as wide, keeps the fiftieth,
+// which is wide enough there.
+func leftBand(from, to screen.Point, w, h int) int {
+	band := max(w/50, 1)
+	if dy := to.Y - from.Y; to.X-from.X > max(dy, -dy) && max(w, h)*10 >= min(w, h)*16 {
+		band = max(band, min(w, h)/36)
+	}
+	return band
 }
 
 // edgeStart moves the start of an edge swipe (edgeSwipe) onto the edge it
@@ -1181,7 +1195,7 @@ func edgeStart(from, to screen.Point, w, h int) screen.Point {
 	if from.Y < my && to.Y-from.Y > best {
 		p, best = from, to.Y-from.Y // the top: as given
 	}
-	if from.X < mx && to.X-from.X > best {
+	if from.X < leftBand(from, to, w, h) && to.X-from.X > best {
 		p, best = screen.Point{X: 0, Y: from.Y}, to.X-from.X
 	}
 	if from.X >= w-mx && from.X-to.X > best {

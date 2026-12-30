@@ -279,6 +279,12 @@ func (d *Device) followStuck(ctx context.Context, st ObserveStats, err error, lo
 		return &axEndedError{For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
 	}
 	due, silent, lasted := d.stuck.silent(time.Now(), err)
+	// A recorder can ask again as soon as an action finishes. Without
+	// the wait, its walk counts as the second silent read and moves the
+	// next probe past the agent's retry.
+	if silent == 1 && errors.Is(st.WalkError, errAXWalk) {
+		return d.retryDial(st.RAXError, err)
+	}
 	if !due && silent >= stuckWarnReads {
 		return &axSilentError{Reads: silent, For: lasted, Cause: err, Device: deviceWord(d.info.Model)}
 	}

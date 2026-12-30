@@ -92,7 +92,7 @@ object ModelUsage {
     fun amount(res: Resources, tokens: Long, cost: Double, unpriced: Long): String {
         var s = Words.tokens(res, tokens)
         if (unpriced < tokens) {
-            val digits = if (cost < 1) 3 else 2
+            val digits = if (cost < 0.9995) 3 else 2
             s += " · " + res.getString(R.string.phone_dollars, String.format(Locale.ROOT, "%.${digits}f", cost))
         }
         return s

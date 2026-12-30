@@ -436,7 +436,7 @@ class Look(private val activity: Activity) {
         )
     }
 
-    enum class Field { TEXT, URL, SECRET }
+    enum class Field { TEXT, TASK, URL, SECRET }
 
     /**
      * Asks for a value. check returns why the value cannot be saved, or
@@ -456,12 +456,20 @@ class Look(private val activity: Activity) {
             setText(initial)
             setSelection(initial.length)
             this.hint = hint
-            isSingleLine = true
+            isSingleLine = field != Field.TASK
             inputType = when (field) {
                 Field.TEXT -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                Field.TASK -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                    InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 Field.URL -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
                 Field.SECRET -> InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
                     InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            }
+            if (field == Field.TASK) {
+                gravity = Gravity.TOP or Gravity.START
+                minLines = 5
+                maxLines = 8
+                isVerticalScrollBarEnabled = true
             }
             if (field == Field.SECRET) {
                 typeface = Typeface.DEFAULT

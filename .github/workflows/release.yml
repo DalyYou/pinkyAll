@@ -145,8 +145,19 @@ jobs:
           go-version-file: go.mod
       - name: Install NSIS, for the Windows installer, and ffmpeg, which makes the test streams
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends nsis ffmpeg >/dev/null
+          # The mirrors sometimes hang until the job's own time is up (twice on
+          # 29 December 2026): give each try a few minutes, and try three times.
+          apt() {
+            for try in 1 2 3; do
+              sudo timeout -k 10 240 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 "$@" >/dev/null && return
+              echo "apt-get $1: try $try failed or took too long"
+              sudo dpkg --configure -a || true
+              sleep 5
+            done
+            return 1
+          }
+          apt update -qq
+          apt install -y -qq --no-install-recommends nsis ffmpeg
       - name: Cache FFmpeg
         uses: actions/cache@v6
         with:

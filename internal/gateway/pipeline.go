@@ -2888,7 +2888,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	ask := g.askLock(d)
 	s, err := dev.Observe(ctx, opt)
 	if err != nil && video != nil {
-		video.readFailed(readTok)
+		video.readFailed(readTok, err)
 	}
 	if e, ok := dev.(driver.Ender); ok && err != nil && onBG {
 		if why := e.Ended(); why != nil {
@@ -2924,7 +2924,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	}
 	if s == nil {
 		if video != nil {
-			video.readFailed(readTok)
+			video.readFailed(readTok, nil)
 		}
 		return nil, errors.New("the driver returned no screen")
 	}
@@ -2962,7 +2962,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	g.mu.Unlock()
 	switch {
 	case video != nil && moved:
-		video.readFailed(readTok)
+		video.readFailed(readTok, nil)
 	case video != nil:
 		video.read(readTok, start, recordableScreen(g.policy, s) && !person)
 	}

@@ -65,6 +65,8 @@ A scheduled task is a task of Pinky's own agent like any other, so the person ca
 
 `Store.Finish` decides (`Run.Notify`): every unattended run is told, except one the person stopped, one whose condition did not hold, and one whose condition held again within the cooldown. Run now is never told (they watch it). Every run, told or not, stays in the schedule's last runs.
 
+If a daily cooldown would end at a time the clocks skip, it moves forward just like a scheduled run. In New York, a notification at 02:30 the day before the spring change allows the next one from 03:30 on the day of the change. An hourly cooldown still counts elapsed minutes. Run `go test ./internal/schedule -run TestCooldownAcrossAClockChange` to check both.
+
 - **Desktop**: a system notification titled with the task, saying how it went ("Done", "Condition met", "Skipped: the phone was locked") and the summary. Clicking it opens the schedule. While Pinky's window is in front, a toast instead.
 - **Android**: a notification on the "Scheduled tasks" channel, which opens the schedule. The core queues it in `State.Notices` until the app says it posted it (`notice_seen`), so a notice survives the app's screen being closed.
 
